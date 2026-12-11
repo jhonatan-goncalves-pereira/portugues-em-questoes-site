@@ -1,22 +1,795 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quiz Português em Questões</title><meta name="theme-color" content="#061a33">
-<style>*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}body{background:#061a33;color:#fff;margin:0}.wrap{max-width:720px;margin:0 auto;padding:24px 18px 60px}h1{color:#ffc400}.badge{display:inline-block;background:#ffc400;color:#061a33;font-weight:bold;padding:5px 12px;border-radius:999px}.bar{height:12px;background:#0b2a52;border-radius:999px;overflow:hidden;margin:16px 0}.bar div{height:100%;background:#ffc400;width:0;transition:.3s}.card{background:#0b2a52;border:1px solid #1d4a7a;border-radius:16px;padding:24px}button.alt{display:block;width:100%;text-align:left;background:#fff;color:#061a33;border:0;border-radius:12px;padding:15px;margin:10px 0;font-size:17px;cursor:pointer}button.alt.certa{background:#2ecc71;color:#fff}button.alt.errada{background:#e74c3c;color:#fff}button.alt:disabled{opacity:.95}.comentario{background:#061a33;border-left:5px solid #ffc400;padding:16px;border-radius:8px;margin-top:16px;display:none}.prox{background:#ffc400;color:#061a33;border:0;border-radius:12px;padding:15px 26px;font-size:18px;font-weight:bold;margin-top:18px;cursor:pointer;display:none}.meta{display:flex;justify-content:space-between;color:#dbe7f5}</style></head>
-<body><div class="wrap"><span class="badge">PORTUGUÊS EM QUESTÕES</span><h1>Quiz de Português para Concursos</h1>
-<div class="meta"><span id="progresso"></span><span id="pontos">⭐ 0 XP</span></div><div class="bar"><div id="barra"></div></div>
-<div class="card"><p id="tema" style="color:#ffc400;font-weight:bold"></p><h2 id="enunciado"></h2><div id="alts"></div><div class="comentario" id="comentario"></div><button class="prox" id="prox">Próxima questão →</button></div>
-<p style="color:#8fb0d1;text-align:center">@portugues.em.questoes • questão comentada todo dia</p></div>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Português em Questões — App de Quiz para Concursos</title>
+<meta name="description" content="Treine Português para concursos com questões comentadas, XP, sequência de dias, trilhas por tema e conquistas.">
+<meta name="theme-color" content="#061a33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Português em Questões">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --navy:#061a33;--navy2:#0b2a52;--navy3:#123a6b;--line:rgba(255,255,255,.12);
+  --yellow:#ffc400;--yellow2:#ffd84d;--ink:#061a33;--text:#fff;--muted:#b9cee6;--muted2:#8fb0d1;
+  --green:#2ecc71;--red:#ff5a5a;--teal:#2dd4bf;--radius:22px;
+  --shadow:0 18px 40px rgba(0,0,0,.35);--shadow-sm:0 8px 22px rgba(0,0,0,.28);
+  --nav-h:74px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--text);
+  background:radial-gradient(900px 500px at 85% -5%,rgba(255,196,0,.20),transparent 60%),
+             radial-gradient(800px 600px at -10% 30%,rgba(45,212,191,.12),transparent 55%),
+             linear-gradient(180deg,#04101f,#061a33 40%,#04101f);min-height:100dvh}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+button:active{transform:scale(.975)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.app{max-width:520px;margin:0 auto;min-height:100dvh;position:relative;
+  padding:calc(14px + var(--safe-t)) 16px calc(var(--nav-h) + var(--safe-b) + 28px)}
+@media(min-width:760px){.app{max-width:560px;padding-left:22px;padding-right:22px}
+  body{background:radial-gradient(1000px 600px at 80% -5%,rgba(255,196,0,.18),transparent 60%),#030d1a}
+  .app{border-left:1px solid var(--line);border-right:1px solid var(--line);background:linear-gradient(180deg,rgba(11,42,82,.55),rgba(6,26,51,.25));box-shadow:var(--shadow)}}
+/* ---------- header ---------- */
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;
+  padding:calc(10px + var(--safe-t)) 2px 12px;margin:-14px -2px 6px;
+  background:linear-gradient(180deg,rgba(6,26,51,.96),rgba(6,26,51,.82) 75%,transparent);backdrop-filter:blur(10px)}
+.logo{display:flex;align-items:center;gap:10px;min-width:0;flex:1;text-align:left;padding:4px}
+.logo svg{width:44px;height:44px;flex:0 0 auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4))}
+.logo b{display:block;font-size:15px;line-height:1.15;letter-spacing:.2px;white-space:nowrap}
+.logo span{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.08);border:1px solid var(--line);
+  border-radius:999px;padding:8px 12px;font-weight:800;font-size:14px;min-height:40px}
+.pill svg{width:18px;height:18px}
+.pill.xp{color:var(--yellow)}
+.flame{transform-origin:50% 85%;animation:flick 1.6s ease-in-out infinite}
+@keyframes flick{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.12) rotate(2deg)}}
+/* ---------- views ---------- */
+.view{display:none}
+.view.active{display:block;animation:viewIn .38s cubic-bezier(.22,.9,.3,1)}
+@keyframes viewIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+h1{font-size:clamp(25px,7vw,32px);line-height:1.12;margin:10px 0 6px;letter-spacing:-.3px}
+h1 .hl{color:var(--yellow)}
+.sub{color:var(--muted);margin:0 0 18px;font-size:15.5px;line-height:1.5}
+.card{background:linear-gradient(160deg,var(--navy2),#08203f);border:1px solid var(--line);
+  border-radius:var(--radius);padding:20px;box-shadow:var(--shadow-sm)}
+.hero{position:relative;overflow:hidden;background:linear-gradient(150deg,#123a6b,#0b2a52 55%,#071f3d)}
+.hero::after{content:"Q";position:absolute;right:-14px;top:-38px;font-size:170px;font-weight:900;
+  color:rgba(255,196,0,.10);line-height:1;pointer-events:none}
+.hero .row{display:flex;align-items:center;gap:16px;position:relative;z-index:1}
+.ring{width:92px;height:92px;flex:0 0 auto;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .track{fill:none;stroke:rgba(255,255,255,.14);stroke-width:10}
+.ring .fill{fill:none;stroke:var(--yellow);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .8s cubic-bezier(.22,.9,.3,1)}
+.ring .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .center b{font-size:21px}.ring .center span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.level b{font-size:19px}.level p{margin:4px 0 0;color:var(--muted);font-size:13.5px;line-height:1.45}
+.bar{height:12px;background:rgba(255,255,255,.12);border-radius:999px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--yellow),var(--yellow2));transition:width .8s cubic-bezier(.22,.9,.3,1)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.stat{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:18px;padding:14px 8px;text-align:center}
+.stat svg{width:22px;height:22px;margin-bottom:4px}
+.stat b{display:block;font-size:19px}.stat span{font-size:11.5px;color:var(--muted)}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:60px;
+  border-radius:18px;font-size:18px;font-weight:900;letter-spacing:.2px;text-decoration:none;
+  transition:transform .12s,box-shadow .2s,filter .2s}
+.btn svg{width:22px;height:22px;flex:0 0 auto}
+.btn-primary{background:linear-gradient(180deg,var(--yellow2),var(--yellow));color:var(--ink);
+  box-shadow:0 12px 28px rgba(255,196,0,.32),inset 0 -3px 0 rgba(0,0,0,.15)}
+.btn-primary:hover{filter:brightness(1.05)}
+.btn-ghost{background:rgba(255,255,255,.08);border:1px solid var(--line);color:#fff;min-height:54px;font-size:16px}
+.play-sub{text-align:center;color:var(--muted);font-size:13.5px;margin:10px 0 4px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;margin:26px 2px 12px}
+.section-head h2{font-size:19px;margin:0}
+.section-head span{color:var(--muted2);font-size:13px}
+/* trilhas */
+.trails{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:359px){.trails{grid-template-columns:1fr}}
+.trail{text-align:left;background:linear-gradient(160deg,var(--navy2),#08203f);border:1px solid var(--line);
+  border-radius:20px;padding:16px;box-shadow:var(--shadow-sm);transition:transform .15s,border-color .2s;min-height:132px;
+  display:flex;flex-direction:column;gap:8px}
+.trail:hover{border-color:rgba(255,196,0,.55);transform:translateY(-2px)}
+.trail .ico{width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:18px;color:var(--ink)}
+.trail b{font-size:15.5px;line-height:1.25}
+.trail small{color:var(--muted);font-size:12.5px}
+.trail .bar{height:8px;margin-top:auto}
+.trail.done{border-color:rgba(46,204,113,.6)}
+/* conquistas */
+.ach-row{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.ach-row::-webkit-scrollbar{display:none}
+.ach{flex:0 0 118px;scroll-snap-align:start;text-align:center;background:rgba(255,255,255,.05);
+  border:1px solid var(--line);border-radius:20px;padding:16px 10px;opacity:.45;filter:grayscale(.7)}
+.ach.unlocked{opacity:1;filter:none;border-color:rgba(255,196,0,.6);background:linear-gradient(170deg,rgba(255,196,0,.16),rgba(255,255,255,.04))}
+.ach .medal{width:52px;height:52px;margin:0 auto 8px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 30%,var(--yellow2),var(--yellow));color:var(--ink);box-shadow:0 8px 18px rgba(255,196,0,.3)}
+.ach .medal svg{width:26px;height:26px}
+.ach b{display:block;font-size:13px;line-height:1.25}.ach span{font-size:11px;color:var(--muted);line-height:1.35;display:block;margin-top:3px}
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px}
+.ach-grid .ach{flex:none}
+/* banner */
+.banner{margin-top:22px;background:linear-gradient(140deg,rgba(255,196,0,.20),rgba(255,196,0,.05));
+  border:1px solid rgba(255,196,0,.45);border-radius:var(--radius);padding:20px}
+.banner h3{margin:0 0 6px;font-size:18px}.banner p{margin:0 0 14px;color:#ffe9a8;font-size:14.5px;line-height:1.5}
+/* ---------- quiz ---------- */
+.quiz-head{display:flex;align-items:center;gap:12px;margin:8px 0 14px}
+.icon-btn{width:48px;height:48px;flex:0 0 auto;border-radius:16px;background:rgba(255,255,255,.08);
+  border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.icon-btn svg{width:22px;height:22px}
+.quiz-head .bar{flex:1}
+.quiz-head .count{font-weight:800;font-size:14px;color:var(--muted);white-space:nowrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{background:rgba(255,196,0,.16);color:var(--yellow2);border:1px solid rgba(255,196,0,.4);
+  padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:800}
+.chip.alt{background:rgba(255,255,255,.08);color:var(--muted);border-color:var(--line)}
+.question{font-size:clamp(19px,5.4vw,23px);line-height:1.42;margin:0 0 20px;font-weight:750}
+.alts{display:flex;flex-direction:column;gap:12px}
+.alt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;min-height:64px;
+  background:#fff;color:var(--ink);border-radius:18px;padding:14px 16px;font-size:16.5px;line-height:1.4;
+  box-shadow:0 6px 16px rgba(0,0,0,.22);transition:transform .12s,background .2s,color .2s}
+.alt .letter{flex:0 0 auto;width:38px;height:38px;border-radius:50%;background:var(--navy2);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px}
+.alt:not(:disabled):hover{transform:translateY(-2px)}
+.alt:disabled{cursor:default;opacity:1}
+.alt.certa{background:var(--green);color:#fff}
+.alt.certa .letter{background:#fff;color:#128a4c}
+.alt.errada{background:var(--red);color:#fff;animation:shake .4s}
+.alt.errada .letter{background:#fff;color:#c62f2f}
+.alt.apagada{opacity:.55}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.feedback{display:none;margin-top:18px;border-radius:20px;padding:18px;animation:viewIn .35s}
+.feedback.show{display:block}
+.feedback.ok{background:rgba(46,204,113,.14);border:1px solid rgba(46,204,113,.55)}
+.feedback.no{background:rgba(255,90,90,.12);border:1px solid rgba(255,90,90,.5)}
+.feedback h3{margin:0 0 6px;font-size:18px;display:flex;align-items:center;gap:8px}
+.feedback h3 svg{width:24px;height:24px;flex:0 0 auto}
+.feedback p{margin:0;color:#e6f0fb;line-height:1.55;font-size:15.5px}
+.feedback .btn{margin-top:16px}
+/* ---------- login / gate / premium ---------- */
+.auth{text-align:center;padding:28px 22px}
+.auth .big-logo{width:92px;height:92px;margin:0 auto 14px;filter:drop-shadow(0 14px 26px rgba(0,0,0,.45));animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.auth h2{font-size:25px;margin:0 0 8px;line-height:1.2}
+.auth .welcome{color:var(--muted);line-height:1.55;margin:0 auto 20px;max-width:38ch;font-size:15.5px}
+.btn-google{background:#fff;color:#1f1f1f;box-shadow:0 10px 24px rgba(0,0,0,.3);font-size:16.5px}
+.btn-google svg{width:22px;height:22px}
+.divider{display:flex;align-items:center;gap:12px;color:var(--muted2);font-size:13px;margin:20px 0}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.field{text-align:left;margin-bottom:14px}
+.field label{display:block;font-size:13.5px;font-weight:800;color:var(--muted);margin:0 0 7px 4px}
+.field input{width:100%;min-height:58px;border-radius:16px;border:1.5px solid var(--line);
+  background:rgba(255,255,255,.07);color:#fff;padding:14px 16px;font-size:16px;transition:border-color .2s,background .2s}
+.field input::placeholder{color:var(--muted2)}
+.field input:focus{border-color:var(--yellow);background:rgba(255,255,255,.10);outline:none}
+.form-error{display:none;background:rgba(255,90,90,.14);border:1px solid rgba(255,90,90,.55);
+  color:#ffd7d7;border-radius:14px;padding:12px 14px;font-size:14px;margin-bottom:14px;text-align:left}
+.form-error.show{display:block}
+.micro{color:var(--muted2);font-size:13px;line-height:1.5;margin:14px 0 0}
+.perks{text-align:left;margin:18px 0;display:flex;flex-direction:column;gap:11px}
+.perks li{list-style:none;display:flex;gap:11px;align-items:flex-start;color:#e6f0fb;font-size:15.5px;line-height:1.45}
+.perks{padding:0}
+.perks svg{width:22px;height:22px;flex:0 0 auto;margin-top:1px}
+.price{font-size:34px;font-weight:900;margin:6px 0 2px}.price span{font-size:16px;color:var(--muted);font-weight:700}
+.price-sub{color:var(--muted);font-size:14px;margin:0 0 18px}
+/* ---------- ranking / perfil ---------- */
+.me-card{display:flex;align-items:center;gap:16px}
+.avatar{width:68px;height:68px;flex:0 0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(150deg,var(--yellow2),var(--yellow));color:var(--ink);font-size:26px;font-weight:900;
+  box-shadow:0 10px 22px rgba(255,196,0,.3)}
+.me-card h2{margin:0;font-size:21px}.me-card p{margin:3px 0 0;color:var(--muted);font-size:14px;word-break:break-all}
+.badge{display:inline-block;margin-top:8px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:900;
+  background:rgba(255,255,255,.1);border:1px solid var(--line);color:var(--muted)}
+.badge.premium{background:var(--yellow);color:var(--ink);border-color:var(--yellow)}
+.league{margin-top:14px}
+.league .row{display:flex;justify-content:space-between;font-size:14px;margin-bottom:9px}
+.league .row b{color:var(--yellow2)}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:6px 2px}
+.switch-row b{font-size:16px}.switch-row p{margin:3px 0 0;color:var(--muted);font-size:13.5px;line-height:1.45}
+.switch{flex:0 0 auto;width:60px;height:36px;border-radius:999px;background:rgba(255,255,255,.16);
+  position:relative;transition:background .25s}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;
+  background:#fff;transition:transform .25s cubic-bezier(.22,.9,.3,1)}
+.switch[aria-checked="true"]{background:var(--green)}
+.switch[aria-checked="true"]::after{transform:translateX(24px)}
+.stack{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.footer-note{text-align:center;color:var(--muted2);font-size:13px;margin:26px 0 0;line-height:1.6}
+/* ---------- bottom nav ---------- */
+.bottom-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:40;width:100%;max-width:560px;
+  display:grid;grid-template-columns:repeat(4,1fr);
+  padding:8px 10px calc(8px + var(--safe-b));
+  background:rgba(4,16,31,.88);backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+.bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:58px;border-radius:16px;color:var(--muted2);font-size:12px;font-weight:800;transition:color .2s,background .2s}
+.bottom-nav button svg{width:25px;height:25px}
+.bottom-nav button.active{color:var(--yellow);background:rgba(255,196,0,.12)}
+.bottom-nav button.play-nav{color:var(--ink)}
+.bottom-nav button.play-nav .fab{width:52px;height:52px;margin-top:-26px;border-radius:50%;
+  background:linear-gradient(180deg,var(--yellow2),var(--yellow));display:flex;align-items:center;justify-content:center;
+  box-shadow:0 12px 26px rgba(255,196,0,.4);border:4px solid #04101f}
+.bottom-nav button.play-nav .fab svg{width:24px;height:24px}
+.bottom-nav button.play-nav.active{background:none;color:var(--yellow)}
+/* ---------- toast / modal / confete ---------- */
+.toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + var(--safe-b) + 18px);transform:translate(-50%,20px);
+  z-index:60;width:min(92vw,460px);background:#0e2f57;border:1px solid rgba(255,196,0,.55);color:#fff;
+  border-radius:18px;padding:15px 18px;box-shadow:var(--shadow);opacity:0;pointer-events:none;
+  transition:opacity .3s,transform .3s;font-size:15px;line-height:1.45;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.modal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;
+  padding:22px;background:rgba(2,8,18,.72);backdrop-filter:blur(6px)}
+.modal.show{display:flex}
+.modal .box{width:min(92vw,400px);text-align:center;padding:32px 24px;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+.modal .medal{width:88px;height:88px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 30%,var(--yellow2),var(--yellow));color:var(--ink);
+  box-shadow:0 16px 34px rgba(255,196,0,.4)}
+.modal .medal svg{width:44px;height:44px}
+.modal h2{margin:0 0 8px;font-size:26px}.modal p{color:var(--muted);line-height:1.55;margin:0 0 20px}
+#confetti{position:fixed;inset:0;z-index:65;pointer-events:none;overflow:hidden}
+.confetti-piece{position:absolute;top:-16px;width:9px;height:15px;border-radius:3px;opacity:0;
+  animation:fall linear forwards}
+@keyframes fall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(105dvh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <button class="logo" onclick="irPara('inicio')" aria-label="Português em Questões — início">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="17" fill="#0b2a52" stroke="#ffc400" stroke-width="2.5"/><path d="M20 44c-4.5-3.6-7-8.4-7-13.5C13 20.6 20.4 13 30 13s17 7.6 17 17.5S39.6 48 30 48c-2.3 0-4.5-.4-6.5-1.2L15 51l2.6-6.2C16.2 44.4 18 44.3 20 44Z" fill="#fff"/><path d="M22.5 30.5 28 36l11-12.5" fill="none" stroke="#ffc400" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span><b>Português em Questões</b><span>@portugues.em.questoes</span></span>
+    </button>
+    <span class="pill" id="pill-streak" title="Sequência de dias">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="flame" d="M12 2.5c.8 3.2-.6 5-2 6.6C8.7 10.6 7.5 12 7.5 14a4.6 4.6 0 0 0 9.2 0c0-1.5-.7-2.7-1.5-3.9-.4 1-1 1.7-1.9 2.2.5-3.2-.1-6.7-1.3-9.8Z" fill="#ff8a00"/><path d="M12 21.5a6.8 6.8 0 0 1-6.8-6.8c0-2.5 1.3-4.4 2.6-6C9.2 7 10.6 5.2 10.9 2.8c2.9 1.9 4.4 4.3 4.6 7 .7-.6 1.2-1.4 1.6-2.4 1.3 1.9 2.1 4.2 2.1 6.5A7.2 7.2 0 0 1 12 21.5Z" fill="none" stroke="#ffc400" stroke-width="1.6"/></svg>
+      <span id="streak-num">0</span>
+    </span>
+    <span class="pill xp" title="Seus pontos de experiência">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9L12 2.6Z" fill="#ffc400"/></svg>
+      <span id="xp-num">0 XP</span>
+    </span>
+  </header>
+
+  <!-- ============ INÍCIO ============ -->
+  <main class="view" id="view-inicio">
+    <h1 id="saudacao">Bora gabaritar?</h1>
+    <p class="sub" id="saudacao-sub">Uma questão comentada por vez, todo dia. É assim que se para de perder ponto bobo.</p>
+
+    <section class="card hero" aria-label="Seu progresso">
+      <div class="row">
+        <div class="ring" aria-hidden="true">
+          <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/><circle class="fill" id="ring-fill" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264"/></svg>
+          <div class="center"><b id="ring-num">0%</b><span>da meta</span></div>
+        </div>
+        <div class="level">
+          <b id="nivel-titulo">Nível 1 · Aquecendo</b>
+          <p id="nivel-sub">Responda questões e ganhe XP: +10 por acerto, +2 por tentar.</p>
+          <div class="bar" style="margin-top:12px"><i id="nivel-bar"></i></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="stats">
+      <div class="stat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9L12 2.6Z" fill="#ffc400"/></svg>
+        <b id="stat-xp">0</b><span>XP total</span>
+      </div>
+      <div class="stat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5a7.2 7.2 0 0 1-7.2-7.2c0-2.6 1.4-4.6 2.8-6.3C9 6.3 10.4 4.5 10.7 2c3 2 4.6 4.5 4.8 7.3.7-.6 1.3-1.5 1.7-2.5 1.3 2 2.1 4.4 2.1 6.7A7.7 7.7 0 0 1 12 21.5Z" fill="#ff8a00"/></svg>
+        <b id="stat-streak">0</b><span>dias seguidos</span>
+      </div>
+      <div class="stat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#2dd4bf" stroke-width="2.4"/><path d="m8.2 12.4 2.6 2.6 5-5.4" fill="none" stroke="#2dd4bf" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <b id="stat-acertos">0/0</b><span>acertos</span>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="btn-jogar" onclick="jogar()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
+      <span id="btn-jogar-texto">Jogar agora</span>
+    </button>
+    <p class="play-sub" id="play-sub"></p>
+    <button class="btn btn-ghost" id="btn-instalar" style="display:none;margin-top:10px" onclick="instalarApp()">Instalar o app no celular</button>
+
+    <div class="section-head"><h2>Trilhas por tema</h2><span id="trilhas-resumo"></span></div>
+    <div class="trails" id="trilhas"></div>
+
+    <div class="section-head"><h2>Suas conquistas</h2><span id="conquistas-resumo"></span></div>
+    <div class="ach-row" id="conquistas-home"></div>
+
+    <div class="banner" id="banner-plano"></div>
+    <p class="footer-note">Português em Questões · questão comentada todo dia<br>@portugues.em.questoes</p>
+  </main>
+
+  <!-- ============ QUIZ ============ -->
+  <main class="view" id="view-quiz">
+    <div id="quiz-area"></div>
+  </main>
+
+  <!-- ============ RANKING ============ -->
+  <main class="view" id="view-ranking">
+    <h1>Sua <span class="hl">liga</span></h1>
+    <p class="sub">Suba de liga ganhando XP. Cada acerto te aproxima da aprovação.</p>
+    <section class="card me-card" id="ranking-me"></section>
+    <section class="card league" id="ranking-liga"></section>
+    <div class="stats" id="ranking-stats"></div>
+    <div class="section-head"><h2>Conquistas</h2><span id="conquistas-resumo-2"></span></div>
+    <div class="ach-grid" id="conquistas-ranking"></div>
+    <p class="footer-note">Seu progresso fica salvo neste aparelho.<br>Com a conta, ele te acompanha em qualquer celular.</p>
+  </main>
+
+  <!-- ============ PERFIL / LOGIN ============ -->
+  <main class="view" id="view-perfil">
+    <div id="perfil-area"></div>
+  </main>
+</div>
+
+<nav class="bottom-nav" aria-label="Navegação do app">
+  <button id="nav-inicio" onclick="irPara('inicio')">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4l8 7.2V20a1.6 1.6 0 0 1-1.6 1.6h-4.2v-6h-4.4v6H5.6A1.6 1.6 0 0 1 4 20v-8.8Z" fill="currentColor"/></svg>
+    Início
+  </button>
+  <button id="nav-quiz" class="play-nav" onclick="jogar()" aria-label="Jogar quiz">
+    <span class="fab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4L19 12 8.5 5.8Z" fill="#061a33"/></svg></span>
+    Quiz
+  </button>
+  <button id="nav-ranking" onclick="irPara('ranking')">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v2h3v3.5A5.5 5.5 0 0 1 16.6 14h-.9a6.5 6.5 0 0 1-2.7 3.4V20h3.5v2h-9v-2H11v-2.6A6.5 6.5 0 0 1 8.3 14h-.9A5.5 5.5 0 0 1 2 8.5V5h3V3Zm0 4H4v1.5A3.5 3.5 0 0 0 7.4 12 9.4 9.4 0 0 1 5 7Zm14 0a9.4 9.4 0 0 1-2.4 5A3.5 3.5 0 0 0 20 8.5V7h-1Z" fill="currentColor"/></svg>
+    Ranking
+  </button>
+  <button id="nav-perfil" onclick="irPara('perfil')">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M3.5 21c.9-4 4.3-6 8.5-6s7.6 2 8.5 6H3.5Z" fill="currentColor"/></svg>
+    Perfil
+  </button>
+</nav>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="confetti" aria-hidden="true"></div>
+<div class="modal" id="modal-nivel" role="dialog" aria-modal="true" aria-labelledby="modal-nivel-titulo">
+  <div class="card box">
+    <div class="medal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9L12 2.6Z" fill="currentColor"/></svg></div>
+    <h2 id="modal-nivel-titulo">Você subiu de nível!</h2>
+    <p id="modal-nivel-texto"></p>
+    <button class="btn btn-primary" onclick="fecharModal()">Continuar jogando</button>
+  </div>
+</div>
+
 <script>
 const QUESTOES=[{"alternativas":["Ele chegou à pé ao trabalho.","Vou à praia amanhã cedo.","Entreguei o livro à ela ontem.","Começou à chover de repente.","Ficamos cara à cara na reunião."],"comentario":"“Ir a” + “a praia” (lugar definido) = à praia. Não há crase antes de palavra masculina (a pé), pronome pessoal (a ela), verbo (a chover) nem em “cara a cara”.","dificuldade":"media","enunciado":"Assinale a frase em que o uso da crase está correto.","gabarito":"B","id":1,"tema":"Crase"},{"alternativas":["as / na","às / na","às / à","as / à","à / na"],"comentario":"Hora determinada pede crase: às 19h. “Na sala” é em + a, sem preposição “a” do verbo, logo sem crase.","dificuldade":"facil","enunciado":"Complete: “A reunião será ___ 19h, ___ sala 3.”","gabarito":"B","id":2,"tema":"Crase"},{"alternativas":["Os alunos, estudaram muito para a prova.","Maria, venha cá agora.","O professor explicou a matéria e, os alunos entenderam.","Comprei livros, cadernos e, canetas.","Ele disse que, viria amanhã."],"comentario":"Vocativo é isolado por vírgula: “Maria, venha cá”. Não se separa sujeito de verbo nem verbo de complemento com vírgula.","dificuldade":"media","enunciado":"Assinale a frase pontuada corretamente.","gabarito":"B","id":3,"tema":"Vírgula"},{"alternativas":["Todos os candidatos foram aprovados.","Apenas os candidatos que estudaram foram aprovados.","A frase está incorreta.","“Que estudaram” é vocativo.","Há erro de concordância."],"comentario":"Oração adjetiva restritiva, sem vírgulas, restringe o grupo: só os que estudaram. Com vírgulas, seria explicativa e valeria para todos.","dificuldade":"dificil","enunciado":"Em “Os candidatos que estudaram foram aprovados”, a ausência de vírgulas indica que:","gabarito":"B","id":4,"tema":"Vírgula"},{"alternativas":["Fazem dois anos que estudo aqui.","Houveram muitos inscritos no concurso.","Existem vagas para todos os aprovados.","A gente vamos à aula hoje.","Menas pessoas vieram ontem."],"comentario":"“Existir” concorda com o sujeito “vagas”. “Fazer” e “haver” impessoais ficam no singular: faz dois anos, houve inscritos. “A gente” pede verbo na 3ª pessoa do singular e “menos” é invariável, nunca “menas”.","dificuldade":"facil","enunciado":"Assinale a concordância correta.","gabarito":"C","id":5,"tema":"Concordância verbal"},{"alternativas":["Havia / existia","Haviam / existiam","Havia / existiam","Haviam / existia","Existia / havia"],"comentario":"“Haver” no sentido de existir é impessoal: havia. “Existir” concorda com “dez vagas”: existiam.","dificuldade":"media","enunciado":"Complete: “___ muitos candidatos na sala, mas ___ apenas dez vagas.”","gabarito":"C","id":6,"tema":"Concordância verbal"},{"alternativas":["Me diga a verdade.","Não diga-me a verdade.","Diga-me a verdade.","Ele tinha me dito ontem a verdade toda.","Nunca viu-se tamanho absurdo."],"comentario":"Início de frase pede ênclise: “Diga-me”. Palavra negativa atrai próclise: “Não me diga”, “Nunca se viu”. “Tinha me dito” é uso comum, mas a forma culta preferida em prova é “tinha-me dito” ou “havia-me dito”.","dificuldade":"media","enunciado":"Assinale a colocação pronominal correta.","gabarito":"C","id":7,"tema":"Colocação pronominal"},{"alternativas":["Diria-te a verdade se soubesse.","Dir-te-ia a verdade se soubesse.","Te diria a verdade se soubesse.","Diria a verdade-te se soubesse.","A verdade dir-te-ia se soubesse ontem."],"comentario":"Com futuro do pretérito e sem palavra atrativa, usa-se mesóclise: dir-te-ia. É forma rara, mas cobrada em prova.","dificuldade":"dificil","enunciado":"A mesóclise está correta em:","gabarito":"B","id":8,"tema":"Colocação pronominal"},{"alternativas":["Assisti o filme ontem.","Prefiro café do que chá.","Cheguei em casa cedo.","Obedeço às regras do edital.","Namoro com ela há anos."],"comentario":"“Obedecer a” é transitivo indireto. Assistir (ver) pede “a”: assisti ao filme. Preferir não aceita “do que”. Chegar pede “a”: cheguei a casa. Namorar é transitivo direto.","dificuldade":"media","enunciado":"Assinale a regência correta.","gabarito":"D","id":9,"tema":"Regência verbal"},{"alternativas":["a","à","há","na","para"],"comentario":"“Referir-se a” + artigo “a” de “a aluna” resulta em crase: à aluna.","dificuldade":"facil","enunciado":"Complete: “Ele se referiu ___ aluna que tirou a nota máxima.”","gabarito":"B","id":10,"tema":"Regência verbal"},{"alternativas":["Conclusão","Oposição","Explicação","Alternância","Adição"],"comentario":"“Mas” é conjunção adversativa, expressa oposição/contraste.","dificuldade":"facil","enunciado":"Em “Estudou muito, mas não foi aprovado”, a conjunção “mas” expressa:","gabarito":"B","id":11,"tema":"Conjunções"},{"alternativas":["Comparação","Conformidade","Causa","Condição","Proporção"],"comentario":"No início da frase, “como” equivale a “porque/visto que”, valor causal.","dificuldade":"media","enunciado":"Em “Como estava cansado, foi dormir cedo”, “como” expressa:","gabarito":"C","id":12,"tema":"Conjunções"},{"alternativas":["Cabeleleiro","Excessão","Cabeleireiro","Ancioso","Mendigo com n: mendingo"],"comentario":"O correto é cabeleireiro, exceção, ansioso e mendigo, sem n.","dificuldade":"facil","enunciado":"Assinale a palavra grafada corretamente.","gabarito":"C","id":13,"tema":"Ortografia"},{"alternativas":["Ele agiu de repente e saiu.","Com certeza ele vem amanhã.","Seje bem-vindo à nossa aula.","A gente vamos estudar junto.","Ele é um ótimo menas pessoa."],"comentario":"“De repente” e “com certeza” são separados. O correto é “seja”, “menos” e “a gente vai”, com verbo no singular.","dificuldade":"media","enunciado":"Assinale a frase sem erro ortográfico.","gabarito":"A","id":14,"tema":"Ortografia"},{"alternativas":["Vôo","Idéia","Herói","Jibóia","Assembléia"],"comentario":"Ditongos abertos éi, ói, éu em paroxítonas perderam o acento: ideia, jiboia, assembleia. “Voo” não tem acento. “Herói” é oxítona e mantém.","dificuldade":"media","enunciado":"Assinale a palavra acentuada corretamente segundo o acordo vigente.","gabarito":"C","id":15,"tema":"Acentuação"},{"alternativas":["Quero mais café, mas sem açúcar.","Quero mas café, mais sem açúcar.","Ele estudou mais, mas aprendeu menos.","Ele estudou mas, mais aprendeu menos.","Mais ele não veio."],"comentario":"“Mais” indica quantidade; “mas” indica oposição. Na A, os dois estão corretos.","dificuldade":"facil","enunciado":"Assinale o uso correto de “mas” e “mais”.","gabarito":"A","id":16,"tema":"Semântica"},{"alternativas":["Discrição","Descrição","Discrisão","Descreção","Discreção"],"comentario":"Discrição é sigilo, reserva. Descrição é ato de descrever.","dificuldade":"media","enunciado":"“Ele agiu com descrição” está errado porque o correto, no sentido de sigilo, é:","gabarito":"A","id":17,"tema":"Semântica"},{"alternativas":["Substantivo","Verbo","Adjetivo","Advérbio","Pronome"],"comentario":"“Dedicado” caracteriza o substantivo “aluno”, logo é adjetivo.","dificuldade":"facil","enunciado":"Em “O aluno dedicado passou no concurso”, “dedicado” é:","gabarito":"C","id":18,"tema":"Classes de palavras"},{"alternativas":["O livro","Ao aluno","Entreguei","Eu","Livro ao aluno"],"comentario":"Quem entrega, entrega algo (objeto direto: o livro) a alguém (objeto indireto: ao aluno).","dificuldade":"media","enunciado":"Em “Entreguei o livro ao aluno”, o objeto indireto é:","gabarito":"B","id":19,"tema":"Sintaxe"},{"alternativas":["Muito","Ontem","Inexistente","Oculto","Indeterminado"],"comentario":"Verbo que indica fenômeno da natureza é impessoal: oração sem sujeito.","dificuldade":"dificil","enunciado":"Em “Choveu muito ontem”, o sujeito é:","gabarito":"C","id":20,"tema":"Sintaxe"},{"alternativas":["Ele não estudou.","O estudo não garantiu a aprovação.","Ele foi aprovado.","A prova foi cancelada.","Ele estudou de dia."],"comentario":"“Mesmo assim” indica contraste: apesar do estudo, houve reprovação.","dificuldade":"media","enunciado":"“Ele estudou a noite inteira; mesmo assim, reprovou.” Infere-se que:","gabarito":"B","id":21,"tema":"Interpretação de texto"},{"alternativas":["Oposição","Conclusão","Causa","Dúvida","Tempo"],"comentario":"“Portanto” é conjunção conclusiva.","dificuldade":"facil","enunciado":"Em “O edital saiu, portanto as inscrições vão abrir”, “portanto” indica:","gabarito":"B","id":22,"tema":"Interpretação de texto"},{"alternativas":["Entre eu e você, não há segredo.","Para mim fazer a prova, preciso estudar.","Este livro é para eu ler.","Trouxe o material para mim.","Ele falou com eu ontem."],"comentario":"Antes de verbo no infinitivo com sujeito próprio, usa-se “eu”: para eu ler, para eu fazer. Depois de preposição sem verbo, “mim”: para mim, entre mim e você.","dificuldade":"media","enunciado":"Assinale o uso correto do pronome.","gabarito":"C","id":23,"tema":"Pronomes"},{"alternativas":["Se ele vir amanhã, aviso você.","Quando ele vir, avise-me.","Se ele vier amanhã, aviso você.","Quando eu ver ele, aviso.","Se eu vir ele, aviso."],"comentario":"Futuro do subjuntivo de “vir” é “vier”: se ele vier. De “ver”, é “vir”: quando eu vir.","dificuldade":"media","enunciado":"Assinale a forma verbal correta.","gabarito":"C","id":24,"tema":"Verbos"},{"alternativas":["Fazem","Faz","Hão","São","Estão"],"comentario":"“Fazer” indicando tempo decorrido é impessoal, singular: faz dois anos.","dificuldade":"facil","enunciado":"“Ele ___ dois anos que mora aqui.” Complete corretamente.","gabarito":"B","id":25,"tema":"Verbos"},{"alternativas":["Comprei pão; leite e ovos.","Ele estudou muito; porém, não passou.","Maria; venha cá.","O aluno; dedicado passou.","Quero café; sem açúcar."],"comentario":"Ponto e vírgula separa orações coordenadas com certa autonomia, comum antes de conjunção adversativa longa.","dificuldade":"media","enunciado":"O ponto e vírgula está bem empregado em:","gabarito":"B","id":26,"tema":"Pontuação"},{"alternativas":["O edital","O candidato","Estudar","Então","Ninguém"],"comentario":"O pronome “ele” faz referência anafórica a “o candidato”, garantindo coesão.","dificuldade":"dificil","enunciado":"Em “O candidato leu o edital. Ele, então, começou a estudar”, “ele” retoma:","gabarito":"B","id":27,"tema":"Coesão"},{"alternativas":["Vou à escola.","Entreguei à diretora o documento.","Refiro-me à minha mãe.","Chegou às duas horas.","Assisti à aula ontem."],"comentario":"Antes de pronome possessivo feminino singular, a crase é facultativa: à minha mãe ou a minha mãe.","dificuldade":"dificil","enunciado":"Assinale a frase em que a crase é facultativa.","gabarito":"C","id":28,"tema":"Crase"},{"alternativas":["É proibido entrada de animais.","É proibida a entrada de animais.","Segue anexo as fotos.","Muito obrigado, disse ela.","Ela mesmo fez a prova."],"comentario":"Com artigo definido, concorda: é proibida a entrada. “Anexas” concordaria com fotos; ela diz “muito obrigada” e “ela mesma”.","dificuldade":"facil","enunciado":"Assinale a concordância nominal correta.","gabarito":"B","id":29,"tema":"Concordância nominal"},{"alternativas":["Todo concurseiro aprovado estudou pouco.","Nenhum concurseiro aprovado estudou pouco.","Algum concurseiro aprovado não estudou pouco.","Todo concurseiro estudou muito.","Nenhum concurseiro foi aprovado."],"comentario":"Negar “nem todo... estudou pouco” é afirmar “todo... estudou pouco”, pela lógica dos quantificadores.","dificuldade":"dificil","enunciado":"“Nem todo concurseiro aprovado estudou pouco.” A negação correta dessa ideia é:","gabarito":"A","id":30,"tema":"Interpretação de texto"},{"alternativas":["a / a","à / a","a / à","à / à","há / há"],"comentario":"“Entregar algo a alguém” e “dirigir-se a” exigem a preposição “a”; “comissão” e “sala” estão determinadas pelo artigo “a”. Preposição + artigo = crase nos dois casos: à comissão, à sala.","dificuldade":"facil","enunciado":"No protocolo do concurso, complete: “O candidato entregou os documentos ___ comissão organizadora e, em seguida, dirigiu-se ___ sala de espera.”","gabarito":"D","id":31,"tema":"Crase"},{"alternativas":["Dedicou-se à leitura do edital.","Chegaremos à tarde para a revisão.","Obedeceu às normas da sala de prova.","Referiu-se àquela candidata aprovada.","Pagou a taxa de inscrição à prazo, no cartão."],"comentario":"“Prazo” é palavra masculina e a locução é “a prazo”, sem artigo feminino; logo, não há crase. Nas demais, há preposição “a” + artigo “a(s)” ou pronome demonstrativo iniciado por “a” (àquela), além da locução adverbial feminina “à tarde”.","dificuldade":"media","enunciado":"Na revisão do edital, assinale a frase em que a crase foi empregada INCORRETAMENTE.","gabarito":"E","id":32,"tema":"Crase"},{"alternativas":["Enviou a carta à Beatriz, sua irmã.","Entregou o formulário à secretaria do curso.","Saiu à noite para revisar o conteúdo.","A reunião de orientação será às 9h.","Assistiu à aula de gramática ontem."],"comentario":"Antes de nome próprio feminino de pessoa, o artigo é facultativo; por isso, “a Beatriz” e “à Beatriz” são aceitos. Nos demais casos, a crase é obrigatória: preposição + artigo definido, locução adverbial feminina e hora determinada.","dificuldade":"dificil","enunciado":"Assinale a frase em que o sinal indicativo de crase é FACULTATIVO.","gabarito":"A","id":33,"tema":"Crase"},{"alternativas":["O fiscal permaneceu à distância de dois metros do candidato.","Os candidatos começaram à discutir as questões.","O artista pintou o quadro à óleo.","Entregue o cartão-resposta à você mesmo.","O mensageiro deslocou-se à cavalo até o posto."],"comentario":"“À distância de dois metros” traz distância especificada, com artigo definido, o que exige crase. Não há crase antes de verbo (a discutir), de pronome pessoal (a você) nem de palavras masculinas (a óleo, a cavalo).","dificuldade":"media","enunciado":"Durante a aplicação da prova, qual frase está correta quanto à crase?","gabarito":"A","id":34,"tema":"Crase"},{"alternativas":["de / as","das / as","das / às","da / às","às / das"],"comentario":"Pelo paralelismo, se o início é “das 14h” (de + as), o término é “às 17h” (a + as), com crase diante de hora determinada.","dificuldade":"facil","enunciado":"Complete o aviso da turma: “A revisão de véspera ocorrerá ___ 14h ___ 17h, sem intervalo.”","gabarito":"C","id":35,"tema":"Crase"},{"alternativas":["a","à","há","na","para"],"comentario":"“Referir-se a” pede a preposição “a”, que se funde ao artigo “a” que antecede a oração “que foi anulada” (equivale a “à questão que foi anulada”). Logo, usa-se “à”.","dificuldade":"media","enunciado":"Complete a fala do professor: “Não me refiro a essa questão, mas ___ que foi anulada pela banca.”","gabarito":"B","id":36,"tema":"Crase"},{"alternativas":["A / à","À / à","À / a","A / a","Há / a"],"comentario":"“À medida que” é locução conjuntiva proporcional, sempre com crase. Já em “adotou a medida”, há apenas o artigo definido “a” como objeto direto, sem preposição; portanto, sem crase.","dificuldade":"dificil","enunciado":"Complete: “___ medida que avançava nos simulados, ganhava confiança; por isso, a coordenação adotou ___ medida de manter revisões semanais.”","gabarito":"C","id":37,"tema":"Crase"},{"alternativas":["à / a","à / à","a / a","a / à","há / à"],"comentario":"“Terra” em oposição a “mar/bordo”, sem determinante, não recebe artigo: retornou a terra. Já “terra natal dos pais” está determinada, com artigo “a”, que se funde à preposição do verbo “viajar a”: à terra natal.","dificuldade":"dificil","enunciado":"Complete a narrativa: “Após meses embarcado, o marinheiro retornou ___ terra e, dias depois, viajou ___ terra natal dos pais.”","gabarito":"D","id":38,"tema":"Crase"},{"alternativas":["Brasília capital do país, sediará o curso de formação.","Brasília, capital do país, sediará o curso de formação.","Brasília, capital do país sediará o curso de formação.","Brasília capital, do país, sediará o curso de formação.","Brasília, capital do país, sediará, o curso de formação."],"comentario":"“Capital do país” é aposto explicativo de “Brasília” e deve ficar entre vírgulas. Não se separa o verbo “sediará” de seu objeto “o curso de formação”.","dificuldade":"facil","enunciado":"Assinale a frase em que o aposto explicativo está isolado corretamente por vírgulas.","gabarito":"B","id":39,"tema":"Vírgula"},{"alternativas":["Na manhã da prova os candidatos, chegaram cedo ao local.","Na manhã, da prova os candidatos chegaram cedo ao local.","Na manhã da prova os candidatos chegaram, cedo ao local.","Na manhã da prova, os candidatos chegaram cedo ao local.","Na manhã da prova, os candidatos, chegaram cedo ao local."],"comentario":"Adjunto adverbial longo anteposto (“Na manhã da prova”) é separado por vírgula. Não se coloca vírgula entre sujeito (“os candidatos”) e verbo (“chegaram”), nem entre verbo e seu complemento.","dificuldade":"media","enunciado":"Assinale a frase pontuada corretamente quanto ao adjunto adverbial deslocado.","gabarito":"D","id":40,"tema":"Vírgula"},{"alternativas":["apenas os servidores que não enviaram o relatório serão convocados.","todos os servidores serão convocados, pois nenhum enviou o relatório.","o relatório será convocado para esclarecimentos.","“que não enviaram o relatório” é um vocativo.","há erro de concordância entre “servidores” e “serão”."],"comentario":"Sem vírgulas, a oração adjetiva é restritiva: ela delimita um subconjunto dos servidores, somente os que não enviaram o relatório. Com vírgulas, seria explicativa e abrangeria todos.","dificuldade":"dificil","enunciado":"Em “Os servidores que não enviaram o relatório serão convocados para esclarecimentos”, a ausência de vírgulas em torno de “que não enviaram o relatório” indica que:","gabarito":"A","id":41,"tema":"Vírgula"},{"alternativas":["Comprou livros, cadernos, e canetas para estudar.","Comprou, livros e cadernos para estudar.","Os candidatos leram, o edital e conferiram o gabarito.","Comprou livros e, cadernos e canetas para estudar.","Comprou livros, e cadernos, e canetas para estudar."],"comentario":"Quando a conjunção “e” é repetida (polissíndeto), usa-se vírgula antes de cada ocorrência: “livros, e cadernos, e canetas”. Nas demais, a vírgula separa indevidamente termos ligados, como verbo e objeto, ou é usada antes do último “e” de enumeração simples.","dificuldade":"media","enunciado":"Assinale a frase em que a vírgula antes da conjunção “e” está correta.","gabarito":"E","id":42,"tema":"Vírgula"},{"alternativas":["Fortaleza 11 de dezembro, de 2026.","Fortaleza, 11, de dezembro de 2026.","Fortaleza, 11 de dezembro de 2026.","Fortaleza 11, de dezembro de 2026.","Fortaleza, 11 de dezembro, de 2026."],"comentario":"Separa-se o nome da localidade da data por vírgula: “Fortaleza, 11 de dezembro de 2026.” Não se usa vírgula dentro da data entre dia, mês e ano.","dificuldade":"facil","enunciado":"Assinale a indicação de local e data pontuada corretamente no cabeçalho de um requerimento.","gabarito":"C","id":43,"tema":"Vírgula"},{"alternativas":["Quando o gabarito foi divulgado, os candidatos conferiram as respostas.","Quando o gabarito foi divulgado os candidatos, conferiram as respostas.","Quando, o gabarito foi divulgado, os candidatos conferiram as respostas.","Quando o gabarito, foi divulgado, os candidatos conferiram as respostas.","Quando o gabarito foi divulgado, os candidatos, conferiram as respostas."],"comentario":"Oração subordinada adverbial anteposta à principal é separada por vírgula. Não se separa sujeito (“os candidatos”) de verbo (“conferiram”), nem o sujeito “o gabarito” do verbo “foi divulgado”.","dificuldade":"media","enunciado":"Assinale a frase em que a oração subordinada anteposta está pontuada corretamente.","gabarito":"A","id":44,"tema":"Vírgula"},{"alternativas":["isolar um vocativo.","marcar a elipse do verbo “escolheu”.","separar o sujeito do verbo expresso.","indicar um aposto explicativo.","separar um adjunto adverbial deslocado."],"comentario":"Na segunda oração, o verbo “escolheu” foi omitido por já ter aparecido na primeira; a vírgula marca essa elipse (zeugma): “Bruno [escolheu] matemática”.","dificuldade":"dificil","enunciado":"Em “Na biblioteca, Ana escolheu gramática; Bruno, matemática”, a vírgula depois de “Bruno” serve para:","gabarito":"B","id":45,"tema":"Vírgula"},{"alternativas":["A banca divulgou o gabarito oficial.","Os candidatos aguardaram em silêncio.","A banca divulgou, o gabarito oficial na segunda-feira.","Na segunda-feira, a banca divulgou o gabarito.","A banca, atenta aos prazos, divulgou o gabarito."],"comentario":"Não se separa o verbo (“divulgou”) de seu objeto direto (“o gabarito oficial”) por vírgula. Nas demais, a vírgula isola adjunto adverbial anteposto ou expressão explicativa intercalada, ou simplesmente não é necessária.","dificuldade":"media","enunciado":"Assinale a frase em que a vírgula foi empregada INCORRETAMENTE.","gabarito":"C","id":46,"tema":"Vírgula"},{"alternativas":["Trouxe tudo o que foi exigido: documento, caneta e água.","Trouxe tudo, documento: caneta e água.","Trouxe: tudo documento, caneta e água.","Trouxe tudo documento, caneta: e água.","Trouxe tudo; documento caneta e água:"],"comentario":"Os dois-pontos anunciam a enumeração do que foi trazido: documento, caneta e água. Nas demais, o sinal interrompe indevidamente a estrutura da frase.","dificuldade":"facil","enunciado":"Assinale a frase em que os dois-pontos introduzem corretamente uma enumeração.","gabarito":"A","id":47,"tema":"Pontuação"},{"alternativas":["Exige-se diploma de graduação, experiência de dois anos em docência, e disponibilidade, para viagens.","Exige-se: diploma de graduação; experiência de dois anos em docência; disponibilidade para viagens.","Exige-se; diploma de graduação: experiência de dois anos em docência: disponibilidade para viagens.","Exige-se diploma: de graduação; experiência: de dois anos; disponibilidade: para viagens.","Exige-se diploma de graduação; experiência de dois anos em docência, disponibilidade para viagens:"],"comentario":"Os dois-pontos introduzem a enumeração e o ponto e vírgula separa itens extensos de uma lista, dando clareza ao texto normativo. Os demais usos fragmentam os sintagmas ou invertem a função dos sinais.","dificuldade":"media","enunciado":"Em um edital com itens longos, assinale a pontuação adequada para separar os requisitos enumerados.","gabarito":"B","id":48,"tema":"Pontuação"},{"alternativas":["- Você conferiu o local de prova? - perguntou a coordenadora.","“Você conferiu o local de prova, perguntou a coordenadora.”","— Você conferiu o local de prova — perguntou a coordenadora?","— Você conferiu o local de prova? — perguntou a coordenadora.","Você conferiu o local de prova? — perguntou, a coordenadora."],"comentario":"No diálogo, o travessão marca a fala e também a interrupção para a indicação de quem fala. A pergunta mantém o ponto de interrogação dentro da fala: “— Você conferiu o local de prova? — perguntou a coordenadora.”","dificuldade":"media","enunciado":"Assinale a reprodução de diálogo pontuada corretamente com travessão.","gabarito":"D","id":49,"tema":"Pontuação"},{"alternativas":["uma pergunta indireta.","uma citação literal do edital.","a separação de itens de uma lista.","o fim definitivo e conclusivo da narrativa.","suspensão ou interrupção do pensamento, com efeito de hesitação."],"comentario":"As reticências marcam interrupção ou suspensão da frase, sugerindo hesitação, emoção ou pensamento incompleto, e não conclusão definitiva.","dificuldade":"facil","enunciado":"Em “Ele abriu o envelope e, ao ver o resultado, ficou sem palavras...”, as reticências indicam:","gabarito":"E","id":50,"tema":"Pontuação"},{"alternativas":["ironia, pois o sentido pretendido é o oposto do literal.","citação literal de uma fala do candidato.","título de uma obra literária.","erro de ortografia da palavra destacada.","enumeração de qualidades do candidato."],"comentario":"As aspas podem destacar palavra usada com sentido irônico ou figurado. Aqui, “gênio” não é elogio literal: o esquecimento do documento mostra o contrário.","dificuldade":"dificil","enunciado":"Em “Ele é um “gênio”: esqueceu o documento justamente no dia da prova”, as aspas em “gênio” indicam:","gabarito":"A","id":51,"tema":"Pontuação"},{"alternativas":["marcar a fala de um personagem.","separar o sujeito do verbo obrigatoriamente.","inserir uma informação acessória ou explicativa.","indicar uma pergunta indireta.","substituir o ponto final da frase."],"comentario":"Parênteses inserem informação acessória, explicativa ou complementar, que poderia ser retirada sem prejudicar a estrutura principal: “O curso de formação começa em janeiro.”","dificuldade":"media","enunciado":"Em “O curso de formação (com duração de três meses) começa em janeiro”, os parênteses servem para:","gabarito":"C","id":52,"tema":"Pontuação"},{"alternativas":["Perguntou se o resultado sairia na sexta-feira?","Ele perguntou: se viria amanhã.","Você vem à revisão amanhã.","Quando sai o resultado oficial.","Perguntou se o resultado sairia na sexta-feira."],"comentario":"Pergunta indireta, introduzida por “se” e integrada a outra oração, termina com ponto final, não com interrogação. Pergunta direta, como “Você vem amanhã?”, exige ponto de interrogação.","dificuldade":"dificil","enunciado":"Assinale a frase pontuada corretamente quanto ao uso do ponto de interrogação.","gabarito":"E","id":53,"tema":"Pontuação"},{"alternativas":["cafe, jacare, voce, parabens","cáfe, jacaré, você, parabéns","café, jacaré, você, parabéns","café, jacáre, você, parábens","café, jacaré, vóce, parabéns"],"comentario":"Oxítonas terminadas em “e” (café, jacaré, você) e em “ens” (parabéns) são acentuadas na vogal tônica final. O acento não recai sobre sílaba átona.","dificuldade":"facil","enunciado":"Assinale a série em que todas as palavras oxítonas estão acentuadas corretamente.","gabarito":"C","id":54,"tema":"Acentuação"},{"alternativas":["série, história, farmácia, idéia","serie, história, farmacia, exercício","série, historia, farmácia, exercicio","série, história, farmácia, exercício","série, história, farmacia, exercício"],"comentario":"Paroxítonas terminadas em ditongo são acentuadas: série, história, farmácia, exercício. Já “ideia”, paroxítona com ditongo aberto “ei”, perdeu o acento pelo acordo vigente.","dificuldade":"media","enunciado":"Assinale a série acentuada corretamente segundo o acordo ortográfico vigente.","gabarito":"D","id":55,"tema":"Acentuação"},{"alternativas":["saída, país, baú, raínha","saída, país, baú, egoísmo","saida, país, baú, egoísmo","saída, pais, baú, egoísmo","saída, país, bau, feiúra"],"comentario":"Acentua-se o “i” ou “u” tônico em hiato com a vogal anterior, quando forma sílaba sozinho ou seguido de “s”: saída, país, baú, egoísmo. “Rainha” e “feiura” têm ditongo, sem acento; “pais” sem acento é o plural de “pai”.","dificuldade":"dificil","enunciado":"Assinale a série em que o acento do hiato está correto em todas as palavras.","gabarito":"B","id":56,"tema":"Acentuação"},{"alternativas":["lampada, médico, trânsito, ônibus","lâmpada, medico, trânsito, ônibus","lâmpada, médico, transito, ônibus","lâmpada, médico, trânsito, onibus","lâmpada, médico, trânsito, ônibus"],"comentario":"Todas as proparoxítonas são acentuadas na antepenúltima sílaba: lâmpada, médico, trânsito, ônibus. Omitir qualquer um desses acentos gera erro ortográfico.","dificuldade":"media","enunciado":"Assinale a série em que todas as proparoxítonas estão acentuadas.","gabarito":"E","id":57,"tema":"Acentuação"},{"alternativas":["pé, só, mês, três","pe, so, mes, tres","pê, só, mês, três","pé, sô, mês, três","pé, só, mêz, três"],"comentario":"Monossílabos tônicos terminados em “a”, “e”, “o” (seguidos ou não de “s”) são acentuados: pé, só, mês, três, com acento agudo ou circunflexo conforme a vogal ser aberta ou fechada.","dificuldade":"facil","enunciado":"Assinale a série em que os monossílabos tônicos estão acentuados corretamente.","gabarito":"A","id":58,"tema":"Acentuação"},{"alternativas":["vem / pode","vem / pôde","vêm / pode","vêm / pôde","veem / pôde"],"comentario":"“Vêm”, com acento circunflexo, é a 3ª pessoa do plural do presente de “vir” (eles vêm), em oposição ao singular “vem”. “Pôde”, com circunflexo, é o pretérito perfeito de “poder”, em oposição ao presente “pode”.","dificuldade":"dificil","enunciado":"Complete: “Os candidatos ___ de várias cidades; ontem, um deles não ___ comparecer à prova.”","gabarito":"D","id":59,"tema":"Acentuação"},{"alternativas":["freqüente, linguiça, aguentar, cinquenta","frequente, lingüiça, aguentar, cinquenta","frequente, linguiça, agüentar, cinquenta","frequente, linguiça, aguentar, cinqüenta","frequente, linguiça, aguentar, cinquenta"],"comentario":"O trema foi abolido no acordo vigente, salvo em nomes próprios estrangeiros e derivados. Escreve-se, portanto: frequente, linguiça, aguentar, cinquenta, sem trema sobre o “u”.","dificuldade":"media","enunciado":"Segundo o acordo ortográfico vigente, assinale a série grafada corretamente quanto à eliminação do trema.","gabarito":"E","id":60,"tema":"Acentuação"},{"alternativas":["Haviam / haverem","Havia / haver","Havia / haverem","Haviam / haver","Hão / haver"],"comentario":"“Haver”, no sentido de existir, é impessoal e fica na 3ª pessoa do singular: havia muitos interessados. Na locução “deve haver”, o auxiliar também fica no singular, pois o verbo principal é impessoal.","dificuldade":"facil","enunciado":"Complete corretamente: “___ muitos interessados, mas deve ___ apenas uma vaga para o cargo.”","gabarito":"B","id":61,"tema":"Concordância verbal"},{"alternativas":["O diretor e o secretário assinaram a ata.","A turma inteira participou da revisão.","Os candidatos que chegaram cedo entraram primeiro.","Os alunos e o professor chegou cedo à revisão.","Cada aluno recebeu seu material."],"comentario":"Sujeito composto anteposto ao verbo pede concordância no plural: “Os alunos e o professor chegaram...”. Nas demais, há concordância regular: sujeito composto no plural, coletivo singular, sujeito plural e “cada aluno” no singular.","dificuldade":"media","enunciado":"Assinale a frase com erro de concordância verbal.","gabarito":"D","id":62,"tema":"Concordância verbal"},{"alternativas":["foi / acompanharam","foram / acompanhou","foi / acompanhou","foram / acompanharam","fora / acompanhava"],"comentario":"A expressão “mais de um” pede verbo no singular: mais de um candidato foi aprovado. Quando “mais de um” se repete ligando dois núcleos, o verbo vai ao plural: mais de um professor e mais de um aluno acompanharam.","dificuldade":"dificil","enunciado":"Complete corretamente: “Mais de um candidato ___ aprovado, e mais de um professor e mais de um aluno ___ a comemoração.”","gabarito":"A","id":63,"tema":"Concordância verbal"},{"alternativas":["Livros, apostilas e simulados, tudo estavam sobre a mesa.","O cansaço e a pressa fez com que ele errasse.","Caderno, caneta e régua, nada faltava na mochila.","Os professores da equipe elaborou o simulado.","Faziam anos que não chovia naquela cidade."],"comentario":"Quando os núcleos do sujeito composto são resumidos por pronome indefinido como “tudo” ou “nada”, o verbo fica no singular: nada faltava. Sujeito composto anteposto pede plural (cansaço e pressa fizeram; os professores elaboraram) e “fazer” indicando tempo é impessoal (fazia anos).","dificuldade":"media","enunciado":"Assinale a concordância verbal correta.","gabarito":"C","id":64,"tema":"Concordância verbal"},{"alternativas":["apresentaram","apresentei","apresentamos","apresentastes","apresentou"],"comentario":"O pronome relativo “que” retoma “a professora”, 3ª pessoa do singular; por isso o verbo concorda com esse antecedente: que apresentou.","dificuldade":"facil","enunciado":"Complete corretamente: “Foi a professora que ___ o edital aos alunos.”","gabarito":"E","id":65,"tema":"Concordância verbal"},{"alternativas":["Aluga-se salas comerciais no centro.","Vendem-se apartamentos próximos à universidade.","Precisam-se de monitores para o curso.","Consertam-se relógio nesta loja.","Tratam-se de questões importantes."],"comentario":"Na voz passiva sintética, o verbo concorda com o sujeito paciente: vendem-se apartamentos; alugam-se salas; conserta-se relógio. “Precisar de” e “tratar-se de” formam construções impessoais, com verbo no singular: precisa-se de monitores; trata-se de questões.","dificuldade":"media","enunciado":"Assinale a frase correta quanto à concordância verbal.","gabarito":"B","id":66,"tema":"Concordância verbal"},{"alternativas":["era / era","eram / era","é / é","era / eram","foram / foi"],"comentario":"O verbo “ser”, indicando horas, concorda com a expressão numérica: era meio-dia (singular) e eram duas horas (plural).","dificuldade":"facil","enunciado":"Complete corretamente: “Já ___ meio-dia quando a prova terminou, e ___ duas horas da tarde quando saímos.”","gabarito":"D","id":67,"tema":"Concordância verbal"},{"alternativas":["O ler e o escrever exigem prática diária.","O ler e o escrever exige prática diária.","A leitura e a escrita exige prática diária.","Ler, escrever e interpretar, tudo exigem prática diária.","Cada uma das atividades exigem prática diária."],"comentario":"Infinitivos substantivados e determinados pelo artigo formam sujeito composto e pedem verbo no plural: o ler e o escrever exigem. “A leitura e a escrita” também pede plural (exigem); o resumo por “tudo” pede singular (tudo exige); “cada uma” pede singular (exige).","dificuldade":"dificil","enunciado":"Assinale a concordância verbal correta.","gabarito":"A","id":68,"tema":"Concordância verbal"},{"alternativas":["cansada / meio","cansadas / meia","cansada / meia","meia cansada / meia","cansada / meias"],"comentario":"“Meio”, com valor de “um pouco”, é advérbio e permanece invariável: meio cansada. Em “meio-dia e meia”, “meia” concorda com “hora”, subentendida: meio-dia e meia hora.","dificuldade":"facil","enunciado":"Complete corretamente: “Ela chegou meio ___ e saiu ao meio-dia e ___.”","gabarito":"C","id":69,"tema":"Concordância nominal"},{"alternativas":["Havia bastante candidatos na fila.","Ela estudou bastantes para a prova.","Ele tem bastante livros e bastante apostilas.","Os candidatos estavam bastantes nervosos.","Havia bastantes candidatos na fila."],"comentario":"“Bastante” varia quando é adjetivo e determina substantivo: bastantes candidatos, bastantes livros. É invariável quando é advérbio e modifica verbo ou adjetivo: estudou bastante; bastante nervosos.","dificuldade":"media","enunciado":"Assinale a concordância nominal correta.","gabarito":"E","id":70,"tema":"Concordância nominal"},{"alternativas":["As alunas mesmas conferiram as respostas.","As alunas mesmo conferiram as respostas.","Ela próprio fez a inscrição.","Nós mesmo resolvemos a questão.","Ele mesma assinou o termo."],"comentario":"“Mesmo” e “próprio”, com valor enfático junto a pronome ou substantivo, concordam em gênero e número: as alunas mesmas, ela própria, nós mesmos, ele mesmo.","dificuldade":"facil","enunciado":"Assinale a frase correta.","gabarito":"A","id":71,"tema":"Concordância nominal"},{"alternativas":["Sós / só","Só / só","Sós / sós","Só / sós","Sozinhas / só"],"comentario":"No primeiro espaço, “só” equivale a “somente”, é advérbio e fica invariável. No segundo, equivale a “sozinhas”, é adjetivo e concorda com “candidatas”: ficaram sós.","dificuldade":"media","enunciado":"Complete corretamente: “___ as candidatas aprovadas ficaram ___ na sala após a prova.”","gabarito":"D","id":72,"tema":"Concordância nominal"},{"alternativas":["É necessária paciência para revisar o edital.","É necessário paciência para revisar o edital.","É necessário a paciência para revisar o edital.","São necessário paciência e atenção.","É necessárias a paciência para revisar o edital."],"comentario":"Na expressão “é necessário”, sem artigo antes do substantivo, o adjetivo fica invariável: é necessário paciência. Com artigo definido, concorda: é necessária a paciência.","dificuldade":"media","enunciado":"Assinale a frase correta.","gabarito":"B","id":73,"tema":"Concordância nominal"},{"alternativas":["Excetas as alunas dispensadas, todas fizeram a prova.","Durantes as aulas, mantenha o celular desligado.","Mediante às inscrições confirmadas, formaremos a turma.","Conformes as regras do edital, todos devem comparecer.","Exceto as alunas dispensadas, todas fizeram a prova."],"comentario":"“Exceto”, “durante”, “mediante” e “conforme”, quando funcionam como preposições, são invariáveis: exceto as alunas, durante as aulas, conforme as regras. “Mediante” também não pede a preposição “a”, logo não há crase.","dificuldade":"dificil","enunciado":"Assinale a frase correta.","gabarito":"E","id":74,"tema":"Concordância nominal"},{"alternativas":["alta / baixos","altos / baixa","alto / baixo","altos / baixos","alta / baixa"],"comentario":"“Alto” e “baixo”, modificando os verbos “falam” e “respondem”, funcionam como advérbios e permanecem invariáveis: falam alto, respondem baixo.","dificuldade":"media","enunciado":"Complete corretamente: “As professoras falam ___ e os alunos respondem ___ durante a revisão.”","gabarito":"C","id":75,"tema":"Concordância nominal"},{"alternativas":["à","a","na","para a","pela"],"comentario":"“Visar”, no sentido de ter por objetivo, é transitivo indireto e pede a preposição “a”: visava a + a aprovação = visava à aprovação, com crase. No sentido de mirar ou dar visto, é transitivo direto: visou o documento.","dificuldade":"facil","enunciado":"Complete corretamente: “O candidato visava ___ aprovação no concurso.”","gabarito":"A","id":76,"tema":"Regência verbal"},{"alternativas":["A falta implicará em desconto no salário.","Ele implicou-se com o colega durante a reunião.","O erro implica na anulação da questão.","A infração implicará a perda de pontos.","Ela se implica com todos os colegas."],"comentario":"“Implicar”, no sentido de acarretar, é transitivo direto: implicará a perda, sem a preposição “em”. No sentido de antipatizar ou implicar com alguém, constrói-se com “com” e sem pronome reflexivo: implicou com o colega.","dificuldade":"media","enunciado":"Assinale a regência verbal correta.","gabarito":"D","id":77,"tema":"Regência verbal"},{"alternativas":["ao / ao","ao / o","o / ao","no / o","ao / no"],"comentario":"“Aspirar”, no sentido de desejar, é transitivo indireto: aspirar ao cargo. No sentido de inalar, é transitivo direto: aspirar o ar puro.","dificuldade":"media","enunciado":"Complete corretamente: “Muitos aspiram ___ cargo de analista e, nas pausas, aspiram ___ ar puro do jardim.”","gabarito":"B","id":78,"tema":"Regência verbal"},{"alternativas":["Ela se simpatizou com a turma.","Ele simpatizou a turma inteira.","Simpatizei-me com o método de estudo.","Ela simpatizou-se com a proposta.","Ela simpatizou com a turma desde o primeiro dia."],"comentario":"“Simpatizar” constrói-se com a preposição “com” e sem pronome reflexivo: simpatizar com a turma. Não se diz “simpatizar-se com” na norma culta.","dificuldade":"media","enunciado":"Assinale a regência verbal correta.","gabarito":"E","id":79,"tema":"Regência verbal"},{"alternativas":["Paguei o professor pela aula particular.","Perdoei o colega pela ofensa.","Paguei ao professor e perdoei a dívida ao colega.","Paguei o professor e perdoei o colega.","Paguei o boleto ao banco e perdoei o colega."],"comentario":"Paga-se algo a alguém: paguei ao professor; paguei o boleto ao banco. Perdoa-se algo a alguém: perdoei a dívida ao colega. A pessoa a quem se paga ou a quem se perdoa é objeto indireto, regido por “a”.","dificuldade":"media","enunciado":"Assinale a regência verbal correta.","gabarito":"C","id":80,"tema":"Regência verbal"},{"alternativas":["A comissão procederá à análise dos recursos.","A comissão procederá a análise dos recursos.","O recurso procede à decisão anterior.","Ele procedeu-se bem na entrevista.","Procederemos na correção das provas."],"comentario":"“Proceder a” significa realizar, dar andamento: proceder à análise, proceder à correção. “Proceder de” indica origem: o recurso procede da decisão anterior. “Proceder”, no sentido de agir, não é pronominal: ele procedeu bem.","dificuldade":"dificil","enunciado":"Assinale a regência verbal correta.","gabarito":"A","id":81,"tema":"Regência verbal"},{"alternativas":["Lembrei-me o compromisso.","Esqueci-me o compromisso.","Lembrei-me com o compromisso.","Lembrei o compromisso e esqueci-me da reunião.","Esqueci-me a reunião e lembrei-me o compromisso."],"comentario":"Sem pronome, “lembrar” e “esquecer” são transitivos diretos: lembrei o compromisso. Com pronome reflexivo, pedem a preposição “de”: lembrei-me do compromisso, esqueci-me da reunião.","dificuldade":"media","enunciado":"Assinale a regência verbal correta.","gabarito":"D","id":82,"tema":"Regência verbal"},{"alternativas":["o / do","do / o","ao / do","do / ao","sobre o / do"],"comentario":"“Informar” admite duas construções: informar alguém de algo (informei os alunos do adiamento) e informar algo a alguém (informei o adiamento aos alunos).","dificuldade":"dificil","enunciado":"Complete corretamente: “Informei os alunos ___ adiamento e informei ___ adiamento aos alunos.”","gabarito":"B","id":83,"tema":"Regência verbal"},{"alternativas":["Sempre lembro-me das regras.","Já esqueci-me do prazo.","Ainda lembro-me do edital.","Também preparei-me para a prova.","Sempre me lembro das regras."],"comentario":"Advérbios como “sempre”, “já”, “ainda” e “também”, colocados antes do verbo, atraem o pronome átono para antes do verbo (próclise): sempre me lembro, já me esqueci, ainda me lembro, também me preparei.","dificuldade":"media","enunciado":"Assinale a colocação pronominal correta.","gabarito":"E","id":84,"tema":"Colocação pronominal"},{"alternativas":["Me entregue o formulário preenchido.","Não entregue-me o formulário.","Entregue-me o formulário preenchido.","Me não entregue o formulário.","Entregue o formulário-me preenchido."],"comentario":"Não se inicia frase com pronome átono na norma culta; no imperativo afirmativo usa-se ênclise: entregue-me. Com palavra negativa, há próclise: não me entregue.","dificuldade":"facil","enunciado":"Assinale a colocação pronominal correta.","gabarito":"C","id":85,"tema":"Colocação pronominal"},{"alternativas":["Alguém me avisou sobre a mudança de sala.","Alguém avisou-me sobre a mudança de sala.","Tudo resolveu-se ontem.","Ninguém avisou-me do adiamento.","Alguém me não avisou sobre a mudança de sala."],"comentario":"Pronomes indefinidos como “alguém”, “tudo” e “ninguém” atraem o pronome átono para antes do verbo: alguém me avisou, tudo se resolveu, ninguém me avisou.","dificuldade":"media","enunciado":"Assinale a colocação pronominal correta.","gabarito":"A","id":86,"tema":"Colocação pronominal"},{"alternativas":["Não entregar-te-ei o documento amanhã.","Nunca dir-te-ia uma mentira.","Jamais esquecer-me-ei do prazo.","Não te entregarei o documento amanhã.","Não entregarei-te o documento amanhã."],"comentario":"A mesóclise só ocorre no futuro do presente ou do pretérito quando não há palavra atrativa. Palavras negativas como “não”, “nunca” e “jamais” atraem o pronome para antes do verbo: não te entregarei, nunca te diria, jamais me esquecerei.","dificuldade":"dificil","enunciado":"Assinale a colocação pronominal correta.","gabarito":"D","id":87,"tema":"Colocação pronominal"},{"alternativas":["O material que emprestaram-me ontem já foi devolvido.","O material que me emprestaram ontem já foi devolvido.","O material que emprestaram ontem-me já foi devolvido.","O material me que emprestaram ontem já foi devolvido.","O material que emprestaram ontem já devolveu-se."],"comentario":"O pronome relativo “que” atrai o pronome átono para antes do verbo (próclise): que me emprestaram. Além disso, “já” também atrai o pronome: já se devolveu.","dificuldade":"media","enunciado":"Assinale a colocação pronominal correta.","gabarito":"B","id":88,"tema":"Colocação pronominal"},{"alternativas":["Em tratando-se de concurso, constância é essencial.","Em se tratando-se de concurso, constância é essencial.","Tratando-se em de concurso, constância é essencial.","Em tratando se de concurso, constância é essencial.","Em se tratando de concurso, constância é essencial."],"comentario":"Com a preposição “em” seguida de gerúndio, a próclise é obrigatória: em se tratando de concurso. Não se usa ênclise nessa construção.","dificuldade":"dificil","enunciado":"Assinale a colocação pronominal correta.","gabarito":"E","id":89,"tema":"Colocação pronominal"},{"alternativas":["Quando chamarem-me, avisarei você.","Se ele preparar-se bem, será aprovado.","Quando me chamarem, avisarei você.","Embora esforçou-se muito, não passou.","Porque preparou-se bem, foi aprovado."],"comentario":"Conjunções subordinativas como “quando”, “se”, “embora” e “porque” atraem o pronome átono para antes do verbo: quando me chamarem, se ele se preparar, embora se esforçasse, porque se preparou.","dificuldade":"media","enunciado":"Assinale a colocação pronominal correta.","gabarito":"C","id":90,"tema":"Colocação pronominal"},{"id":91,"tema":"Conjunções","dificuldade":"facil","enunciado":"Em “Não só leu o edital, como também organizou o cronograma de estudos”, a locução “não só... como também” expressa relação de:","alternativas":["oposição","alternância","adição","conclusão","explicação"],"gabarito":"C","comentario":"“Não só... como também” é locução conjuntiva coordenativa aditiva correlativa: soma duas informações (leu o edital e organizou o cronograma), com ênfase. Não há oposição, alternância, conclusão nem explicação."},{"id":92,"tema":"Conjunções","dificuldade":"media","enunciado":"Assinale a reescrita de “Embora estivesse exausto, o candidato concluiu a prova” que mantém o sentido original.","alternativas":["Apesar de estar exausto, o candidato concluiu a prova.","Porque estava exausto, o candidato concluiu a prova.","Se estivesse exausto, o candidato concluiria a prova.","O candidato estava exausto, portanto concluiu a prova.","À medida que ficava exausto, o candidato concluía a prova."],"gabarito":"A","comentario":"“Embora” é conjunção subordinativa concessiva: admite um obstáculo (o cansaço) que não impede o fato principal. “Apesar de” + infinitivo mantém a concessão. As demais introduzem causa, condição, conclusão e proporção/tempo, alterando o sentido."},{"id":93,"tema":"Conjunções","dificuldade":"dificil","enunciado":"Em “Desde que apresente todos os documentos exigidos, o aprovado será nomeado”, a locução “desde que” expressa:","alternativas":["tempo","causa","concessão","condição","conformidade"],"gabarito":"D","comentario":"Aqui “desde que” equivale a “se”, “contanto que”: a nomeação depende da apresentação dos documentos, valor condicional, reforçado pelo futuro do subjuntivo “apresente”. O valor temporal de “desde que” aparece em contextos como “desde que chegou, não parou de estudar”, o que não é o caso."},{"id":94,"tema":"Conjunções","dificuldade":"media","enunciado":"Assinale a frase em que a conjunção coordenativa expressa conclusão.","alternativas":["O prazo terminou; logo, as inscrições estão encerradas.","Estude com constância, pois a aprovação exige disciplina.","Ele tentou várias vezes, mas não desistiu do objetivo.","Ora revisa gramática, ora resolve questões de matemática.","Não apenas fez simulados, mas também corrigiu cada erro."],"gabarito":"A","comentario":"“Logo” é conjunção coordenativa conclusiva: o encerramento decorre logicamente do fim do prazo. “Pois” (deslocado, após vírgula) é explicativo; “mas” é adversativo; “ora... ora” é alternativo; “não apenas... mas também” é aditivo."},{"id":95,"tema":"Conjunções","dificuldade":"facil","enunciado":"Em “Ou você revisa o conteúdo hoje, ou fará a revisão amanhã de manhã”, a conjunção repetida “ou... ou” expressa:","alternativas":["adição","oposição","explicação","conclusão","alternância"],"gabarito":"E","comentario":"“Ou... ou” é conjunção coordenativa alternativa: apresenta duas possibilidades que se excluem ou se alternam (revisar hoje ou amanhã). Não soma, opõe, explica nem conclui."},{"id":96,"tema":"Conjunções","dificuldade":"dificil","enunciado":"Assinale a frase em que há conjunção subordinativa concessiva.","alternativas":["Conforme o edital, a prova terá sessenta questões.","Conquanto o tema fosse difícil, ela respondeu com segurança.","Logo que o gabarito saiu, ele conferiu as respostas.","Ele estudou tanto que dominou todo o conteúdo.","Caso chova no domingo, a prova será mantida."],"gabarito":"B","comentario":"“Conquanto” equivale a “embora”: é conjunção subordinativa concessiva, pois a dificuldade do tema não impediu a resposta segura. “Conforme” indica conformidade; “logo que”, tempo; “tanto que”, consequência; “caso”, condição."},{"id":97,"tema":"Conjunções","dificuldade":"media","enunciado":"Em “Ele foi eliminado porque não apresentou o documento de identidade”, a conjunção “porque” pode ser substituída, sem alteração de sentido, por:","alternativas":["embora","contudo","visto que","para que","ainda que"],"gabarito":"C","comentario":"“Porque” introduz a causa da eliminação (não apresentar o documento). “Visto que” também é locução causal e preserva o sentido. “Embora” e “ainda que” são concessivas, “contudo” é adversativa e “para que” indica finalidade."},{"id":98,"tema":"Coesão","dificuldade":"facil","enunciado":"Em “A banca anulou duas questões da prova. Isso alterou a classificação de vários candidatos”, o pronome demonstrativo “isso” retoma:","alternativas":["a banca","duas questões","vários candidatos","a anulação de duas questões pela banca","a classificação"],"gabarito":"D","comentario":"“Isso” é elemento de coesão referencial anafórica que retoma toda a ideia anterior (o fato de a banca ter anulado duas questões), e não um substantivo isolado. É esse fato que alterou a classificação."},{"id":99,"tema":"Coesão","dificuldade":"media","enunciado":"Assinale a frase em que há coesão por catáfora, isto é, um elemento que antecipa uma informação apresentada depois.","alternativas":["O recado é este: as inscrições terminam na sexta-feira.","As inscrições terminam na sexta-feira; esse é o recado.","Ele leu o edital e depois organizou os estudos.","A candidata aprovada comemorou com a família.","O professor explicou o tema e os alunos anotaram tudo."],"gabarito":"A","comentario":"Na catáfora, o elemento coesivo aponta para a frente: “este” antecipa o conteúdo do recado, revelado após os dois-pontos. Na alternativa B, “esse” retoma informação já dada (anáfora); nas demais, não há esse mecanismo de antecipação."},{"id":100,"tema":"Coesão","dificuldade":"media","enunciado":"Em “Ele comprou um carro usado na segunda-feira. O veículo, porém, apresentou defeito no motor”, a coesão entre as frases é garantida, entre outros recursos, por:","alternativas":["repetição idêntica do mesmo substantivo","uso de pronome pessoal reto","elipse do verbo da primeira frase","catáfora do substantivo “motor”","substituição lexical por termo mais genérico (hiperônimo)"],"gabarito":"E","comentario":"“Veículo” retoma “carro” por substituição lexical: é um hiperônimo, termo de sentido mais amplo que o do termo retomado, recurso clássico de coesão referencial que evita a repetição. Não há repetição idêntica, pronome reto retomando o carro, elipse verbal nem catáfora."},{"id":101,"tema":"Coesão","dificuldade":"facil","enunciado":"Complete a frase com o conectivo que mantém a coesão e o sentido de contraste: “Ele se preparou durante meses. ______, não conseguiu a nota mínima.”","alternativas":["Portanto","Desse modo","Além disso","Por isso","Contudo"],"gabarito":"E","comentario":"Há contraste entre a longa preparação e o resultado negativo; “contudo” é conectivo adversativo e expressa essa oposição. “Portanto”, “por isso” e “desse modo” indicam conclusão/consequência, e “além disso” indica adição, o que romperia a lógica do texto."},{"id":102,"tema":"Coesão","dificuldade":"dificil","enunciado":"Em “Maria entregou os documentos pela manhã e saiu em seguida”, a coesão entre as duas orações é reforçada pela elipse de:","alternativas":["do objeto direto da segunda oração","do adjunto adverbial de tempo","do sujeito da segunda oração","do verbo da primeira oração","da conjunção coordenativa"],"gabarito":"C","comentario":"Na segunda oração (“saiu em seguida”), o sujeito “Maria” está elíptico (oculto), recuperável pelo contexto; essa elipse é recurso de coesão que evita a repetição. O verbo, a conjunção “e” e os demais termos estão expressos, e “sair” não pede objeto direto."},{"id":103,"tema":"Coesão","dificuldade":"dificil","enunciado":"A frase “O diretor conversou com o funcionário em seu gabinete” é ambígua quanto ao possuidor do gabinete. Assinale a reescrita que elimina a ambiguidade, atribuindo o gabinete ao diretor.","alternativas":["O diretor conversou com o funcionário no gabinete dele, o diretor.","O diretor conversou com o funcionário em cujo gabinete havia uma mesa.","O diretor, em seu gabinete, conversou ele com o funcionário.","Em seu gabinete, o funcionário conversou com o diretor.","O diretor conversou com o funcionário no gabinete deste."],"gabarito":"A","comentario":"“Seu” pode referir-se ao diretor ou ao funcionário. A reescrita A explicita o possuidor com o aposto “o diretor”, eliminando a ambiguidade. Em E, “deste” remete ao termo mais próximo (o funcionário), atribuindo-lhe o gabinete; em D, o gabinete passa a ser do funcionário; B e C mantêm a ambiguidade."},{"id":104,"tema":"Coesão","dificuldade":"media","enunciado":"Em “Os candidatos aguardavam o resultado. Eles consultavam o site da banca a cada hora”, o pronome “eles” exerce função coesiva de:","alternativas":["catáfora, pois antecipa informação nova","coesão sequencial por conectivo temporal","substituição lexical por sinônimo","anáfora, pois retoma “os candidatos”","elipse, pois omite um termo da frase"],"gabarito":"D","comentario":"“Eles” retoma anaforicamente o referente já introduzido, “os candidatos”, garantindo a continuidade referencial entre as frases. Não antecipa informação (catáfora), não é conectivo nem sinônimo lexical, e não omite termo algum (elipse)."},{"id":105,"tema":"Pronomes","dificuldade":"media","enunciado":"Assinale a frase em que o pronome relativo “cujo” está empregado corretamente.","alternativas":["Conheci o autor cujo o livro foi premiado.","É uma obra cuja autora é muito conhecida.","O aluno cujo ele estuda à noite foi aprovado.","A cidade cujo prefeito viajou é pequena e cuja as ruas são estreitas.","O tema cujo falamos ontem caiu na prova."],"gabarito":"B","comentario":"“Cujo” indica posse e concorda com o substantivo seguinte, sem artigo depois dele: “cuja autora” (a autora da obra). Em A, sobra o artigo “o”; em C e E, falta substantivo possuído após o pronome (“cujo” não equivale a “que” nem dispensa preposição: seria “de que falamos”); em D, “cuja as ruas” traz artigo indevido."},{"id":106,"tema":"Pronomes","dificuldade":"facil","enunciado":"Assinale a frase em que o pronome demonstrativo está empregado de acordo com a norma culta, indicando proximidade em relação a quem fala.","alternativas":["Aquela caneta aqui na minha mão é azul.","Aquele documento aqui comigo deve ser assinado.","Esse relógio no meu pulso parou de funcionar.","Este livro que estou segurando é de gramática.","Este prédio lá longe é a sede da banca."],"gabarito":"D","comentario":"“Este” indica proximidade de quem fala: o livro está nas mãos do falante. “Esse” indica proximidade do ouvinte e “aquele”, distância de ambos; por isso “aquela/esse/aquele” combinados com “aqui”, “no meu pulso” e “comigo” são inadequados, assim como “este” para algo “lá longe”."},{"id":107,"tema":"Pronomes","dificuldade":"media","enunciado":"Em “Nenhum dos candidatos inscritos faltou à prova”, o termo “nenhum” é pronome:","alternativas":["demonstrativo","relativo","indefinido","interrogativo","possessivo"],"gabarito":"C","comentario":"“Nenhum” é pronome indefinido: refere-se aos candidatos de modo vago e genérico, negando a existência de qualquer um que tenha faltado. Não demonstra (este/esse), não retoma antecedente como relativo (que/cujo), não pergunta (quem/qual) nem indica posse (meu/seu)."},{"id":108,"tema":"Pronomes","dificuldade":"media","enunciado":"Em “O professor corrigiu as redações e devolveu-as aos alunos”, o pronome oblíquo “as” retoma:","alternativas":["as redações","os alunos","o professor","a correção","as provas dos alunos ausentes"],"gabarito":"A","comentario":"“As” é pronome pessoal oblíquo átono com função de objeto direto de “devolveu”, retomando “as redações” (feminino plural). Os alunos são objeto indireto (“aos alunos”), e o professor é o sujeito."},{"id":109,"tema":"Pronomes","dificuldade":"dificil","enunciado":"Assinale a frase em que o pronome relativo está empregado corretamente.","alternativas":["A pessoa que eu confio foi aprovada.","O cargo que ele aspira exige nível superior.","A cidade aonde ele mora é tranquila.","A pessoa a quem ele pediu ajuda é experiente.","O livro que eu gostei foi reeditado."],"gabarito":"D","comentario":"“Pedir ajuda a alguém”: o relativo “quem”, referindo-se a pessoa e regido pela preposição “a”, está correto. “Confiar em”, “aspirar a” e “gostar de” exigem preposição antes do relativo (“em quem confio”, “a que aspira”, “de que gostei”). Em C, “aonde” indica movimento/destino e é incompatível com “morar”, verbo de permanência: o correto é “a cidade onde ele mora”."},{"id":110,"tema":"Pronomes","dificuldade":"facil","enunciado":"Assinale a frase em que o pronome possessivo está empregado corretamente.","alternativas":["Ele trouxe os documentos dele e os meus também.","Ele entregou seu caderno ao professor.","Este caderno é meu, e aquele é teu, Maria.","Nós entregamos nossas provas ao fiscal.","Todas as alternativas anteriores estão corretas."],"gabarito":"E","comentario":"Todas estão corretas: “dele/meus” indicam posse; “seu” refere-se a “ele”; “meu/teu” referem-se ao falante e ao ouvinte; “nossas” concorda com “provas” e remete a “nós”. Logo, a alternativa E é a correta."},{"id":111,"tema":"Pronomes","dificuldade":"media","enunciado":"Em “Quais destes temas você considera mais difíceis?”, o termo “quais” é pronome:","alternativas":["relativo","interrogativo","indefinido","demonstrativo","pessoal"],"gabarito":"B","comentario":"“Quais” introduz uma pergunta direta e pede a identificação de temas dentro de um conjunto, função típica do pronome interrogativo. Não retoma antecedente (relativo), não é vago (indefinido), não situa no espaço (demonstrativo) nem substitui pessoa do discurso (pessoal)."},{"id":112,"tema":"Pronomes","dificuldade":"dificil","enunciado":"Em “João e Pedro prestaram o concurso: este foi aprovado em primeiro lugar, aquele ficou na lista de espera”, os pronomes “este” e “aquele” referem-se, respectivamente, a:","alternativas":["João e Pedro","Pedro e João","ambos a Pedro","ambos a João","o concurso e Pedro"],"gabarito":"B","comentario":"Quando dois referentes já foram mencionados, “este” retoma o mais próximo (o último citado, Pedro) e “aquele” retoma o mais distante (o primeiro citado, João). Portanto, Pedro foi aprovado em primeiro lugar e João ficou na lista de espera."},{"id":113,"tema":"Verbos","dificuldade":"media","enunciado":"Em “Quando o edital foi publicado, ela já tinha concluído o curso preparatório”, a forma “tinha concluído” indica:","alternativas":["ação futura em relação à publicação do edital","ação simultânea à publicação do edital","ação anterior a outro fato passado","ação habitual no presente","ordem dirigida à candidata"],"gabarito":"C","comentario":"“Tinha concluído” é pretérito mais-que-perfeito composto: expressa fato passado anterior a outro fato também passado (a publicação do edital). Não indica futuro, simultaneidade, hábito presente nem ordem."},{"id":114,"tema":"Verbos","dificuldade":"media","enunciado":"Assinale a frase com a forma verbal correta do verbo “pôr”.","alternativas":["Se eu por os livros na mesa, você os organiza.","Se eu pôr os livros na mesa, você os organiza.","Se eu puser os livros na mesa, você os organiza.","Se eu ponha os livros na mesa, você os organiza.","Se eu pusesse os livros na mesa ontem, você os organizou."],"gabarito":"C","comentario":"O futuro do subjuntivo de “pôr” é irregular: “se eu puser”, formado a partir do pretérito perfeito “pus”. “Por” é preposição, “pôr” é infinitivo, “ponha” é presente do subjuntivo e “pusesse” é pretérito imperfeito do subjuntivo, incompatível com o contexto de hipótese futura."},{"id":115,"tema":"Verbos","dificuldade":"facil","enunciado":"Assinale a frase em que o imperativo está empregado corretamente.","alternativas":["Não faz isso, você!","Não digas nada, você!","Não venha aqui, tu!","Fazei silêncio, você!","Estude todos os dias, candidato!"],"gabarito":"E","comentario":"O imperativo afirmativo dirigido a “você” forma-se a partir do presente do subjuntivo: “estude”. No imperativo negativo, também se usa o subjuntivo: “não faça, você”, “não venhas, tu”, “não digas, tu”. “Fazei” corresponde a “vós”, não a “você”."},{"id":116,"tema":"Verbos","dificuldade":"media","enunciado":"Assinale a frase na voz passiva analítica.","alternativas":["Publicou-se o edital ontem.","O edital foi publicado pela banca ontem.","A banca publicou o edital ontem.","O edital saiu ontem no site da banca.","Publicaram o edital ontem."],"gabarito":"B","comentario":"Na voz passiva analítica, há verbo auxiliar “ser” + particípio do verbo principal, e o agente pode vir expresso: “foi publicado pela banca”. A alternativa A é passiva sintética (com “se”); C e E estão na voz ativa; D traz verbo intransitivo, sem passiva."},{"id":117,"tema":"Verbos","dificuldade":"dificil","enunciado":"O verbo “reaver” é defectivo. Assinale a forma verbal existente e correta desse verbo.","alternativas":["eu reavo","tu reaves","nós reavemos","eles reavem","você reave"],"gabarito":"C","comentario":"“Reaver” só se conjuga nas formas em que o verbo “haver” tem a letra “v”: no presente do indicativo, existem apenas “reavemos” e “reaveis”. Não existem “reavo”, “reaves”, “reavem” nem “reave”, daí ser um verbo defectivo."},{"id":118,"tema":"Verbos","dificuldade":"facil","enunciado":"Em “O candidato começou a resolver a prova às oito horas”, a locução verbal “começou a resolver” expressa ideia de:","alternativas":["conclusão da ação","repetição da ação","início da ação","obrigação de agir","possibilidade de agir"],"gabarito":"C","comentario":"A locução “começar a + infinitivo” tem valor aspectual incoativo: marca o início da ação de resolver a prova. Não indica conclusão, repetição, obrigação nem possibilidade."},{"id":119,"tema":"Verbos","dificuldade":"media","enunciado":"Assinale a frase com a forma correta do presente do subjuntivo do verbo “saber”.","alternativas":["Espero que ele saiba a resposta.","Espero que ele sabe a resposta.","Espero que ele soubesse a resposta.","Espero que ele souber a resposta.","Espero que ele saberá a resposta."],"gabarito":"A","comentario":"Após “espero que”, usa-se o presente do subjuntivo, cuja forma para “saber” é irregular: “saiba”. “Sabe” e “saberá” são do indicativo; “soubesse” é pretérito imperfeito do subjuntivo e “souber”, futuro do subjuntivo, inadequados ao contexto de expectativa presente."},{"id":120,"tema":"Verbos","dificuldade":"dificil","enunciado":"Assinale a frase em que os particípios do verbo “imprimir” estão empregados de acordo com a norma culta.","alternativas":["Ele tinha impresso o documento e o documento foi imprimido pela gráfica.","Ele tinha imprimido o documento e o documento foi imprimido pela gráfica.","Ele tinha impresso o documento e o documento foi impresso pela gráfica.","Ele tinha imprimido o documento e o documento foi impresso pela gráfica.","Ele foi imprimido o documento pela gráfica."],"gabarito":"D","comentario":"“Imprimir” é verbo abundante, com dois particípios: com os auxiliares “ter/haver”, usa-se a forma regular “imprimido” (tinha imprimido); com “ser/estar”, usa-se a forma irregular “impresso” (foi impresso). As demais alternativas invertem ou repetem indevidamente as formas, e a última é agramatical."},{"alternativas":["mecher","enxergar","xuxu","exessão","enchada"],"comentario":"O correto é “enxergar”, com x, como “mexer” e “enxada”. “Chuchu” grafa-se com ch e “exceção”, com ç.","dificuldade":"facil","enunciado":"Assinale a palavra grafada corretamente.","gabarito":"B","id":121,"tema":"Ortografia"},{"alternativas":["sessão / cessão / seção","seção / sessão / cessão","cessão / seção / sessão","sessão / seção / cessão","seção / cessão / sessão"],"comentario":"“Sessão” é reunião; “cessão” é ato de ceder; “seção” é divisão ou repartição, como a seção eleitoral.","dificuldade":"media","enunciado":"Complete corretamente: “Na ___ da Câmara, discutiu-se a ___ do terreno destinado à nova ___ eleitoral.”","gabarito":"A","id":122,"tema":"Ortografia"},{"alternativas":["malhumorado","recem-nascido","semi-círculo","extra-oficial","bem-vindo"],"comentario":"“Bem-vindo” grafa-se com hífen. As demais formas corretas são “mal-humorado”, “recém-nascido”, “semicírculo” e “extraoficial”.","dificuldade":"media","enunciado":"Assinale a palavra grafada corretamente quanto ao emprego do hífen e da acentuação.","gabarito":"E","id":123,"tema":"Ortografia"},{"alternativas":["rubríca","gratuíto","intuito","circuíto","récorde"],"comentario":"“Intuito” é paroxítona terminada em o e não recebe acento. Também se grafam sem acento “rubrica”, “gratuito”, “circuito” e “recorde”, todas paroxítonas.","dificuldade":"dificil","enunciado":"Assinale a palavra grafada corretamente quanto à acentuação.","gabarito":"C","id":124,"tema":"Ortografia"},{"alternativas":["A viajem durou três horas.","O agente agio com prudência.","A ferrujem danificou a grade.","Ele viajou ontem e fez boa viagem.","Ele fingio não ouvir a pergunta."],"comentario":"“Viagem”, substantivo, grafa-se com g; “viajou”, forma do verbo viajar, com j. O correto nas demais é “agiu”, “ferrugem” e “fingiu”.","dificuldade":"facil","enunciado":"Assinale a frase grafada corretamente.","gabarito":"D","id":125,"tema":"Ortografia"},{"alternativas":["A analize dos dados terminou.","A análise dos dados terminou com precisão.","Ele fez uma pesquiza detalhada.","A defeza apresentou seus argumentos.","Ele ficou surprezo com o resultado."],"comentario":"Grafam-se com s: “análise”, “precisão”, “pesquisa”, “defesa” e “surpreso”.","dificuldade":"media","enunciado":"Assinale a frase sem erro ortográfico.","gabarito":"B","id":126,"tema":"Ortografia"},{"alternativas":["sinal de pontuação","costura feita em tecido","questão de uma prova","local de parada do ônibus","unidade de um placar"],"comentario":"O contexto, com a espera pelo próximo ônibus, mostra que “ponto” é o local de parada do veículo.","dificuldade":"facil","enunciado":"Em “Perdeu o ponto e esperou o próximo ônibus por quarenta minutos”, a palavra “ponto” significa:","gabarito":"D","id":127,"tema":"Semântica"},{"alternativas":["conciso, de poucas palavras","arrogante","confuso","entusiasmado","detalhista"],"comentario":"“Lacônico” qualifica quem se expressa com poucas palavras, de modo conciso, como confirmam as respostas curtas citadas.","dificuldade":"media","enunciado":"Em “Na entrevista, foi lacônico: respondeu apenas ‘sim’ e ‘não’”, “lacônico” significa:","gabarito":"A","id":128,"tema":"Semântica"},{"alternativas":["breve","passageiro","momentâneo","transitório","duradouro"],"comentario":"“Breve”, “passageiro”, “momentâneo” e “transitório” são sinônimos de “efêmero”. O antônimo é “duradouro”.","dificuldade":"facil","enunciado":"Assinale o antônimo de “efêmero”, que significa que dura pouco.","gabarito":"E","id":129,"tema":"Semântica"},{"alternativas":["O perigo eminente exigia evacuação imediata.","A cientista iminente recebeu um prêmio internacional.","A queda do muro era iminente, e um arquiteto eminente foi chamado.","O risco eminente de alagamento assustou os moradores.","O professor iminente, reconhecido em todo o país, deu a palestra."],"comentario":"“Iminente” é o que está prestes a acontecer, como a queda do muro. “Eminente” é ilustre, de grande destaque, como o arquiteto reconhecido.","dificuldade":"media","enunciado":"Assinale a frase em que “iminente” e “eminente” estão empregados corretamente.","gabarito":"C","id":130,"tema":"Semântica"},{"alternativas":["denotativo, pois ele ingeriu um alimento","literal, pois o choro é uma substância","técnico, próprio da medicina","denotativo, pois ele chorou durante a apresentação","conotativo, pois significa que ele conteve a vontade de chorar"],"comentario":"Não se engole o choro literalmente. A expressão tem sentido figurado, conotativo: conter a emoção e não chorar.","dificuldade":"facil","enunciado":"Em “Ele engoliu o choro e continuou a apresentação”, a expressão “engoliu o choro” está empregada em sentido:","gabarito":"E","id":131,"tema":"Semântica"},{"alternativas":["já praticava corrida antes do afastamento","nunca tinha corrido antes","detesta praticar corrida","voltará a correr apenas no futuro","corre profissionalmente"],"comentario":"A locução “voltar a” indica retomada de uma ação anterior. Logo, pressupõe-se que Marta já praticava corrida antes de se afastar.","dificuldade":"dificil","enunciado":"Em “Depois de anos afastada, Marta voltou a praticar corrida”, pressupõe-se que Marta:","gabarito":"A","id":132,"tema":"Semântica"},{"alternativas":["Precisa-se de novos funcionários.","Vende-se uma bicicleta usada.","Choveu durante toda a madrugada.","Os funcionários chegaram cedo.","Alguém telefonou para você."],"comentario":"Em “precisa-se de”, o verbo é transitivo indireto e o “se” é índice de indeterminação do sujeito. Em “vende-se uma bicicleta”, “uma bicicleta” é sujeito paciente; “choveu” é oração sem sujeito; nas demais, o sujeito é determinado.","dificuldade":"dificil","enunciado":"Assinale a frase com sujeito indeterminado.","gabarito":"A","id":133,"tema":"Sintaxe"},{"alternativas":["adjunto adverbial","sujeito","objeto direto","aposto","complemento nominal"],"comentario":"“Do relatório” completa o sentido do substantivo abstrato “entrega”, indicando aquilo que seria entregue. Ligado a nome por preposição e com valor de paciente, é complemento nominal, e não objeto direto, que completa verbo.","dificuldade":"dificil","enunciado":"Em “A entrega do relatório foi adiada”, o termo “do relatório” exerce a função de:","gabarito":"E","id":134,"tema":"Sintaxe"},{"alternativas":["subordinada adjetiva restritiva","subordinada substantiva objetiva direta","subordinada adverbial causal","coordenada sindética explicativa","subordinada substantiva subjetiva"],"comentario":"A oração completa o sentido do verbo transitivo direto “espero” — espero isso —, exercendo função de objeto direto. É, portanto, subordinada substantiva objetiva direta.","dificuldade":"media","enunciado":"Em “Espero que você seja aprovado”, a oração “que você seja aprovado” classifica-se como:","gabarito":"B","id":135,"tema":"Sintaxe"},{"alternativas":["o edital","foi publicado","publicado","pela banca organizadora","não há agente da passiva"],"comentario":"“O edital” é o sujeito paciente, que sofre a ação. Quem pratica a ação de publicar é “a banca organizadora”, agente da passiva introduzido pela preposição “por”, contraída em “pela”.","dificuldade":"facil","enunciado":"Em “O edital foi publicado pela banca organizadora”, o agente da passiva é:","gabarito":"D","id":136,"tema":"Sintaxe"},{"alternativas":["verbal, pois indica apenas uma ação","nominal, pois indica apenas um estado","verbo-nominal, pois reúne ação e predicativo do sujeito","adverbial, pois indica uma circunstância","inexistente, pois a frase não tem verbo"],"comentario":"Há um verbo significativo, “saíram”, e um predicativo do sujeito, “aliviados”, que caracteriza os candidatos. Essa combinação forma o predicado verbo-nominal.","dificuldade":"media","enunciado":"Em “Os candidatos saíram aliviados da sala”, o predicado é:","gabarito":"C","id":137,"tema":"Sintaxe"},{"alternativas":["vocativo","objeto direto","adjunto adverbial de lugar","sujeito","aposto explicativo"],"comentario":"“Capital do Ceará”, entre vírgulas, explica e esclarece o termo “Fortaleza”. É aposto explicativo, e não vocativo, pois não há chamamento ou interpelação.","dificuldade":"facil","enunciado":"Em “Fortaleza, capital do Ceará, sediará o encontro”, o termo “capital do Ceará” é:","gabarito":"E","id":138,"tema":"Sintaxe"},{"alternativas":["ler vinte minutos por dia é inútil","somente grandes esforços isolados produzem progresso","a constância em pequenas doses produz resultado expressivo ao longo do tempo","um livro deve ser concluído em um único dia","a leitura diária deve durar mais de cento e vinte horas"],"comentario":"O texto contrapõe o pouco tempo diário ao total acumulado em um ano e conclui que o progresso vem da constância, e não de esforços isolados.","dificuldade":"media","enunciado":"Leia: “Ler vinte minutos por dia parece pouco. Ao fim de um ano, porém, esse hábito soma mais de cento e vinte horas de leitura, tempo suficiente para concluir vários livros. O progresso, portanto, nasce menos de grandes esforços isolados e mais da constância.” A ideia central do texto é que:","gabarito":"C","id":139,"tema":"Interpretação de texto"},{"alternativas":["substitui meses de estudo","garante a aprovação","dispensa qualquer revisão","contribui para a memória e a atenção, sem substituir a preparação","prejudica a atenção do candidato"],"comentario":"O texto afirma expressamente que o sono ajuda a memória e a atenção, mas não substitui os meses de estudo. Não há garantia de aprovação.","dificuldade":"facil","enunciado":"Leia: “Dormir bem na véspera da prova não substitui meses de estudo, mas ajuda a consolidar a memória e a manter a atenção. Quem vira a noite revisando pode até rever mais páginas, contudo tende a errar questões simples por cansaço.” Segundo o texto, dormir bem na véspera:","gabarito":"D","id":140,"tema":"Interpretação de texto"},{"alternativas":["oposição","causa","conclusão","condição","finalidade"],"comentario":"“Contudo” é conjunção adversativa: opõe a disponibilidade dos materiais à falta de organização do horário.","dificuldade":"media","enunciado":"Em “Ele tinha todos os materiais necessários; contudo, não organizou um horário de estudo”, o conectivo “contudo” estabelece relação de:","gabarito":"A","id":141,"tema":"Interpretação de texto"},{"alternativas":["a biblioteca passou a abrir aos sábados pela manhã","o horário noturno já foi ampliado","o número de empréstimos aumentou nos dois primeiros meses","a direção avalia ampliar o horário noturno","o aumento ocorreu sobretudo entre estudantes que trabalham durante a semana"],"comentario":"O texto diz apenas que a direção avalia ampliar o horário noturno e ainda não definiu a data. Logo, essa ampliação ainda não ocorreu.","dificuldade":"dificil","enunciado":"Leia: “A biblioteca do bairro passou a abrir aos sábados pela manhã. Nos dois primeiros meses, o número de empréstimos aumentou, sobretudo entre estudantes que trabalham durante a semana. A direção avalia ampliar também o horário noturno, mas ainda não definiu a data.” NÃO se pode afirmar, com base no texto, que:","gabarito":"B","id":142,"tema":"Interpretação de texto"},{"alternativas":["História dos aterros sanitários","Como fabricar garrafas","O fim do trabalho dos garis","A origem do papel","Pequenos hábitos que reduzem o lixo"],"comentario":"O texto trata de um hábito simples, a separação do lixo, e de seu efeito coletivo na redução dos resíduos. É esse o tema do título da alternativa E.","dificuldade":"media","enunciado":"Leia: “Separar garrafas, papéis e restos de comida leva poucos minutos, mas reduz o volume enviado aos aterros e permite reaproveitar materiais. Quando cada morador faz a sua parte, o bairro inteiro produz menos lixo.” O título mais adequado ao texto é:","gabarito":"E","id":143,"tema":"Interpretação de texto"},{"alternativas":["desistiu definitivamente dos estudos","terminou todas as questões antes do meio-dia","não se importa com a qualidade das respostas","interrompeu o estudo de forma estratégica para retomar melhor depois","almoçou antes do meio-dia"],"comentario":"Ana parou mesmo com questões pendentes para almoçar e descansar, a fim de voltar com a cabeça fresca. A pausa foi uma estratégia, não uma desistência.","dificuldade":"dificil","enunciado":"Leia: “Quando o relógio marcou meio-dia, Ana fechou o caderno, embora ainda faltassem duas questões. Sabia que, sem almoçar e descansar, as respostas da tarde sairiam no automático. Preferiu parar para voltar com a cabeça fresca.” Infere-se que Ana:","gabarito":"D","id":144,"tema":"Interpretação de texto"},{"alternativas":["emotiva","metalinguística","fática","apelativa","poética"],"comentario":"A linguagem é usada para explicar a própria linguagem, definindo o que é substantivo. Essa é a função metalinguística.","dificuldade":"media","enunciado":"Em “Substantivo é a palavra que nomeia seres, lugares e sentimentos”, predomina a função da linguagem:","gabarito":"B","id":145,"tema":"Funções da linguagem"},{"alternativas":["emotiva","metalinguística","fática","referencial","poética"],"comentario":"As perguntas servem para testar e manter o canal de comunicação com o interlocutor. Essa é a função fática.","dificuldade":"facil","enunciado":"Em “Alô? Você está me ouvindo? A ligação caiu?”, predomina a função da linguagem:","gabarito":"C","id":146,"tema":"Funções da linguagem"},{"alternativas":["apelativa","emotiva","metalinguística","fática","referencial"],"comentario":"Os verbos no imperativo são dirigidos ao receptor para persuadi-lo a agir e se inscrever. Predomina a função apelativa, também chamada conativa.","dificuldade":"facil","enunciado":"Em “Inscreva-se hoje e garanta a sua vaga!”, predomina a função da linguagem:","gabarito":"A","id":147,"tema":"Funções da linguagem"},{"alternativas":["ironia","hipérbole","eufemismo","metáfora","antítese"],"comentario":"Há uma comparação implícita entre leitura e janela, sem o conectivo “como”, com base na ideia de abertura para novos mundos. É uma metáfora.","dificuldade":"media","enunciado":"Em “A leitura é uma janela para mundos que ainda não conhecemos”, ocorre a figura de linguagem:","gabarito":"D","id":148,"tema":"Figuras de linguagem"},{"alternativas":["eufemismo","hipérbole","prosopopeia","antítese","ironia"],"comentario":"“Um século” exagera intencionalmente o tempo de espera para enfatizar a demora. Esse exagero é a hipérbole.","dificuldade":"facil","enunciado":"Em “Esperei um século na fila do banco”, ocorre a figura de linguagem:","gabarito":"B","id":149,"tema":"Figuras de linguagem"},{"alternativas":["hipérbole","ironia","eufemismo","prosopopeia","comparação"],"comentario":"A expressão suaviza a referência à morte, evitando a palavra direta “morreu”. Esse abrandamento é o eufemismo.","dificuldade":"media","enunciado":"Em “Após longa enfermidade, o senhor descansou para sempre”, a expressão “descansou para sempre” constitui:","gabarito":"C","id":150,"tema":"Figuras de linguagem"}];
+const LETRAS=['A','B','C','D','E'];
+const CORES=['#ffc400','#2dd4bf','#ff9f43','#7dd3fc','#f9a8d4','#a3e635','#fca5a5','#c4b5fd'];
+const FRASES_ACERTO=['Isso aí! Ponto garantido na prova.','Perfeito! É assim que se gabarita.','Mandou bem demais!','Acertou com estilo. Continua!','Boa! Esse tema já é seu.','Exatamente! Seu cérebro agradece.'];
+const FRASES_ERRO=['Quase! Agora você nunca mais erra essa.','Errar aqui é grátis. Na prova, não. Aprendeu!','Boa tentativa! Lê o comentário e fixa.','Faz parte do treino. A próxima é sua.'];
+const NIVEIS=['Aquecendo','Pegando o ritmo','Focado','Imparável','Mestre das questões','Lenda do gabarito'];
+const CONQUISTAS=[
+ {id:'primeira',nome:'Primeiro passo',desc:'Responda 1 questão',teste:e=>e.respondidas>=1},
+ {id:'cinco-acertos',nome:'Mão quente',desc:'Acerte 5 questões',teste:e=>e.acertos>=5},
+ {id:'dez',nome:'Dez de dez',desc:'Responda 10 questões',teste:e=>e.respondidas>=10},
+ {id:'xp100',nome:'Clube dos 100 XP',desc:'Alcance 100 XP',teste:e=>e.xp>=100},
+ {id:'streak3',nome:'Constância',desc:'3 dias seguidos jogando',teste:e=>e.streak>=3},
+ {id:'xp300',nome:'Rumo ao topo',desc:'Alcance 300 XP',teste:e=>e.xp>=300},
+ {id:'trinta',nome:'Maratonista',desc:'Responda 30 questões',teste:e=>e.respondidas>=30},
+ {id:'xp600',nome:'Quase lenda',desc:'Alcance 600 XP',teste:e=>e.xp>=600}
+];
+const LIGAS=[{nome:'Bronze',xp:0},{nome:'Prata',xp:100},{nome:'Ouro',xp:300},{nome:'Diamante',xp:600},{nome:'Lenda',xp:1000}];
+const META_DIARIA=5;
 
-function limite(){return localStorage.getItem('peq_plano')==='premium'?QUESTOES.length:(localStorage.getItem('peq_usuario')?10:2);}
-function telaLogin(){document.querySelector('.card').innerHTML='<h2>🔓 Você já fez 2 questões grátis!</h2><p>Crie sua conta grátis e libere <b>10 questões comentadas</b>, salve seu XP e entre no ranking. Leva 20 segundos.</p><input id="nome" placeholder="Seu nome" style="width:100%;padding:15px;border-radius:12px;border:0;margin:8px 0;font-size:17px"><input id="email" type="email" placeholder="Seu melhor e-mail" style="width:100%;padding:15px;border-radius:12px;border:0;margin:8px 0;font-size:17px"><button class="prox" style="display:inline-block;width:100%" onclick="cadastrar()">CRIAR CONTA GRÁTIS E CONTINUAR →</button><p style="color:#8fb0d1;font-size:14px">Sem spam. Questão comentada todo dia no seu e-mail.</p>';}
-function cadastrar(){const n=document.getElementById('nome').value.trim(),e=document.getElementById('email').value.trim();if(!n||!e.includes('@')){alert('Preenche nome e e-mail válido, mano.');return;}localStorage.setItem('peq_usuario',JSON.stringify({nome:n,email:e}));mostrar();}
-function telaPremium(){const u=JSON.parse(localStorage.getItem('peq_usuario')||'{}');document.querySelector('.card').innerHTML='<h2>🏆 '+(u.nome?u.nome.split(' ')[0]+', você':'Você')+' chegou nas 10 questões!</h2><p>Você fez '+xp+' XP e acertou '+acertos+' questões. Imagine <b>milhares de questões organizadas por tema e banca</b>, com feedback comentado, flashcards, mapas mentais, ranking e desafio diário.</p><p style="font-size:22px">Plano Gabarite por apenas <b style="color:#ffc400">R$ 9,90/mês</b><br><small style="color:#8fb0d1">menos de 33 centavos por dia pra parar de perder ponto bobo</small></p><a href="https://questoes-portugues.vercel.app/" style="display:block;text-align:center;background:#ffc400;color:#061a33;font-weight:bold;padding:16px;border-radius:12px;text-decoration:none;font-size:18px">QUERO ACESSO TOTAL →</a><p style="color:#8fb0d1;font-size:14px;text-align:center">Garantia de 7 dias. Cancele quando quiser.</p>';}
+/* ---------- estado local ---------- */
+function lerJSON(chave,padrao){try{const v=JSON.parse(localStorage.getItem(chave));return v==null?padrao:v}catch(e){return padrao}}
+let estado=Object.assign({xp:0,acertos:0,respondidas:0,answeredIds:[],streak:0,lastDay:'',todayDate:'',todayCount:0,conquistas:[]},lerJSON('peq_estado',{}));
+let somLigado=localStorage.getItem('peq_som')==='1';
+function salvar(){localStorage.setItem('peq_estado',JSON.stringify(estado))}
+function usuario(){return lerJSON('peq_usuario',null)}
+function premium(){return localStorage.getItem('peq_plano')==='premium'}
+function limite(){return premium()?QUESTOES.length:(usuario()?10:2)}
+function nivel(){return Math.floor(estado.xp/100)+1}
+function hoje(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function escolher(arr){return arr[Math.floor(Math.random()*arr.length)]}
 
-let i=0,xp=0,acertos=0;const letras=['A','B','C','D','E'];
-function mostrar(){if(i>=limite()){if(i<10){telaLogin();}else{telaPremium();}return;}const q=QUESTOES[i];document.getElementById('progresso').textContent='Questão '+(i+1)+' de '+QUESTOES.length;document.getElementById('barra').style.width=(i/QUESTOES.length*100)+'%';document.getElementById('tema').textContent=q.tema+' • '+q.dificuldade;document.getElementById('enunciado').textContent=q.enunciado;document.getElementById('comentario').style.display='none';document.getElementById('prox').style.display='none';const box=document.getElementById('alts');box.innerHTML='';q.alternativas.forEach((alt,idx)=>{const b=document.createElement('button');b.className='alt';b.textContent=letras[idx]+') '+alt;b.onclick=()=>responder(idx,b);box.appendChild(b);});}
-function responder(idx,btn){const q=QUESTOES[i];const certa=letras.indexOf(q.gabarito);document.querySelectorAll('button.alt').forEach((b,j)=>{b.disabled=true;if(j===certa)b.classList.add('certa');});if(idx===certa){xp+=10;acertos++;}else{btn.classList.add('errada');xp+=2;}document.getElementById('pontos').textContent='⭐ '+xp+' XP';const c=document.getElementById('comentario');c.innerHTML='<b>'+(idx===certa?'✅ Acertou! +10 XP':'❌ Gabarito: '+q.gabarito)+'</b><br>'+q.comentario;c.style.display='block';const p=document.getElementById('prox');p.textContent=i===QUESTOES.length-1?'Ver resultado 🏆':'Próxima questão →';p.style.display='inline-block';}
-document.getElementById('prox').onclick=()=>{i++;if(i<QUESTOES.length){mostrar();}else{document.querySelector('.card').innerHTML='<h2>🏆 Fim do quiz!</h2><p>Você acertou '+acertos+' de '+QUESTOES.length+' e ganhou '+xp+' XP.</p><p>Quer dominar crase, vírgula e interpretação? Conheça o e-book 30 Questões que Mais Reprovam por R$ 19,90.</p><a href="https://questoes-portugues.vercel.app/" style="display:inline-block;background:#ffc400;color:#061a33;font-weight:bold;padding:15px 26px;border-radius:12px;text-decoration:none">QUERO O E-BOOK</a>';document.getElementById('barra').style.width='100%';}};
-mostrar();
-</script></body></html>
+/* ---------- som opcional (desligado por padrão) ---------- */
+let audioCtx=null;
+function tocar(notas){
+  if(!somLigado)return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    notas.forEach((freq,i)=>{
+      const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.type='sine';o.frequency.value=freq;
+      g.gain.setValueAtTime(.12,audioCtx.currentTime+i*.12);
+      g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+i*.12+.22);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(audioCtx.currentTime+i*.12);o.stop(audioCtx.currentTime+i*.12+.25);
+    });
+  }catch(e){}
+}
+function alternarSom(){
+  somLigado=!somLigado;localStorage.setItem('peq_som',somLigado?'1':'0');
+  renderPerfil();toast(somLigado?'Som ligado. Bora ouvir o acerto!':'Som desligado.');
+  if(somLigado)tocar([660,880]);
+}
+
+/* ---------- celebração ---------- */
+function confete(quantidade){
+  const box=document.getElementById('confetti');
+  for(let k=0;k<(quantidade||40);k++){
+    const p=document.createElement('span');p.className='confetti-piece';
+    p.style.left=(Math.random()*100)+'vw';
+    p.style.background=escolher(['#ffc400','#ffd84d','#2dd4bf','#ffffff','#2ecc71']);
+    p.style.animationDuration=(1.4+Math.random()*1.4)+'s';
+    p.style.animationDelay=(Math.random()*.35)+'s';
+    p.style.transform='rotate('+(Math.random()*360)+'deg)';
+    box.appendChild(p);setTimeout(()=>p.remove(),3600);
+  }
+}
+let toastTimer=null;
+function toast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),4200);
+}
+function fecharModal(){document.getElementById('modal-nivel').classList.remove('show')}
+
+/* ---------- navegação ---------- */
+let viewAtual='inicio';
+function irPara(view){
+  viewAtual=view;
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+view));
+  ['inicio','quiz','ranking','perfil'].forEach(n=>{
+    document.getElementById('nav-'+n).classList.toggle('active',n===view);
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(view==='inicio')renderInicio();
+  if(view==='ranking')renderRanking();
+  if(view==='perfil')renderPerfil();
+}
+
+/* ---------- início ---------- */
+function temas(){
+  const mapa=new Map();
+  QUESTOES.forEach(q=>{
+    if(!mapa.has(q.tema))mapa.set(q.tema,{tema:q.tema,total:0,feitas:0});
+    const t=mapa.get(q.tema);t.total++;
+    if(estado.answeredIds.includes(q.id))t.feitas++;
+  });
+  return [...mapa.values()];
+}
+function renderTopo(){
+  document.getElementById('streak-num').textContent=estado.streak;
+  document.getElementById('xp-num').textContent=estado.xp+' XP';
+}
+function renderInicio(){
+  renderTopo();
+  const u=usuario(),hora=new Date().getHours();
+  const periodo=hora<12?'Bom dia':(hora<18?'Boa tarde':'Boa noite');
+  document.getElementById('saudacao').innerHTML=u
+    ? periodo+', <span class="hl">'+esc(u.nome.split(' ')[0])+'!</span>'
+    : 'Bora <span class="hl">gabaritar?</span>';
+  document.getElementById('saudacao-sub').textContent=estado.respondidas===0
+    ? 'Suas 2 primeiras questões são grátis, sem cadastro. Sente o gostinho.'
+    : escolher(['Uma questão comentada por vez, todo dia. É assim que se para de perder ponto bobo.',
+                'Constância vence talento. Mais uma rodada?',
+                'Seu eu aprovado está te esperando. Bora treinar.']);
+  const feitasHoje=estado.todayDate===hoje()?estado.todayCount:0;
+  const pct=Math.min(100,Math.round(feitasHoje/META_DIARIA*100));
+  document.getElementById('ring-num').textContent=pct+'%';
+  document.getElementById('ring-fill').style.strokeDashoffset=String(264-264*pct/100);
+  const nv=nivel();
+  document.getElementById('nivel-titulo').textContent='Nível '+nv+' · '+NIVEIS[Math.min(nv-1,NIVEIS.length-1)];
+  document.getElementById('nivel-sub').textContent=feitasHoje>=META_DIARIA
+    ? 'Meta do dia batida! Você fez '+feitasHoje+' questões hoje. Orgulho define.'
+    : 'Meta de hoje: '+feitasHoje+' de '+META_DIARIA+' questões. Faltam '+(META_DIARIA-feitasHoje)+' pra fechar o dia.';
+  document.getElementById('nivel-bar').style.width=(estado.xp%100)+'%';
+  document.getElementById('stat-xp').textContent=estado.xp;
+  document.getElementById('stat-streak').textContent=estado.streak;
+  document.getElementById('stat-acertos').textContent=estado.acertos+'/'+estado.respondidas;
+  document.getElementById('btn-jogar-texto').textContent=estado.respondidas===0?'Jogar agora':'Continuar jogando';
+  const restantes=Math.max(0,limite()-estado.respondidas);
+  document.getElementById('play-sub').textContent=premium()
+    ? estado.respondidas+' de '+QUESTOES.length+' questões · acesso total liberado'
+    : estado.respondidas+' de '+QUESTOES.length+' questões · '+restantes+(restantes===1?' questão liberada':' questões liberadas')+(usuario()?' na sua conta grátis':' sem cadastro');
+  const lista=temas();
+  document.getElementById('trilhas-resumo').textContent=lista.length+' temas · '+QUESTOES.length+' questões';
+  document.getElementById('trilhas').innerHTML=lista.map((t,i)=>{
+    const p=t.total?Math.round(t.feitas/t.total*100):0;
+    return '<button class="trail'+(p===100?' done':'')+'" onclick="jogarTema(this.dataset.tema)" data-tema="'+esc(t.tema)+'" aria-label="Trilha '+esc(t.tema)+', '+t.feitas+' de '+t.total+' questões">'
+      +'<span class="ico" style="background:'+CORES[i%CORES.length]+'">'+esc(t.tema.charAt(0))+'</span>'
+      +'<b>'+esc(t.tema)+'</b><small>'+t.feitas+' de '+t.total+' questões'+(p===100?' · trilha completa':'')+'</small>'
+      +'<span class="bar"><i style="width:'+p+'%"></i></span></button>';
+  }).join('');
+  renderConquistas('conquistas-home');
+  const desbloqueadas=CONQUISTAS.filter(c=>estado.conquistas.includes(c.id)).length;
+  document.getElementById('conquistas-resumo').textContent=desbloqueadas+' de '+CONQUISTAS.length;
+  document.getElementById('banner-plano').innerHTML=premium()
+    ? '<h3>Plano Gabarite ativo</h3><p>Você tem acesso total: todas as questões, trilhas e o que vier de novo. Bora usar sem moderação.</p>'
+    : '<h3>Quer todas as '+QUESTOES.length+' questões?</h3><p>No Plano Gabarite você destrava tudo por <b>R$ 9,90/mês</b> — menos de 33 centavos por dia pra parar de perder ponto bobo.</p>'
+      +'<a class="btn btn-primary" href="https://questoes-portugues.vercel.app/">Quero acesso total</a>';
+}
+function medalhaSVG(){
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9L12 2.6Z" fill="currentColor"/></svg>';
+}
+function renderConquistas(id){
+  document.getElementById(id).innerHTML=CONQUISTAS.map(c=>{
+    const ok=estado.conquistas.includes(c.id);
+    return '<div class="ach'+(ok?' unlocked':'')+'"><div class="medal">'+medalhaSVG()+'</div><b>'+esc(c.nome)+'</b><span>'+esc(c.desc)+'</span></div>';
+  }).join('');
+}
+function checarConquistas(){
+  CONQUISTAS.forEach(c=>{
+    if(!estado.conquistas.includes(c.id)&&c.teste(estado)){
+      estado.conquistas.push(c.id);
+      setTimeout(()=>toast('Conquista desbloqueada: '+c.nome+' — '+c.desc),700);
+    }
+  });
+}
+
+/* ---------- quiz ---------- */
+let fila=[],filaTitulo='Quiz',atual=null,respondida=false;
+function jogar(){iniciarFila(QUESTOES,'Quiz de Português')}
+function jogarTema(tema){iniciarFila(QUESTOES.filter(q=>q.tema===tema),'Trilha · '+tema)}
+function iniciarFila(questoes,titulo){
+  fila=questoes;filaTitulo=titulo;
+  atual=fila.find(q=>!estado.answeredIds.includes(q.id))||null;
+  irPara('quiz');mostrar();
+}
+function cabecalhoQuiz(rotulo){
+  const feitasNaFila=fila.filter(q=>estado.answeredIds.includes(q.id)).length;
+  const pct=fila.length?Math.round(feitasNaFila/fila.length*100):0;
+  return '<div class="quiz-head">'
+    +'<button class="icon-btn" onclick="irPara(\'inicio\')" aria-label="Voltar ao início"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
+    +'<div class="bar"><i style="width:'+pct+'%"></i></div>'
+    +'<span class="count">'+esc(rotulo)+'</span></div>';
+}
+function mostrar(){
+  const area=document.getElementById('quiz-area');
+  if(!atual){telaResultado();return}
+  if(estado.respondidas>=limite()){
+    if(estado.respondidas<10)telaLogin();else telaPremium();
+    return;
+  }
+  respondida=false;
+  const posicao=estado.respondidas+1;
+  area.innerHTML=cabecalhoQuiz('Questão '+posicao)
+    +'<section class="card">'
+    +'<div class="chips"><span class="chip">'+esc(atual.tema)+'</span><span class="chip alt">'+esc(atual.dificuldade)+'</span><span class="chip alt">'+esc(filaTitulo)+'</span></div>'
+    +'<h2 class="question">'+esc(atual.enunciado)+'</h2>'
+    +'<div class="alts">'+atual.alternativas.map((alt,idx)=>
+        '<button class="alt" onclick="responder('+idx+',this)"><span class="letter">'+LETRAS[idx]+'</span><span>'+esc(alt)+'</span></button>').join('')
+    +'</div>'
+    +'<div class="feedback" id="feedback" aria-live="polite"></div>'
+    +'</section>';
+}
+function registrarDia(){
+  const h=hoje();
+  if(estado.todayDate!==h){estado.todayDate=h;estado.todayCount=0}
+  estado.todayCount++;
+  if(estado.lastDay!==h){
+    const ontem=new Date();ontem.setDate(ontem.getDate()-1);
+    const ontemStr=ontem.getFullYear()+'-'+String(ontem.getMonth()+1).padStart(2,'0')+'-'+String(ontem.getDate()).padStart(2,'0');
+    estado.streak=estado.lastDay===ontemStr?estado.streak+1:1;
+    estado.lastDay=h;
+  }
+}
+function responder(idx,btn){
+  if(respondida||!atual)return;
+  respondida=true;
+  const certa=LETRAS.indexOf(atual.gabarito);
+  const acertou=idx===certa;
+  const nivelAntes=nivel();
+  document.querySelectorAll('.alt').forEach((b,j)=>{
+    b.disabled=true;
+    if(j===certa)b.classList.add('certa');
+    else if(j===idx)b.classList.add('errada');
+    else b.classList.add('apagada');
+  });
+  estado.xp+=acertou?10:2;
+  if(acertou)estado.acertos++;
+  estado.respondidas++;
+  if(!estado.answeredIds.includes(atual.id))estado.answeredIds.push(atual.id);
+  registrarDia();checarConquistas();salvar();renderTopo();
+  if(acertou){confete(46);tocar([660,880,1100])}else tocar([330,262]);
+  const proxima=fila.find(q=>!estado.answeredIds.includes(q.id));
+  const rotuloBotao=!proxima?'Ver resultado'
+    :(estado.respondidas>=limite()?(estado.respondidas<10?'Desbloquear mais questões':'Ver meu plano'):'Próxima questão');
+  const fb=document.getElementById('feedback');
+  fb.className='feedback show '+(acertou?'ok':'no');
+  fb.innerHTML='<h3>'+(acertou
+      ?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2ecc71"/><path d="m8 12.4 2.7 2.7L16.2 9.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'+escolher(FRASES_ACERTO)+' +10 XP'
+      :'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ff5a5a"/><path d="m9 9 6 6m0-6-6 6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>'+escolher(FRASES_ERRO)+' Gabarito: '+atual.gabarito)
+    +'</h3><p>'+esc(atual.comentario)+'</p>'
+    +'<button class="btn btn-primary" onclick="proxima()">'+rotuloBotao+'</button>';
+  fb.scrollIntoView({behavior:'smooth',block:'nearest'});
+  if(nivel()>nivelAntes){
+    setTimeout(()=>{
+      document.getElementById('modal-nivel-texto').textContent='Você alcançou o Nível '+nivel()+' · '+NIVEIS[Math.min(nivel()-1,NIVEIS.length-1)]+'. Seu esforço está virando resultado, continua assim!';
+      document.getElementById('modal-nivel').classList.add('show');
+      confete(110);tocar([523,659,784,1046]);
+    },650);
+  }
+}
+function proxima(){
+  atual=fila.find(q=>!estado.answeredIds.includes(q.id))||null;
+  mostrar();window.scrollTo({top:0,behavior:'smooth'});
+}
+function telaResultado(){
+  const area=document.getElementById('quiz-area');
+  const tudo=estado.answeredIds.length>=QUESTOES.length;
+  confete(90);
+  area.innerHTML=cabecalhoQuiz('Fim da rodada')
+    +'<section class="card auth">'
+    +'<div class="big-logo" style="width:84px;height:84px">'+logoSVG()+'</div>'
+    +'<h2>'+(tudo?'Você zerou o app!':'Rodada completa!')+'</h2>'
+    +'<p class="welcome">Você acertou <b>'+estado.acertos+' de '+estado.respondidas+'</b> questões e acumulou <b>'+estado.xp+' XP</b>. '
+    +(tudo?'Agora é revisar, manter a sequência e dominar crase, vírgula e interpretação com o e-book.'
+           :'Escolha outra trilha e continue subindo de nível.')+'</p>'
+    +(tudo?'<a class="btn btn-primary" href="https://questoes-portugues.vercel.app/">Quero o e-book · R$ 19,90</a>':'')
+    +'<div class="stack"><button class="btn btn-primary" onclick="irPara(\'inicio\')">Escolher outra trilha</button>'
+    +'<button class="btn btn-ghost" onclick="irPara(\'ranking\')">Ver minha liga</button></div>'
+    +'</section>';
+}
+
+/* ---------- login / cadastro / premium ---------- */
+function logoSVG(){
+  return '<svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="17" fill="#0b2a52" stroke="#ffc400" stroke-width="2.5"/><path d="M20 44c-4.5-3.6-7-8.4-7-13.5C13 20.6 20.4 13 30 13s17 7.6 17 17.5S39.6 48 30 48c-2.3 0-4.5-.4-6.5-1.2L15 51l2.6-6.2C16.2 44.4 18 44.3 20 44Z" fill="#fff"/><path d="M22.5 30.5 28 36l11-12.5" fill="none" stroke="#ffc400" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function googleSVG(){
+  return '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9Z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7Z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44Z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9Z"/></svg>';
+}
+function checkSVG(){
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffc400"/><path d="m8 12.4 2.7 2.7 5.5-5.7" fill="none" stroke="#061a33" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function formCadastro(ctx,titulo,boasVindas){
+  return '<section class="card auth">'
+    +'<div class="big-logo">'+logoSVG()+'</div>'
+    +'<h2>'+titulo+'</h2><p class="welcome">'+boasVindas+'</p>'
+    +'<button class="btn btn-google" onclick="loginGoogle()">'+googleSVG()+'Continuar com Google</button>'
+    +'<div class="divider">ou cadastre com e-mail</div>'
+    +'<div class="form-error" id="erro-'+ctx+'" role="alert"></div>'
+    +'<div class="field"><label for="nome-'+ctx+'">Seu nome</label>'
+    +'<input id="nome-'+ctx+'" type="text" autocomplete="name" placeholder="Como podemos te chamar?"></div>'
+    +'<div class="field"><label for="email-'+ctx+'">Seu melhor e-mail</label>'
+    +'<input id="email-'+ctx+'" type="email" autocomplete="email" inputmode="email" placeholder="voce@email.com"></div>'
+    +'<button class="btn btn-primary" onclick="cadastrar(\''+ctx+'\')">Criar conta grátis e continuar</button>'
+    +'<p class="micro">Leva 20 segundos. Sem spam: só questão comentada e seu progresso, com carinho.</p>'
+    +'</section>';
+}
+function loginGoogle(){
+  toast('O login com Google está chegando. Por enquanto, cadastra com nome e e-mail aqui embaixo e libera na hora.');
+}
+function cadastrar(ctx){
+  const nome=document.getElementById('nome-'+ctx).value.trim();
+  const email=document.getElementById('email-'+ctx).value.trim();
+  const erro=document.getElementById('erro-'+ctx);
+  if(!nome||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    erro.textContent='Preenche seu nome e um e-mail válido pra gente liberar suas questões.';
+    erro.classList.add('show');return;
+  }
+  localStorage.setItem('peq_usuario',JSON.stringify({nome:nome,email:email}));
+  confete(80);tocar([523,659,784]);
+  toast('Conta criada, '+nome.split(' ')[0]+'! Suas 10 questões comentadas estão liberadas. Bora gabaritar!');
+  renderTopo();
+  if(ctx==='gate'){atual=fila.find(q=>!estado.answeredIds.includes(q.id))||null;mostrar()}
+  else renderPerfil();
+}
+function telaLogin(){
+  document.getElementById('quiz-area').innerHTML=cabecalhoQuiz('Quase lá')
+    +formCadastro('gate','Você já fez 2 questões grátis!',
+      'Sentiu o gostinho? Crie sua conta grátis e libere <b>10 questões comentadas</b>, salve seu XP e entre na liga. A gente cuida do seu progresso.');
+}
+function telaPremium(){
+  const u=usuario();
+  const primeiroNome=u?u.nome.split(' ')[0]:'';
+  document.getElementById('quiz-area').innerHTML=cabecalhoQuiz('Plano Gabarite')
+    +'<section class="card auth">'
+    +'<div class="big-logo">'+logoSVG()+'</div>'
+    +'<h2>'+(primeiroNome?esc(primeiroNome)+', você':'Você')+' chegou nas 10 questões!</h2>'
+    +'<p class="welcome">Você fez <b>'+estado.xp+' XP</b> e acertou <b>'+estado.acertos+' questões</b>. Imagina esse ritmo com acesso total, todo dia, até a aprovação?</p>'
+    +'<ul class="perks">'
+    +'<li>'+checkSVG()+'<span><b>Todas as '+QUESTOES.length+' questões</b> organizadas por tema, com feedback comentado</span></li>'
+    +'<li>'+checkSVG()+'<span>Trilhas completas, conquistas, liga e desafio diário</span></li>'
+    +'<li>'+checkSVG()+'<span>Flashcards e mapas mentais pra revisar em minutos</span></li>'
+    +'</ul>'
+    +'<p class="price">R$ 9,90<span>/mês</span></p>'
+    +'<p class="price-sub">Menos de 33 centavos por dia pra parar de perder ponto bobo.</p>'
+    +'<a class="btn btn-primary" href="https://questoes-portugues.vercel.app/">Quero acesso total</a>'
+    +'<p class="micro">Garantia de 7 dias. Cancele quando quiser, sem burocracia.</p>'
+    +'<div class="stack"><button class="btn btn-ghost" onclick="irPara(\'inicio\')">Continuar explorando o app</button></div>'
+    +'</section>';
+}
+
+/* ---------- ranking ---------- */
+function ligaAtual(){
+  let atualLiga=LIGAS[0],proxima=null;
+  LIGAS.forEach((l,i)=>{if(estado.xp>=l.xp){atualLiga=l;proxima=LIGAS[i+1]||null}});
+  return {atual:atualLiga,proxima:proxima};
+}
+function iniciais(nome){
+  return nome.trim().split(/\s+/).slice(0,2).map(p=>p.charAt(0).toUpperCase()).join('')||'Q';
+}
+function renderRanking(){
+  renderTopo();
+  const u=usuario(),liga=ligaAtual();
+  const precisao=estado.respondidas?Math.round(estado.acertos/estado.respondidas*100):0;
+  document.getElementById('ranking-me').innerHTML=
+    '<div class="avatar">'+esc(u?iniciais(u.nome):'Q')+'</div><div>'
+    +'<h2>'+esc(u?u.nome:'Visitante')+'</h2>'
+    +'<p>Liga '+liga.atual.nome+' · Nível '+nivel()+' · '+estado.xp+' XP</p>'
+    +'<span class="badge'+(premium()?' premium':'')+'">'+(premium()?'Plano Gabarite':(u?'Conta grátis':'Sem cadastro'))+'</span></div>';
+  document.getElementById('ranking-liga').innerHTML=liga.proxima
+    ? '<div class="row"><span>Próxima liga: <b>'+liga.proxima.nome+'</b></span><span>'+estado.xp+' / '+liga.proxima.xp+' XP</span></div>'
+      +'<div class="bar"><i style="width:'+Math.min(100,Math.round(estado.xp/liga.proxima.xp*100))+'%"></i></div>'
+      +'<p class="micro">Faltam '+(liga.proxima.xp-estado.xp)+' XP. Cada acerto vale +10 — a próxima liga está logo ali.</p>'
+    : '<div class="row"><span>Liga máxima: <b>'+liga.atual.nome+'</b></span><span>'+estado.xp+' XP</span></div>'
+      +'<div class="bar"><i style="width:100%"></i></div><p class="micro">Você chegou ao topo. Agora é manter a sequência e inspirar a galera.</p>';
+  document.getElementById('ranking-stats').innerHTML=
+    '<div class="stat"><b>'+estado.xp+'</b><span>XP total</span></div>'
+    +'<div class="stat"><b>'+precisao+'%</b><span>de acertos</span></div>'
+    +'<div class="stat"><b>'+estado.streak+'</b><span>dias seguidos</span></div>';
+  renderConquistas('conquistas-ranking');
+  const desbloqueadas=CONQUISTAS.filter(c=>estado.conquistas.includes(c.id)).length;
+  document.getElementById('conquistas-resumo-2').textContent=desbloqueadas+' de '+CONQUISTAS.length;
+}
+
+/* ---------- perfil ---------- */
+function renderPerfil(){
+  renderTopo();
+  const area=document.getElementById('perfil-area');
+  const u=usuario();
+  if(!u){
+    area.innerHTML='<h1>Que bom te ver <span class="hl">por aqui</span></h1>'
+      +'<p class="sub">Crie sua conta grátis pra liberar 10 questões comentadas e guardar seu XP com carinho.</p>'
+      +formCadastro('perfil','Bem-vindo ao Português em Questões',
+        'Aqui você treina um pouquinho todo dia, sobe de nível e chega na prova confiante. A gente caminha junto com você.')
+      +'<div class="card" style="margin-top:14px">'+linhaSom()+'</div>';
+    return;
+  }
+  const precisao=estado.respondidas?Math.round(estado.acertos/estado.respondidas*100):0;
+  area.innerHTML='<h1>Seu <span class="hl">perfil</span></h1>'
+    +'<p class="sub">Seu progresso, suas conquistas e sua conta, tudo num lugar só.</p>'
+    +'<section class="card me-card"><div class="avatar">'+esc(iniciais(u.nome))+'</div><div>'
+    +'<h2>'+esc(u.nome)+'</h2><p>'+esc(u.email)+'</p>'
+    +'<span class="badge'+(premium()?' premium':'')+'">'+(premium()?'Plano Gabarite · acesso total':'Conta grátis · 10 questões')+'</span>'
+    +'</div></section>'
+    +'<div class="stats">'
+    +'<div class="stat"><b>'+estado.xp+'</b><span>XP total</span></div>'
+    +'<div class="stat"><b>'+precisao+'%</b><span>de acertos</span></div>'
+    +'<div class="stat"><b>'+estado.streak+'</b><span>dias seguidos</span></div></div>'
+    +'<div class="section-head"><h2>Conquistas</h2><span>'+estado.conquistas.length+' de '+CONQUISTAS.length+'</span></div>'
+    +'<div class="ach-grid" id="conquistas-perfil"></div>'
+    +'<div class="card" style="margin-top:18px">'+linhaSom()+'</div>'
+    +'<div class="stack">'
+    +(premium()?'':'<a class="btn btn-primary" href="https://questoes-portugues.vercel.app/">Desbloquear acesso total · R$ 9,90/mês</a>')
+    +'<button class="btn btn-ghost" onclick="sair()">Sair da conta neste aparelho</button></div>'
+    +'<p class="footer-note">Seu XP e suas conquistas ficam salvos neste aparelho mesmo se você sair.</p>';
+  renderConquistas('conquistas-perfil');
+}
+function linhaSom(){
+  return '<div class="switch-row"><div><b>Sons do app</b><p>Um sonzinho gostoso ao acertar e subir de nível. Desligado por padrão.</p></div>'
+    +'<button class="switch" role="switch" aria-checked="'+somLigado+'" aria-label="Sons do app" onclick="alternarSom()"></button></div>';
+}
+function sair(){
+  localStorage.removeItem('peq_usuario');
+  toast('Você saiu da conta neste aparelho. Seu progresso continua salvo aqui.');
+  renderPerfil();renderTopo();
+}
+
+/* ---------- instalar PWA ---------- */
+let promptInstalar=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();promptInstalar=e;
+  document.getElementById('btn-instalar').style.display='flex';
+});
+function instalarApp(){
+  if(!promptInstalar){toast('No menu do navegador, toque em “Adicionar à tela inicial” pra instalar o app.');return}
+  promptInstalar.prompt();
+  promptInstalar.userChoice.then(()=>{promptInstalar=null;document.getElementById('btn-instalar').style.display='none'});
+}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+
+/* ---------- início ---------- */
+checarConquistas();salvar();
+irPara('inicio');
+</script>
+</body>
+</html>
