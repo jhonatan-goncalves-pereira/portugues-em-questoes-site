@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10 Pegadinhas de Português que Derrubam Concurseiro — E-book Gratuito</title>
+<meta name="description" content="E-book gratuito do Português em Questões: 10 questões comentadas dos temas que mais caem em concurso.">
+<style>
+  :root{
+    --navy:#061a33; --navy2:#0b2a52; --navy3:#123a6b;
+    --yellow:#ffc400; --yellow2:#ffd84d;
+    --ink:#16283f; --muted:#5b6f86; --line:#dbe5f0;
+    --bg:#eef3f9; --card:#ffffff; --green:#1d9e63;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  .page{
+    max-width:820px; margin:28px auto; background:var(--card);
+    border-radius:20px; overflow:hidden;
+    box-shadow:0 18px 50px rgba(6,26,51,.16);
+  }
+  .inner{padding:48px clamp(22px,6vw,64px)}
+
+  /* ---------- Capa ---------- */
+  .cover{
+    background:radial-gradient(900px 500px at 85% -10%,var(--navy3),transparent 60%),
+               linear-gradient(160deg,var(--navy2),var(--navy) 70%);
+    color:#fff; text-align:center;
+    padding:64px clamp(22px,6vw,64px) 56px;
+    position:relative; overflow:hidden;
+  }
+  .cover::after{
+    content:"Q"; position:absolute; right:-30px; bottom:-90px;
+    font-size:340px; font-weight:900; line-height:1;
+    color:transparent; -webkit-text-stroke:2px rgba(255,196,0,.18);
+    pointer-events:none;
+  }
+  .logo{
+    width:92px;height:92px;margin:0 auto 22px;border-radius:50%;
+    background:var(--navy);border:3px solid var(--yellow);
+    display:flex;align-items:center;justify-content:center;
+    font-size:52px;font-weight:900;color:#fff;position:relative;
+  }
+  .logo span{color:var(--yellow)}
+  .badge{
+    display:inline-block;background:var(--yellow);color:var(--navy);
+    font-weight:800;font-size:13px;letter-spacing:.14em;text-transform:uppercase;
+    padding:7px 16px;border-radius:999px;margin-bottom:20px;
+  }
+  .cover h1{
+    font-size:clamp(32px,6.2vw,52px);line-height:1.12;font-weight:900;
+    text-wrap:balance;max-width:640px;margin:0 auto 16px;position:relative;z-index:1;
+  }
+  .cover h1 em{font-style:normal;color:var(--yellow)}
+  .cover p.sub{
+    font-size:clamp(16px,2.6vw,19px);color:#cfe0f2;max-width:560px;
+    margin:0 auto 26px;position:relative;z-index:1;
+  }
+  .cover .handle{color:var(--yellow);font-weight:700;position:relative;z-index:1}
+  .cover .meta{
+    margin-top:30px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;
+    position:relative;z-index:1;
+  }
+  .cover .meta span{
+    border:1px solid rgba(255,255,255,.28);border-radius:999px;
+    padding:6px 14px;font-size:13.5px;color:#e6eef8;
+  }
+
+  /* ---------- Conteúdo ---------- */
+  h2{
+    font-size:clamp(24px,4.4vw,32px);color:var(--navy);line-height:1.2;
+    margin:0 0 18px;text-wrap:balance;
+  }
+  h2 .bar{display:block;width:64px;height:5px;background:var(--yellow);border-radius:99px;margin-top:12px}
+  h3{font-size:19px;color:var(--navy);margin:0 0 10px}
+  p{margin:0 0 16px;font-size:17px}
+  strong{color:var(--navy)}
+  .lead{font-size:18.5px}
+  .callout{
+    background:#fff8e1;border-left:6px solid var(--yellow);
+    border-radius:12px;padding:18px 22px;margin:24px 0;font-size:17px;
+  }
+  .callout strong{color:#8a6d00}
+  section{margin-bottom:8px}
+  .divider{border:0;border-top:1px solid var(--line);margin:40px 0}
+
+  /* ---------- Questões ---------- */
+  .q{
+    border:1px solid var(--line);border-radius:16px;
+    padding:24px clamp(18px,4vw,30px);margin:0 0 20px;background:#fbfdff;
+  }
+  .q .tag{
+    display:inline-block;background:var(--navy);color:var(--yellow);
+    font-size:12.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+    padding:4px 12px;border-radius:999px;margin-bottom:12px;
+  }
+  .q .enunciado{font-size:17.5px;font-weight:600;color:var(--ink);margin-bottom:14px}
+  .q blockquote{
+    background:#eef4fb;border-left:5px solid var(--navy3);border-radius:10px;
+    padding:14px 18px;margin:0 0 14px;font-style:italic;color:var(--navy2);
+  }
+  .alts{list-style:none}
+  .alts li{
+    display:flex;gap:12px;align-items:flex-start;
+    padding:10px 14px;border:1px solid var(--line);border-radius:12px;
+    margin-bottom:9px;background:#fff;font-size:16.5px;
+  }
+  .alts .letra{
+    flex:0 0 auto;width:28px;height:28px;border-radius:50%;
+    background:var(--navy);color:#fff;font-weight:800;font-size:14px;
+    display:flex;align-items:center;justify-content:center;margin-top:1px;
+  }
+
+  /* ---------- Gabarito ---------- */
+  .gabarito .q{background:#f4fbf7;border-color:#cdeeda}
+  .gabarito .tag{background:var(--green);color:#fff}
+  .gabarito .resposta{font-size:17.5px;font-weight:800;color:var(--navy);margin-bottom:8px}
+  .gabarito p{font-size:16.5px;margin:0}
+
+  /* ---------- Ofertas ---------- */
+  .offer{
+    border-radius:18px;padding:32px clamp(20px,5vw,40px);margin:0 0 22px;
+    background:linear-gradient(155deg,var(--navy2),var(--navy));color:#fff;
+    position:relative;overflow:hidden;
+  }
+  .offer.light{background:#fff8e1;color:var(--ink);border:2px solid var(--yellow)}
+  .offer h3{color:#fff;font-size:clamp(21px,4vw,27px);line-height:1.25;margin-bottom:12px}
+  .offer.light h3{color:var(--navy)}
+  .offer p{color:#d7e5f4}
+  .offer.light p{color:var(--ink)}
+  .offer ul{list-style:none;margin:0 0 22px}
+  .offer li{padding:5px 0 5px 30px;position:relative;font-size:16.5px}
+  .offer li::before{
+    content:"✓";position:absolute;left:0;top:5px;width:21px;height:21px;
+    background:var(--yellow);color:var(--navy);border-radius:50%;
+    font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;
+  }
+  .price{font-size:15px;color:#cfe0f2;margin-bottom:4px}
+  .price b{font-size:34px;color:var(--yellow);font-weight:900}
+  .offer.light .price{color:var(--muted)}
+  .offer.light .price b{color:var(--navy)}
+  .btn{
+    display:inline-block;background:var(--yellow);color:var(--navy);
+    font-weight:900;font-size:17px;text-decoration:none;text-align:center;
+    padding:16px 30px;border-radius:999px;min-height:56px;
+    box-shadow:0 10px 24px rgba(255,196,0,.35);
+    transition:transform .15s ease,box-shadow .15s ease;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(255,196,0,.45)}
+  .btn.navy{background:var(--navy);color:#fff;box-shadow:0 10px 24px rgba(6,26,51,.3)}
+  .guarantee{font-size:14.5px;color:#a9c2dc;margin-top:14px}
+  .offer.light .guarantee{color:var(--muted)}
+  .score{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0}
+  .score div{
+    border:1px solid var(--line);border-radius:14px;padding:18px;
+    background:#fbfdff;font-size:15.5px;
+  }
+  .score b{display:block;font-size:22px;color:var(--navy);margin-bottom:6px}
+  .links{list-style:none;margin:0 0 8px}
+  .links li{padding:8px 0;border-bottom:1px dashed var(--line);font-size:16.5px}
+  .links a{color:var(--navy3);font-weight:700;word-break:break-all}
+  footer{
+    background:var(--navy);color:#cfe0f2;text-align:center;
+    padding:34px 22px;font-size:15px;
+  }
+  footer .handle{color:var(--yellow);font-weight:800}
+  footer p{font-size:15px;margin:0 0 6px;color:#cfe0f2}
+
+  @media (max-width:640px){
+    .page{margin:0;border-radius:0;box-shadow:none}
+    .score{grid-template-columns:1fr}
+    .btn{display:block;width:100%}
+    .cover::after{font-size:220px;bottom:-60px}
+  }
+  @media print{
+    body{background:#fff}
+    .page{margin:0;max-width:none;border-radius:0;box-shadow:none}
+    .cover,.offer,footer{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .q,.offer,.score div{break-inside:avoid}
+    .page-break{break-before:page}
+    a{text-decoration:none}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- CAPA -->
+  <header class="cover">
+    <div class="logo">Q<span>✓</span></div>
+    <span class="badge">E-book gratuito</span>
+    <h1>10 Pegadinhas de Português que <em>Derrubam Concurseiro</em></h1>
+    <p class="sub">Questões comentadas dos temas que mais caem — e dos erros que mais custam ponto na sua prova.</p>
+    <p class="handle">@portugues.em.questoes</p>
+    <div class="meta">
+      <span>10 questões originais</span>
+      <span>Gabarito comentado</span>
+      <span>Padrão das bancas</span>
+    </div>
+  </header>
+
+  <div class="inner">
+    <!-- INTRODUÇÃO -->
+    <section>
+      <h2>Antes de começar: a verdade que ninguém te conta<span class="bar"></span></h2>
+      <p class="lead">Você não perde ponto em Português porque "não sabe a matéria".</p>
+      <p>Você perde ponto porque a banca coloca uma pegadinha conhecida, com uma alternativa bonita e errada, e você marca no automático.</p>
+      <p>Crase onde não tem. Vírgula separando sujeito do verbo. Concordância que parece certa. É sempre o mesmo roteiro — e é exatamente por isso que dá para virar o jogo: <strong>pegadinha conhecida deixa de ser pegadinha.</strong></p>
+      <p>Neste e-book gratuito você vai enfrentar 10 questões originais, no padrão das bancas, dos temas que mais derrubam candidato. Responda primeiro, sem olhar o gabarito. Depois confira o comentário de cada uma e entenda o porquê — não só a letra certa.</p>
+      <div class="callout">Se você errar <strong>3 ou mais</strong>, não desanime: você acabou de descobrir, de graça, onde estava perdendo ponto. Quem descobre o erro antes da prova não repete o erro na prova.</div>
+      <p><strong>Como usar:</strong> responda as 10 questões marcando a letra. Só depois vire para o gabarito comentado. Anote os temas em que errou — eles são o seu mapa de estudo.</p>
+      <p><strong>Bora gabaritar?</strong></p>
+    </section>
+
+    <hr class="divider">
+
+    <!-- QUESTÕES -->
+    <section>
+      <h2>As 10 pegadinhas<span class="bar"></span></h2>
+
+      <article class="q">
+        <span class="tag">Questão 1 · Crase</span>
+        <p class="enunciado">Assinale a frase em que o uso da crase está <strong>correto</strong>.</p>
+        <ul class="alts">
+          <li><span class="letra">A</span>Ele chegou à pé ao local da prova.</li>
+          <li><span class="letra">B</span>Entreguei o documento à ela ontem.</li>
+          <li><span class="letra">C</span>Assistimos à aula de revisão ontem.</li>
+          <li><span class="letra">D</span>Ela começou à estudar mais cedo.</li>
+          <li><span class="letra">E</span>Ficamos frente à frente na fila.</li>
+        </ul>
+      </article>
+
+      <article class="q">
+        <span class="tag">Questão 2 · Vírgula</span>
+        <p class="enunciado">Assinale a frase pontuada <strong>corretamente</strong>.</p>
+        <ul class="alts">
+          <li><span class="letra">A</span>Os candidatos, entregaram a prova no horário.</li>
+          <li><span class="letra">B</span>O professor explicou, a matéria com calma.</li>
+          <li><span class="letra">C</span>Quando chegou, o aluno, sentou-se em silêncio.</li>
+          <li><span class="letra">D</span>Maria, a candidata mais nova, foi aprovada.</li>
+          <li><span class="letra">E</span>Ele comprou, livros, cadernos e canetas.</li>
+        </ul>
+      </article>
+
+      <article class="q">
+        <span class="tag">Questão 3 · Concordância verbal</span>
+        <p class="enunciado">Assinale a frase <strong>correta</strong> quanto à concordância verbal.</p>
+        <ul class="alts">
+          <li><span class="letra">A</span>Fazem dois anos que ele estuda para concursos.</li>
+          <li><span class="letra">B</span>Havia muitos candidatos na sala de prova.</li>
+          <li><span class="letra">C</span>Houveram muitos inscritos no certame.</li>
+          <li><span class="letra">D</span>Precisam-se de professores de Português.</li>
+          <li><span class="letra">E</span>Os alunos chegou cedo para a revisão.</li>
+        </ul>
+      </article>
+
+      <article class="q">
+        <span class="tag">Questão 4 · Regência verbal</span>
+        <p class="enunciado">Assinale a frase <strong>correta</strong> quanto à regência verbal.</p>
+        <ul class="alts">
+          <li><span class="letra">A</span>Ele assistiu o jogo da arquibancada.</li>
+          <li><span class="letra">B</span>Ela obedeceu o pai sem reclamar.</li>
+          <li><span class="letra">C</span>A infração implicou em multa pesada.</li>
+          <li><span class="letra">D</span>Prefiro café do que chá pela manhã.</li>
+          <li><span class="letra">E</span>Ele obedeceu ao regulamento do concurso.</li>
+        </ul>
+      </article>
+
+      <article class="q">
+        <span class="tag">Questão 5 · Colocação pronominal</span>
+        <p class="enunciado">Assinale a frase <strong>correta</strong> quanto à colocação do pronome.</p>
+        <ul class="alts">
+          <li><span class="letra">A</span>Não me entregaram o documento solicitado.</li>
+          <li><span class="letra">B</span>Me entregaram o documento solicitado.</li>
+          <li><span class="letra">C</span>Ele tinha entregado-me o documento.</li>
+          <li><span class="letra">D</span>Nunca entregaram-me o documento solicitado.</li>
+          <li><span class="letra">E</span>Quem entregou-me o documento solicitado?</li>
+        </ul>
+      </article>
+
+      <article class="q">
+        <span class="tag">Questão 6 · Conjunções</span>
+        <p class="enunciado">Em "Embora estivesse cansado, continuou estudando", a conjunção destacada expressa ideia de:</p>
+        <ul class="alts">
+          <li><span class="letra">A</span>causa</li>
+          <li><span class="letra">B</span>condição</li>
+          <li><span class="letra">C</span>consequência</li>
+          <li><span class="letra">D</span>concessão</li>
+          <li><span class="letra">E</span>finalidade</li>
+        </ul>
+      </article>
+
+      <article class="q">
+        <span class="tag">Questão 7 · Ortografia</span>
+        <p class="enunciado">Assinale a palavra grafada <strong>corretamente</strong>.</p>
+        <ul class="alts">
+          <li><span class="letra">A</span>excessão</li>
+          <li><span class="letra">B</span>exessão</li>
+          <li><span class="letra">C</span>exceção</li>
+          <li><span class="letra">D</span>eceção</li>
+          <li><span class="letra">E</span>excessção</li>
+        </ul>
+      </article>
+
+      <article class="q">
+        <span class="tag">Questão 8 · Acentuação</span>
+        <p class="enunciado">Segundo o Acordo Ortográfico vigente, está grafada <strong>corretamente</strong> a palavra:</p>
+        <ul class="alts">
+          <li><span class="letra">A</span>idéia</li>
+          <li><span class="letra">B</span>vôo</li>
+          <li><span class="letra">C</span>jiboia</li>
+          <li><span class="letra">D</span>heróico</li>
+          <li><span class="letra">E</span>assembléia</li>
+        </ul>
+      </article>
+
+      <article class="q">
+        <span class="tag">Questão 9 · Mal/mau · Mas/mais</span>
+        <p class="enunciado">Complete corretamente: "Ele se saiu ___ na prova, ___ não desistiu de estudar."</p>
+        <ul class="alts">
+          <li><span class="letra">A</span>mau / mas</li>
+          <li><span class="letra">B</span>mal / mais</li>
+          <li><span class="letra">C</span>mau / mais</li>
+          <li><span class="letra">D</span>mal / mas</li>
+          <li><span class="letra">E</span>mau / maz</li>
+        </ul>
+      </article>
+
+      <article class="q">
+        <span class="tag">Questão 10 · Interpretação de texto</span>
+        <blockquote>"Quem revisa um pouco todos os dias chega à prova com a matéria fresca. Quem deixa tudo para a véspera chega com a matéria misturada — e com o cansaço junto."</blockquote>
+        <p class="enunciado">Do texto, conclui-se que o autor defende:</p>
+        <ul class="alts">
+          <li><span class="letra">A</span>estudar apenas na véspera, para não esquecer.</li>
+          <li><span class="letra">B</span>a revisão constante como forma de fixar o conteúdo.</li>
+          <li><span class="letra">C</span>que o cansaço melhora o desempenho na prova.</li>
+          <li><span class="letra">D</span>que revisar todos os dias é perda de tempo.</li>
+          <li><span class="letra">E</span>que a matéria deve ser estudada uma única vez.</li>
+        </ul>
+      </article>
+    </section>
+
+    <hr class="divider page-break">
+
+    <!-- GABARITO -->
+    <section class="gabarito">
+      <h2>Gabarito comentado<span class="bar"></span></h2>
+      <p>Confira só depois de responder. O comentário vale mais que a letra: é ele que impede você de cair na mesma pegadinha na prova.</p>
+
+      <article class="q">
+        <span class="tag">Questão 1 · Crase</span>
+        <p class="resposta">C) Assistimos à aula de revisão ontem.</p>
+        <p>"Assistir", no sentido de presenciar, pede a preposição <strong>a</strong>: assistir <strong>a</strong> algo. Como "aula" é palavra feminina definida, ocorre a fusão <strong>a + a = à</strong>. Nas demais: não há crase antes de palavra masculina (a pé), de pronome pessoal (a ela), de verbo (a estudar) nem na expressão "frente a frente".</p>
+      </article>
+
+      <article class="q">
+        <span class="tag">Questão 2 · Vírgula</span>
+        <p class="resposta">D) Maria, a candidata mais nova, foi aprovada.</p>
+        <p>"A candidata mais nova" é um <strong>aposto explicativo</strong>, e aposto vem entre vírgulas. Nas outras frases, a vírgula separa indevidamente sujeito e verbo (A, C) ou o verbo de seu complemento (B, E) — erro clássico de banca.</p>
+      </article>
+
+      <article class="q">
+        <span class="tag">Questão 3 · Concordância verbal</span>
+        <p class="resposta">B) Havia muitos candidatos na sala de prova.</p>
+        <p>O verbo <strong>haver</strong>, no sentido de existir, é impessoal: fica sempre na 3ª pessoa do singular. O mesmo vale para <strong>fazer</strong> indicando tempo decorrido: o correto é "Faz dois anos..." (não "Fazem"). Em D, o correto é "Precisa-se de professores", pois o "se" é índice de indeterminação do sujeito.</p>
+      </article>
+
+      <article class="q">
+        <span class="tag">Questão 4 · Regência verbal</span>
+        <p class="resposta">E) Ele obedeceu ao regulamento do concurso.</p>
+        <p><strong>Obedecer</strong> é verbo transitivo indireto: obedece-se <strong>a</strong> algo. Pelo mesmo motivo, "assistir" (presenciar) pede preposição: assistiu <strong>ao</strong> jogo. <strong>Implicar</strong>, no sentido de acarretar, é transitivo direto: implicou multa (sem "em"). E <strong>preferir</strong> não aceita "do que": prefiro café <strong>a</strong> chá.</p>
+      </article>
+
+      <article class="q">
+        <span class="tag">Questão 5 · Colocação pronominal</span>
+        <p class="resposta">A) Não me entregaram o documento solicitado.</p>
+        <p>Palavra negativa (<strong>não</strong>) atrai o pronome para antes do verbo: é a <strong>próclise</strong>. O mesmo acontece com "nunca" (D, errada) e com pronomes interrogativos como "quem" (E, errada). Pronome átono também não inicia frase na norma culta (B), e não se usa ênclise depois de particípio (C).</p>
+      </article>
+
+      <article class="q">
+        <span class="tag">Questão 6 · Conjunções</span>
+        <p class="resposta">D) concessão</p>
+        <p><strong>Embora</strong> introduz uma ideia contrária que <strong>não impede</strong> o fato principal: ele estava cansado, mas isso não o impediu de continuar. Isso é concessão. Guarde a família: embora, ainda que, mesmo que, apesar de.</p>
+      </article>
+
+      <article class="q">
+        <span class="tag">Questão 7 · Ortografia</span>
+        <p class="resposta">C) exceção</p>
+        <p>Grafia correta: <strong>exceção</strong>, com "xc" e "ç". As outras alternativas são as grafias que a banca usa para te pegar na pressa. Dica: palavras da família de "exceto" e "excepcional" seguem o mesmo padrão.</p>
+      </article>
+
+      <article class="q">
+        <span class="tag">Questão 8 · Acentuação</span>
+        <p class="resposta">C) jiboia</p>
+        <p>Pelo Acordo Ortográfico, os ditongos abertos <strong>ei</strong> e <strong>oi</strong> em palavras paroxítonas perderam o acento: jiboia, ideia, assembleia, heroico. E o acento circunflexo dos hiatos "oo" e "ee" também caiu: voo. Todas as outras alternativas trazem a grafia antiga.</p>
+      </article>
+
+      <article class="q">
+        <span class="tag">Questão 9 · Mal/mau · Mas/mais</span>
+        <p class="resposta">D) mal / mas</p>
+        <p><strong>Mal</strong> é o contrário de "bem". <strong>Mau</strong> é o contrário de "bom" e acompanha substantivo: mau resultado. Já <strong>mas</strong> indica oposição (equivalente a "porém"), enquanto <strong>mais</strong> indica quantidade. Na frase: saiu-se <strong>mal</strong>, <strong>mas</strong> não desistiu.</p>
+      </article>
+
+      <article class="q">
+        <span class="tag">Questão 10 · Interpretação de texto</span>
+        <p class="resposta">B) a revisão constante como forma de fixar o conteúdo.</p>
+        <p>O texto opõe dois comportamentos: revisar um pouco todos os dias (matéria fresca) e deixar tudo para a véspera (matéria misturada e cansaço). A defesa do autor é clara: constância vence acúmulo de última hora. Em interpretação, a alternativa certa é a que o texto sustenta — não a que parece bonita.</p>
+      </article>
+    </section>
+
+    <hr class="divider page-break">
+
+    <!-- OFERTAS -->
+    <section>
+      <h2>E agora? Seu próximo passo<span class="bar"></span></h2>
+      <p>Conte seus acertos:</p>
+      <div class="score">
+        <div><b>9 ou 10</b>Você já domina as pegadinhas clássicas. O que te separa da aprovação agora é volume de treino e constância.</div>
+        <div><b>6 a 8</b>Base boa, mas ainda há tema vazando ponto. É exatamente aí que a banca te pega.</div>
+        <div><b>5 ou menos</b>Ótima notícia disfarçada: você descobriu hoje, de graça, o que muita gente só descobre no gabarito oficial, quando já é tarde.</div>
+      </div>
+      <p>Em qualquer um dos casos, o caminho é o mesmo: <strong>treinar questão comentada todo dia, no tema certo, sem perder tempo procurando material.</strong></p>
+      <p>É para isso que existe o Português em Questões.</p>
+
+      <div class="offer">
+        <h3>Treine grátis no app, agora</h3>
+        <p>No nosso app de quiz você responde questões comentadas, ganha XP, sobe de nível, mantém sua sequência de dias e desbloqueia conquistas — direto do celular.</p>
+        <ul>
+          <li><strong>2 questões grátis</strong>, sem cadastro, para você sentir o gostinho</li>
+          <li><strong>10 questões liberadas</strong> ao criar sua conta gratuita</li>
+          <li>Feedback comentado em todas, na hora</li>
+        </ul>
+        <a class="btn" href="https://portugues-em-questoes-site.vercel.app/quiz.html">Jogar o quiz grátis →</a>
+      </div>
+
+      <div class="offer">
+        <h3>Plano Gabarite — acesso total ao app</h3>
+        <p>Para quem quer parar de perder ponto bobo de uma vez:</p>
+        <ul>
+          <li>Banco de questões comentadas organizado por tema, crescendo toda semana</li>
+          <li>Trilhas de estudo, flashcards, ranking e conquistas</li>
+          <li>Menos de 33 centavos por dia — menos que um cafezinho por semana</li>
+          <li>Quem entra agora entra como <strong>aluno fundador</strong> e garante o preço de lançamento enquanto mantiver a assinatura</li>
+        </ul>
+        <p class="price">por apenas <b>R$ 9,90</b>/mês</p>
+        <a class="btn" href="https://pay.kiwify.com.br/Beender">Quero o Plano Gabarite →</a>
+        <p class="guarantee">Garantia de 7 dias: se não for para você, cancele e receba seu dinheiro de volta.</p>
+      </div>
+
+      <div class="offer light">
+        <h3>E-book completo: 30 Questões que Mais Reprovam</h3>
+        <p>Se você gostou destas 10, imagine as 30 que mais reprovam em Português, comentadas uma a uma: crase, colocação pronominal, conjunções e interpretação. PDF com acesso imediato e vitalício, pagamento único.</p>
+        <p class="price">pagamento único de <b>R$ 19,90</b></p>
+        <a class="btn navy" href="https://questoes-portugues.vercel.app/">Quero o e-book completo →</a>
+        <p class="guarantee">Garantia de 7 dias, sem burocracia.</p>
+      </div>
+
+      <h3>Continue com a gente</h3>
+      <ul class="links">
+        <li><strong>Site oficial:</strong> <a href="https://portugues-em-questoes-site.vercel.app/">portugues-em-questoes-site.vercel.app</a></li>
+        <li><strong>App de quiz:</strong> <a href="https://portugues-em-questoes-site.vercel.app/quiz.html">portugues-em-questoes-site.vercel.app/quiz.html</a></li>
+        <li><strong>Instagram:</strong> @portugues.em.questoes — questão comentada todo dia nos stories</li>
+      </ul>
+      <p style="margin-top:20px">Você já deu o primeiro passo baixando este material. O segundo é treinar hoje, nem que sejam 2 questões.</p>
+      <p><strong>Bora gabaritar.</strong> 🚀</p>
+    </section>
+  </div>
+
+  <footer>
+    <p class="handle">@portugues.em.questoes</p>
+    <p>Português em Questões — pare de perder ponto bobo em Português.</p>
+  </footer>
+</div>
+</body>
+</html>
