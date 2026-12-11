@@ -504,7 +504,7 @@ function renderInicio(){
   document.getElementById('banner-plano').innerHTML=premium()
     ? '<h3>Plano Gabarite ativo</h3><p>Você tem acesso total: todas as questões, trilhas e o que vier de novo. Bora usar sem moderação.</p>'
     : '<h3>Quer todas as '+QUESTOES.length+' questões?</h3><p>No Plano Gabarite você destrava tudo por <b>R$ 9,90/mês</b> — menos de 33 centavos por dia pra parar de perder ponto bobo.</p>'
-      +'<a class="btn btn-primary" href="https://questoes-portugues.vercel.app/">Quero acesso total</a>';
+      +'<a class="btn btn-primary" href="https://pay.kiwify.com.br/Beender">Quero acesso total</a>';
 }
 function medalhaSVG(){
   return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9L12 2.6Z" fill="currentColor"/></svg>';
@@ -623,7 +623,7 @@ function telaResultado(){
     +'<p class="welcome">Você acertou <b>'+estado.acertos+' de '+estado.respondidas+'</b> questões e acumulou <b>'+estado.xp+' XP</b>. '
     +(tudo?'Agora é revisar, manter a sequência e dominar crase, vírgula e interpretação com o e-book.'
            :'Escolha outra trilha e continue subindo de nível.')+'</p>'
-    +(tudo?'<a class="btn btn-primary" href="https://questoes-portugues.vercel.app/">Quero o e-book · R$ 19,90</a>':'')
+    +(tudo?'<a class="btn btn-primary" href="https://pay.kiwify.com.br/Beender">Quero o e-book · R$ 19,90</a>':'')
     +'<div class="stack"><button class="btn btn-primary" onclick="irPara(\'inicio\')">Escolher outra trilha</button>'
     +'<button class="btn btn-ghost" onclick="irPara(\'ranking\')">Ver minha liga</button></div>'
     +'</section>';
@@ -692,7 +692,7 @@ function telaPremium(){
     +'</ul>'
     +'<p class="price">R$ 9,90<span>/mês</span></p>'
     +'<p class="price-sub">Menos de 33 centavos por dia pra parar de perder ponto bobo.</p>'
-    +'<a class="btn btn-primary" href="https://questoes-portugues.vercel.app/">Quero acesso total</a>'
+    +'<a class="btn btn-primary" href="https://pay.kiwify.com.br/Beender">Quero acesso total</a>'
     +'<p class="micro">Garantia de 7 dias. Cancele quando quiser, sem burocracia.</p>'
     +'<div class="stack"><button class="btn btn-ghost" onclick="irPara(\'inicio\')">Continuar explorando o app</button></div>'
     +'</section>';
@@ -759,7 +759,7 @@ function renderPerfil(){
     +'<div class="ach-grid" id="conquistas-perfil"></div>'
     +'<div class="card" style="margin-top:18px">'+linhaSom()+'</div>'
     +'<div class="stack">'
-    +(premium()?'':'<a class="btn btn-primary" href="https://questoes-portugues.vercel.app/">Desbloquear acesso total · R$ 9,90/mês</a>')
+    +(premium()?'':'<a class="btn btn-primary" href="https://pay.kiwify.com.br/Beender">Desbloquear acesso total · R$ 9,90/mês</a>')
     +'<button class="btn btn-ghost" onclick="sair()">Sair da conta neste aparelho</button></div>'
     +'<p class="footer-note">Seu XP e suas conquistas ficam salvos neste aparelho mesmo se você sair.</p>';
   renderConquistas('conquistas-perfil');
