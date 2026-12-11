@@ -384,6 +384,37 @@ function salvar(){localStorage.setItem('peq_estado',JSON.stringify(estado))}
 function usuario(){return lerJSON('peq_usuario',null)}
 function premium(){return localStorage.getItem('peq_plano')==='premium'}
 function limite(){return premium()?QUESTOES.length:(usuario()?10:2)}
+/* ---------- sincronização com o servidor (Neon via /api) ---------- */
+/* Falha silenciosa: sem internet ou API fora do ar, o app continua
+   funcionando só com localStorage, como antes. */
+async function apiPost(rota,corpo){
+  try{
+    const r=await fetch(rota,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo)});
+    if(!r.ok)return null;
+    return await r.json();
+  }catch(e){return null}
+}
+function aplicarServidor(dados){
+  if(!dados)return;
+  const u=dados.usuario||dados;
+  const plano=u.plano||dados.plano;
+  if(plano==='premium')localStorage.setItem('peq_plano','premium');
+  else if(plano==='gratis')localStorage.removeItem('peq_plano');
+  const p=dados.progresso||u;
+  ['xp','acertos','respondidas','streak'].forEach(k=>{
+    const v=Number(p&&p[k]);
+    if(Number.isFinite(v)&&v>estado[k])estado[k]=v;
+  });
+  salvar();renderTopo();
+}
+async function sincronizarCadastro(nome,email){
+  aplicarServidor(await apiPost('/api/cadastro',{nome:nome,email:email,xp:estado.xp,acertos:estado.acertos,respondidas:estado.respondidas,streak:estado.streak}));
+}
+async function sincronizarProgresso(){
+  const u=usuario();if(!u||!u.email)return;
+  aplicarServidor(await apiPost('/api/progresso',{email:u.email,xp:estado.xp,acertos:estado.acertos,respondidas:estado.respondidas,streak:estado.streak}));
+}
+
 function nivel(){return Math.floor(estado.xp/100)+1}
 function hoje(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -588,6 +619,7 @@ function responder(idx,btn){
   estado.respondidas++;
   if(!estado.answeredIds.includes(atual.id))estado.answeredIds.push(atual.id);
   registrarDia();checarConquistas();salvar();renderTopo();
+  sincronizarProgresso();
   if(acertou){confete(46);tocar([660,880,1100])}else tocar([330,262]);
   const proxima=fila.find(q=>!estado.answeredIds.includes(q.id));
   const rotuloBotao=!proxima?'Ver resultado'
@@ -666,6 +698,7 @@ function cadastrar(ctx){
     erro.classList.add('show');return;
   }
   localStorage.setItem('peq_usuario',JSON.stringify({nome:nome,email:email}));
+  sincronizarCadastro(nome,email);
   confete(80);tocar([523,659,784]);
   toast('Conta criada, '+nome.split(' ')[0]+'! Suas 10 questões comentadas estão liberadas. Bora gabaritar!');
   renderTopo();
@@ -770,6 +803,7 @@ function linhaSom(){
 }
 function sair(){
   localStorage.removeItem('peq_usuario');
+  localStorage.removeItem('peq_plano');
   toast('Você saiu da conta neste aparelho. Seu progresso continua salvo aqui.');
   renderPerfil();renderTopo();
 }
@@ -790,6 +824,8 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 /* ---------- início ---------- */
 checarConquistas();salvar();
 irPara('inicio');
+/* Ao abrir, confere no servidor se a assinatura virou premium. */
+sincronizarProgresso();
 </script>
 </body>
 </html>
