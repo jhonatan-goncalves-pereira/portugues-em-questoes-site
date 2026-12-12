@@ -237,6 +237,28 @@ h1 .hl{color:var(--yellow)}
 .confetti-piece{position:absolute;top:-16px;width:9px;height:15px;border-radius:3px;opacity:0;
   animation:fall linear forwards}
 @keyframes fall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(105dvh) rotate(720deg)}}
+/* ---------- fora da caixa: dia, duelo, ligas ---------- */
+.feature-card{margin-top:16px;position:relative;overflow:hidden}
+.feature-card.dia{background:linear-gradient(145deg,rgba(255,196,0,.24),rgba(11,42,82,.9) 58%);border:1px solid rgba(255,196,0,.55)}
+.feature-card.duelo{background:linear-gradient(145deg,rgba(45,212,191,.18),rgba(11,42,82,.92) 58%);border:1px solid rgba(45,212,191,.45)}
+.feature-card .tag{display:inline-block;background:var(--yellow);color:var(--ink);font-weight:900;font-size:11.5px;letter-spacing:.7px;text-transform:uppercase;padding:5px 10px;border-radius:999px;margin-bottom:10px}
+.feature-card.duelo .tag{background:var(--teal)}
+.feature-card h2{margin:0 0 6px;font-size:21px;line-height:1.2}
+.feature-card p{margin:0 0 14px;color:#e6f0fb;line-height:1.5;font-size:14.5px}
+.feature-card .btn{min-height:54px;font-size:16px}
+.feature-card .row-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:359px){.feature-card .row-btns{grid-template-columns:1fr}}
+.duelo-placar{display:flex;align-items:center;justify-content:space-around;text-align:center;margin:16px 0}
+.duelo-placar b{display:block;font-size:34px;color:var(--yellow)}
+.duelo-placar span{color:var(--muted);font-size:13px}
+.duelo-placar .vs{font-weight:900;color:var(--muted2);font-size:15px}
+.liga-lista{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+.liga-item{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:11px 14px;opacity:.55}
+.liga-item.atual{opacity:1;border-color:rgba(255,196,0,.65);background:linear-gradient(140deg,rgba(255,196,0,.18),rgba(255,255,255,.04))}
+.liga-item .dot{width:34px;height:34px;flex:0 0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--ink);font-size:14px}
+.liga-item b{flex:1;font-size:15px}.liga-item span{color:var(--muted);font-size:13px}
+.escudo-linha{display:flex;align-items:center;gap:12px;margin-top:14px;background:rgba(45,212,191,.10);border:1px solid rgba(45,212,191,.4);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.45}
+.escudo-linha svg{width:26px;height:26px;flex:0 0 auto}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -297,6 +319,9 @@ h1 .hl{color:var(--yellow)}
     </button>
     <p class="play-sub" id="play-sub"></p>
     <button class="btn btn-ghost" id="btn-instalar" style="display:none;margin-top:10px" onclick="instalarApp()">Instalar o app no celular</button>
+
+    <section class="card feature-card dia" id="card-dia" aria-label="Questão do dia"></section>
+    <section class="card feature-card duelo" id="card-duelo" aria-label="Duelo relâmpago"></section>
 
     <div class="section-head"><h2>Trilhas por tema</h2><span id="trilhas-resumo"></span></div>
     <div class="trails" id="trilhas"></div>
@@ -386,14 +411,20 @@ const CONQUISTAS=[
  {id:'streak3',nome:'Constância',desc:'3 dias seguidos jogando',teste:e=>e.streak>=3},
  {id:'xp300',nome:'Rumo ao topo',desc:'Alcance 300 XP',teste:e=>e.xp>=300},
  {id:'trinta',nome:'Maratonista',desc:'Responda 30 questões',teste:e=>e.respondidas>=30},
- {id:'xp600',nome:'Quase lenda',desc:'Alcance 600 XP',teste:e=>e.xp>=600}
+ {id:'xp600',nome:'Quase lenda',desc:'Alcance 600 XP',teste:e=>e.xp>=600},
+ {id:'questao-dia',nome:'Questão do dia',desc:'Responda a questão do dia',teste:e=>!!e.diaFeito},
+ {id:'duelista',nome:'Duelista',desc:'Complete 1 duelo relâmpago',teste:e=>(e.duelosFeitos||0)>=1},
+ {id:'vencedor-duelo',nome:'Rei do duelo',desc:'Vença 1 duelo relâmpago',teste:e=>(e.duelosVencidos||0)>=1}
 ];
-const LIGAS=[{nome:'Bronze',xp:0},{nome:'Prata',xp:100},{nome:'Ouro',xp:300},{nome:'Diamante',xp:600},{nome:'Lenda',xp:1000}];
+const LIGAS=[{nome:'Bronze',xp:0,cor:'#e8a06a'},{nome:'Prata',xp:50,cor:'#d7e3f0'},{nome:'Ouro',xp:120,cor:'#ffc400'},{nome:'Platina',xp:220,cor:'#2dd4bf'},{nome:'Diamante',xp:350,cor:'#7dd3fc'}];
+const APP_URL='https://portugues-em-questoes-site.vercel.app/quiz.html';
 const META_DIARIA=5;
 
 /* ---------- estado local ---------- */
 function lerJSON(chave,padrao){try{const v=JSON.parse(localStorage.getItem(chave));return v==null?padrao:v}catch(e){return padrao}}
-let estado=Object.assign({xp:0,acertos:0,respondidas:0,answeredIds:[],streak:0,lastDay:'',todayDate:'',todayCount:0,conquistas:[]},lerJSON('peq_estado',{}));
+let estado=Object.assign({xp:0,acertos:0,respondidas:0,answeredIds:[],streak:0,lastDay:'',todayDate:'',todayCount:0,conquistas:[],
+  semanaXP:{semana:'',xp:0},escudoUsadoSemana:'',diaFeito:'',diaAcertou:null,duelosFeitos:0,duelosVencidos:0},lerJSON('peq_estado',{}));
+if(!estado.semanaXP||typeof estado.semanaXP!=='object')estado.semanaXP={semana:'',xp:0};
 let somLigado=localStorage.getItem('peq_som')==='1';
 function salvar(){localStorage.setItem('peq_estado',JSON.stringify(estado))}
 function usuario(){return lerJSON('peq_usuario',null)}
@@ -434,6 +465,29 @@ function nivel(){return Math.floor(estado.xp/100)+1}
 function hoje(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function escolher(arr){return arr[Math.floor(Math.random()*arr.length)]}
+/* ---------- semana, escudo e XP semanal ---------- */
+function chaveSemana(d){
+  const x=new Date(d||new Date());x.setHours(0,0,0,0);
+  const dia=(x.getDay()+6)%7; /* segunda = 0 */
+  x.setDate(x.getDate()-dia);
+  return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+}
+function xpDaSemana(){return estado.semanaXP.semana===chaveSemana()?estado.semanaXP.xp:0}
+function ganharXP(qtd){
+  estado.xp+=qtd;
+  const sem=chaveSemana();
+  if(estado.semanaXP.semana!==sem)estado.semanaXP={semana:sem,xp:0};
+  estado.semanaXP.xp+=qtd;
+}
+function escudoDisponivel(){return estado.escudoUsadoSemana!==chaveSemana()}
+function diasPraVirarSemana(){
+  const agora=new Date(),seg=new Date(chaveSemana()+'T00:00:00');
+  seg.setDate(seg.getDate()+7);
+  return Math.max(1,Math.ceil((seg-agora)/86400000));
+}
+function escudoSVG(){
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 4.5 5v6c0 4.8 3.2 8.4 7.5 10.5C16.3 19.4 19.5 15.8 19.5 11V5L12 2.5Z" fill="#2dd4bf"/><path d="m8.6 11.8 2.4 2.4 4.4-4.7" fill="none" stroke="#061a33" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
 
 /* ---------- som opcional (desligado por padrão) ---------- */
 let audioCtx=null;
@@ -544,6 +598,7 @@ function renderInicio(){
       +'<b>'+esc(t.tema)+'</b><small>'+t.feitas+' de '+t.total+' questões'+(p===100?' · trilha completa':'')+'</small>'
       +'<span class="bar"><i style="width:'+p+'%"></i></span></button>';
   }).join('');
+  renderDia();renderDueloHome();
   renderConquistas('conquistas-home');
   const desbloqueadas=CONQUISTAS.filter(c=>estado.conquistas.includes(c.id)).length;
   document.getElementById('conquistas-resumo').textContent=desbloqueadas+' de '+CONQUISTAS.length;
@@ -551,6 +606,129 @@ function renderInicio(){
     ? '<h3>Plano Gabarite ativo</h3><p>Você tem acesso total: todas as questões, trilhas e o que vier de novo. Bora usar sem moderação.</p>'
     : '<h3>Quer todas as '+QUESTOES.length+' questões?</h3><p>No Plano Gabarite você destrava tudo por <b>R$ 9,90/mês</b> — menos de 33 centavos por dia pra parar de perder ponto bobo.</p>'
       +'<a class="btn btn-primary" href="https://pay.kiwify.com.br/Beender">Quero acesso total</a>';
+}
+/* ============================================================
+   FORA DA CAIXA — questão do dia, duelo, compartilhar
+   Modos 'dia' e 'duelo' NÃO consomem o funil (2 grátis / 10
+   cadastro / premium): são o motor viral diário do app.
+   ============================================================ */
+let modoJogo='normal'; /* normal | dia | duelo */
+let sessao=null; /* {questoes,idx,acertos,inicio,codigo,desafiante} */
+function hashTexto(txt){
+  let h=2166136261;
+  for(let i=0;i<txt.length;i++){h^=txt.charCodeAt(i);h=Math.imul(h,16777619)}
+  return h>>>0;
+}
+function questaoDoDia(){
+  /* mesma questão pra todo mundo no mesmo dia, sem servidor */
+  return QUESTOES[hashTexto('peq-dia-'+hoje())%QUESTOES.length];
+}
+function renderDia(){
+  const el=document.getElementById('card-dia');if(!el)return;
+  const q=questaoDoDia(),feita=estado.diaFeito===hoje();
+  el.innerHTML='<span class="tag">Questão do dia</span>'
+    +'<h2>'+(feita?(estado.diaAcertou?'Você acertou a de hoje!':'A de hoje já foi — amanhã tem revanche'):'A mesma questão pra todo mundo, hoje')+'</h2>'
+    +'<p>Tema de hoje: <b>'+esc(q.tema)+'</b> · vale <b>+15 XP</b> se acertar e mantém sua sequência de '+estado.streak+(estado.streak===1?' dia':' dias')+'. '
+    +(escudoDisponivel()?'Seu <b>escudo da semana</b> está ativo: se pular um dia, a sequência não quebra.':'Escudo da semana já usado — ele volta na segunda.')
+    +'</p>'
+    +(feita
+      ?'<div class="row-btns"><button class="btn btn-primary" onclick="compartilharResultado()">Compartilhar resultado</button>'
+       +'<button class="btn btn-ghost" onclick="criarDuelo()">Desafiar um amigo</button></div>'
+      :'<button class="btn btn-primary" onclick="jogarDia()">Responder a questão do dia</button>');
+}
+function jogarDia(){
+  if(estado.diaFeito===hoje()){toast('Questão do dia já respondida. Amanhã tem uma nova, igual pra todo mundo!');return}
+  modoJogo='dia';
+  sessao={questoes:[questaoDoDia()],idx:0,acertos:0,inicio:Date.now(),codigo:'',desafiante:null};
+  fila=sessao.questoes;filaTitulo='Questão do dia';
+  irPara('quiz');mostrar();
+}
+/* ---------- duelo relâmpago por link ---------- */
+function questoesDoDuelo(codigo){
+  let seed=hashTexto('peq-duelo-'+codigo)||1;
+  const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  const idx=QUESTOES.map((q,i)=>i);
+  for(let i=idx.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const t=idx[i];idx[i]=idx[j];idx[j]=t}
+  return idx.slice(0,5).map(i=>QUESTOES[i]);
+}
+function novoCodigoDuelo(){
+  return Math.random().toString(36).slice(2,8).toUpperCase();
+}
+function dueloRecebido(){
+  try{
+    const p=new URLSearchParams(location.search);
+    const codigo=(p.get('duelo')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);
+    if(!codigo)return null;
+    const score=parseInt(p.get('score'),10),tempo=parseInt(p.get('tempo'),10);
+    return {codigo:codigo,
+      score:Number.isFinite(score)?Math.max(0,Math.min(5,score)):null,
+      tempo:Number.isFinite(tempo)?Math.max(0,tempo):null,
+      nome:(p.get('nome')||'Um amigo').slice(0,30)};
+  }catch(e){return null}
+}
+function renderDueloHome(){
+  const el=document.getElementById('card-duelo');if(!el)return;
+  const d=dueloRecebido();
+  if(d&&d.score!==null){
+    el.innerHTML='<span class="tag">Duelo relâmpago</span>'
+      +'<h2>'+esc(d.nome)+' te desafiou!</h2>'
+      +'<p>Ele(a) fez <b>'+d.score+' de 5</b>'+(d.tempo?' em '+d.tempo+'s':'')+' nas mesmas 5 questões. Aceita e tenta bater esse placar?</p>'
+      +'<button class="btn btn-primary" onclick="aceitarDuelo()">Aceitar o duelo</button>';
+    return;
+  }
+  el.innerHTML='<span class="tag">Duelo relâmpago</span>'
+    +'<h2>Desafie um amigo em 5 questões</h2>'
+    +'<p>Você joga, gera o link com seu placar e manda pra quem quiser. A pessoa responde as <b>mesmas 5 questões</b> e vê quem ganhou.'
+    +(estado.duelosFeitos?' Você já fez '+estado.duelosFeitos+(estado.duelosFeitos===1?' duelo':' duelos')+' e venceu '+estado.duelosVencidos+'.':'')
+    +'</p><button class="btn btn-primary" onclick="criarDuelo()">Criar meu duelo</button>';
+}
+function criarDuelo(){
+  const codigo=novoCodigoDuelo();
+  modoJogo='duelo';
+  sessao={questoes:questoesDoDuelo(codigo),idx:0,acertos:0,inicio:Date.now(),codigo:codigo,desafiante:null};
+  fila=sessao.questoes;filaTitulo='Duelo relâmpago';
+  irPara('quiz');mostrar();
+  toast('Duelo criado! Responda as 5 questões e gere seu link de desafio.');
+}
+function aceitarDuelo(){
+  const d=dueloRecebido();if(!d)return;
+  modoJogo='duelo';
+  sessao={questoes:questoesDoDuelo(d.codigo),idx:0,acertos:0,inicio:Date.now(),codigo:d.codigo,desafiante:d};
+  fila=sessao.questoes;filaTitulo='Duelo contra '+d.nome;
+  irPara('quiz');mostrar();
+}
+function linkDuelo(score,tempo){
+  const u=usuario();
+  const nome=u?u.nome.split(' ')[0]:'Um amigo';
+  return APP_URL+'?duelo='+sessao.codigo+'&score='+score+'&tempo='+tempo+'&nome='+encodeURIComponent(nome);
+}
+/* ---------- compartilhar resultado ---------- */
+function textoResultado(extra){
+  const liga=ligaAtual();
+  const linhas=['Português em Questões — meu resultado de hoje:'];
+  if(estado.diaFeito===hoje())linhas.push(estado.diaAcertou?'Acertei a questão do dia!':'A questão do dia me pegou hoje.');
+  linhas.push(estado.acertos+'/'+estado.respondidas+' acertos · '+estado.xp+' XP · Liga '+liga.atual.nome);
+  linhas.push('Sequência: '+estado.streak+(estado.streak===1?' dia':' dias')+' seguidos');
+  if(extra)linhas.push(extra);
+  linhas.push('Treine grátis comigo, questão comentada todo dia: '+APP_URL);
+  return linhas.join('\n');
+}
+async function compartilharTexto(texto,url){
+  try{
+    if(navigator.share){await navigator.share({title:'Português em Questões',text:texto,url:url||APP_URL});return}
+    throw new Error('sem share');
+  }catch(e){
+    if(e&&e.name==='AbortError')return;
+    try{await navigator.clipboard.writeText(texto);toast('Resultado copiado! Cola nos stories, no WhatsApp, onde quiser.');return}catch(e2){}
+    const ta=document.createElement('textarea');ta.value=texto;document.body.appendChild(ta);
+    ta.select();try{document.execCommand('copy');toast('Resultado copiado!')}catch(e3){toast(texto)}
+    ta.remove();
+  }
+}
+function compartilharResultado(){compartilharTexto(textoResultado())}
+function compartilharDuelo(score,tempo){
+  const txt='Duelo relâmpago de Português: fiz '+score+' de 5 em '+tempo+'s. Consegue bater meu placar? Aceita aqui: '+linkDuelo(score,tempo);
+  compartilharTexto(txt,linkDuelo(score,tempo));
 }
 function medalhaSVG(){
   return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9L12 2.6Z" fill="currentColor"/></svg>';
@@ -575,6 +753,7 @@ let fila=[],filaTitulo='Quiz',atual=null,respondida=false;
 function jogar(){iniciarFila(QUESTOES,'Quiz de Português')}
 function jogarTema(tema){iniciarFila(QUESTOES.filter(q=>q.tema===tema),'Trilha · '+tema)}
 function iniciarFila(questoes,titulo){
+  modoJogo='normal';sessao=null;
   fila=questoes;filaTitulo=titulo;
   atual=fila.find(q=>!estado.answeredIds.includes(q.id))||null;
   irPara('quiz');mostrar();
@@ -589,13 +768,18 @@ function cabecalhoQuiz(rotulo){
 }
 function mostrar(){
   const area=document.getElementById('quiz-area');
-  if(!atual){telaResultado();return}
-  if(estado.respondidas>=limite()){
-    if(estado.respondidas<10)telaLogin();else telaPremium();
-    return;
+  if(modoJogo!=='normal'&&sessao){
+    atual=sessao.questoes[sessao.idx]||null;
+    if(!atual){telaResultado();return}
+  }else{
+    if(!atual){telaResultado();return}
+    if(estado.respondidas>=limite()){
+      if(estado.respondidas<10)telaLogin();else telaPremium();
+      return;
+    }
   }
   respondida=false;
-  const posicao=estado.respondidas+1;
+  const posicao=modoJogo==='duelo'?(sessao.idx+1)+' de 5':(modoJogo==='dia'?'do dia':estado.respondidas+1);
   area.innerHTML=cabecalhoQuiz('Questão '+posicao)
     +'<section class="card">'
     +'<div class="chips"><span class="chip">'+esc(atual.tema)+'</span><span class="chip alt">'+esc(atual.dificuldade)+'</span><span class="chip alt">'+esc(filaTitulo)+'</span></div>'
@@ -606,14 +790,27 @@ function mostrar(){
     +'<div class="feedback" id="feedback" aria-live="polite"></div>'
     +'</section>';
 }
+let avisoEscudo='';
 function registrarDia(){
   const h=hoje();
   if(estado.todayDate!==h){estado.todayDate=h;estado.todayCount=0}
   estado.todayCount++;
   if(estado.lastDay!==h){
-    const ontem=new Date();ontem.setDate(ontem.getDate()-1);
-    const ontemStr=ontem.getFullYear()+'-'+String(ontem.getMonth()+1).padStart(2,'0')+'-'+String(ontem.getDate()).padStart(2,'0');
-    estado.streak=estado.lastDay===ontemStr?estado.streak+1:1;
+    if(!estado.lastDay||estado.streak===0){
+      estado.streak=1;
+    }else{
+      const diff=Math.round((new Date(h+'T00:00:00')-new Date(estado.lastDay+'T00:00:00'))/86400000);
+      if(diff===1){
+        estado.streak+=1;
+      }else if(diff===2&&escudoDisponivel()){
+        /* pulou um dia: o escudo semanal salva a sequência */
+        estado.escudoUsadoSemana=chaveSemana();
+        estado.streak+=1;
+        avisoEscudo='Seu escudo da semana salvou sua sequência de '+estado.streak+' dias! Ele volta na segunda.';
+      }else{
+        estado.streak=1;
+      }
+    }
     estado.lastDay=h;
   }
 }
@@ -629,24 +826,36 @@ function responder(idx,btn){
     else if(j===idx)b.classList.add('errada');
     else b.classList.add('apagada');
   });
-  estado.xp+=acertou?10:2;
-  if(acertou)estado.acertos++;
-  estado.respondidas++;
-  if(!estado.answeredIds.includes(atual.id))estado.answeredIds.push(atual.id);
+  const ehSessao=modoJogo!=='normal'&&sessao;
+  if(ehSessao){
+    if(acertou)sessao.acertos++;
+    if(modoJogo==='dia'){
+      ganharXP(acertou?15:5);
+      estado.diaFeito=hoje();estado.diaAcertou=acertou;
+    }
+  }else{
+    ganharXP(acertou?10:2);
+    if(acertou)estado.acertos++;
+    estado.respondidas++;
+    if(!estado.answeredIds.includes(atual.id))estado.answeredIds.push(atual.id);
+  }
   registrarDia();checarConquistas();salvar();renderTopo();
   sincronizarProgresso();
   if(acertou){confete(46);tocar([660,880,1100])}else tocar([330,262]);
-  const proxima=fila.find(q=>!estado.answeredIds.includes(q.id));
+  const proxima=ehSessao?(sessao.idx+1<sessao.questoes.length?sessao.questoes[sessao.idx+1]:null)
+    :fila.find(q=>!estado.answeredIds.includes(q.id));
   const rotuloBotao=!proxima?'Ver resultado'
-    :(estado.respondidas>=limite()?(estado.respondidas<10?'Desbloquear mais questões':'Ver meu plano'):'Próxima questão');
+    :(ehSessao?'Próxima questão'
+    :(estado.respondidas>=limite()?(estado.respondidas<10?'Desbloquear mais questões':'Ver meu plano'):'Próxima questão'));
   const fb=document.getElementById('feedback');
   fb.className='feedback show '+(acertou?'ok':'no');
   fb.innerHTML='<h3>'+(acertou
-      ?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2ecc71"/><path d="m8 12.4 2.7 2.7L16.2 9.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'+escolher(FRASES_ACERTO)+' +10 XP'
+      ?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2ecc71"/><path d="m8 12.4 2.7 2.7L16.2 9.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'+escolher(FRASES_ACERTO)+(modoJogo==='dia'?' +15 XP':(modoJogo==='duelo'?'':' +10 XP'))
       :'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ff5a5a"/><path d="m9 9 6 6m0-6-6 6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>'+escolher(FRASES_ERRO)+' Gabarito: '+atual.gabarito)
     +'</h3><p>'+esc(atual.comentario)+'</p>'
     +'<button class="btn btn-primary" onclick="proxima()">'+rotuloBotao+'</button>';
   fb.scrollIntoView({behavior:'smooth',block:'nearest'});
+  if(avisoEscudo){const msg=avisoEscudo;avisoEscudo='';setTimeout(()=>toast(msg),900)}
   if(nivel()>nivelAntes){
     setTimeout(()=>{
       document.getElementById('modal-nivel-texto').textContent='Você alcançou o Nível '+nivel()+' · '+NIVEIS[Math.min(nivel()-1,NIVEIS.length-1)]+'. Seu esforço está virando resultado, continua assim!';
@@ -656,11 +865,58 @@ function responder(idx,btn){
   }
 }
 function proxima(){
-  atual=fila.find(q=>!estado.answeredIds.includes(q.id))||null;
+  if(modoJogo!=='normal'&&sessao){sessao.idx++}
+  else atual=fila.find(q=>!estado.answeredIds.includes(q.id))||null;
   mostrar();window.scrollTo({top:0,behavior:'smooth'});
 }
 function telaResultado(){
   const area=document.getElementById('quiz-area');
+  if(modoJogo==='dia'&&sessao){
+    confete(estado.diaAcertou?90:35);
+    area.innerHTML=cabecalhoQuiz('Questão do dia')
+      +'<section class="card auth">'
+      +'<div class="big-logo" style="width:84px;height:84px">'+logoSVG()+'</div>'
+      +'<h2>'+(estado.diaAcertou?'Você acertou a questão do dia!':'Hoje ela te pegou. Amanhã tem revanche!')+'</h2>'
+      +'<p class="welcome">Sequência de <b>'+estado.streak+(estado.streak===1?' dia':' dias')+'</b> · <b>'+estado.xp+' XP</b> no total · Liga <b>'+ligaAtual().atual.nome+'</b> da semana. Compartilha e chama a galera pra tentar também.</p>'
+      +'<div class="stack"><button class="btn btn-primary" onclick="compartilharResultado()">Compartilhar meu resultado</button>'
+      +'<button class="btn btn-ghost" onclick="criarDuelo()">Desafiar um amigo no duelo</button>'
+      +'<button class="btn btn-ghost" onclick="irPara(\'inicio\')">Voltar ao início</button></div>'
+      +'</section>';
+    modoJogo='normal';sessao=null;
+    return;
+  }
+  if(modoJogo==='duelo'&&sessao){
+    const tempo=Math.max(1,Math.round((Date.now()-sessao.inicio)/1000));
+    const score=sessao.acertos,d=sessao.desafiante;
+    estado.duelosFeitos++;
+    let titulo,sub;
+    if(d&&d.score!==null){
+      const venceu=score>d.score||(score===d.score&&d.tempo&&tempo<d.tempo);
+      const empatou=score===d.score&&(!d.tempo||tempo===d.tempo);
+      if(venceu)estado.duelosVencidos++;
+      titulo=venceu?'Você venceu o duelo!':(empatou?'Empate! Que duelo apertado':'Dessa vez deu '+esc(d.nome));
+      sub='Placar final nas mesmas 5 questões. Manda a revanche e decide no próximo duelo.';
+      confete(venceu?110:35);
+      area.innerHTML=cabecalhoQuiz('Resultado do duelo')
+        +'<section class="card auth"><h2>'+titulo+'</h2>'
+        +'<div class="duelo-placar"><div><b>'+score+'</b><span>você · '+tempo+'s</span></div>'
+        +'<span class="vs">×</span><div><b>'+d.score+'</b><span>'+esc(d.nome)+(d.tempo?' · '+d.tempo+'s':'')+'</span></div></div>'
+        +'<p class="welcome">'+sub+'</p>'
+        +'<div class="stack"><button class="btn btn-primary" onclick="compartilharDuelo('+score+','+tempo+')">Mandar revanche</button>'
+        +'<button class="btn btn-ghost" onclick="compartilharResultado()">Compartilhar meu resultado</button>'
+        +'<button class="btn btn-ghost" onclick="irPara(\'inicio\')">Voltar ao início</button></div></section>';
+    }else{
+      confete(90);
+      area.innerHTML=cabecalhoQuiz('Seu duelo está pronto')
+        +'<section class="card auth"><h2>Você fez '+score+' de 5 em '+tempo+'s!</h2>'
+        +'<p class="welcome">Agora manda o link pra um amigo: ele responde as <b>mesmas 5 questões</b> e o app mostra quem ganhou. Código do duelo: <b>'+esc(sessao.codigo)+'</b></p>'
+        +'<div class="stack"><button class="btn btn-primary" onclick="compartilharDuelo('+score+','+tempo+')">Compartilhar link do duelo</button>'
+        +'<button class="btn btn-ghost" onclick="irPara(\'inicio\')">Voltar ao início</button></div></section>';
+    }
+    salvar();renderTopo();
+    modoJogo='normal';sessao=null;
+    return;
+  }
   const tudo=estado.answeredIds.length>=QUESTOES.length;
   confete(90);
   area.innerHTML=cabecalhoQuiz('Fim da rodada')
@@ -671,7 +927,8 @@ function telaResultado(){
     +(tudo?'Agora é revisar, manter a sequência e dominar crase, vírgula e interpretação com o e-book.'
            :'Escolha outra trilha e continue subindo de nível.')+'</p>'
     +(tudo?'<a class="btn btn-primary" href="https://pay.kiwify.com.br/Beender">Quero o e-book · R$ 19,90</a>':'')
-    +'<div class="stack"><button class="btn btn-primary" onclick="irPara(\'inicio\')">Escolher outra trilha</button>'
+    +'<div class="stack"><button class="btn btn-primary" onclick="compartilharResultado()">Compartilhar meu resultado</button>'
+    +'<button class="btn btn-ghost" onclick="irPara(\'inicio\')">Escolher outra trilha</button>'
     +'<button class="btn btn-ghost" onclick="irPara(\'ranking\')">Ver minha liga</button></div>'
     +'</section>';
 }
@@ -841,9 +1098,10 @@ function telaPremium(){
 
 /* ---------- ranking ---------- */
 function ligaAtual(){
+  const xpSemana=xpDaSemana();
   let atualLiga=LIGAS[0],proxima=null;
-  LIGAS.forEach((l,i)=>{if(estado.xp>=l.xp){atualLiga=l;proxima=LIGAS[i+1]||null}});
-  return {atual:atualLiga,proxima:proxima};
+  LIGAS.forEach((l,i)=>{if(xpSemana>=l.xp){atualLiga=l;proxima=LIGAS[i+1]||null}});
+  return {atual:atualLiga,proxima:proxima,xpSemana:xpSemana};
 }
 function avatarHTML(u){
   if(u&&u.foto)return '<div class="avatar"><img src="'+esc(u.foto)+'" alt="" referrerpolicy="no-referrer"></div>';
@@ -859,14 +1117,28 @@ function renderRanking(){
   document.getElementById('ranking-me').innerHTML=
     avatarHTML(u)+'<div>'
     +'<h2>'+esc(u?u.nome:'Visitante')+'</h2>'
-    +'<p>Liga '+liga.atual.nome+' · Nível '+nivel()+' · '+estado.xp+' XP</p>'
+    +'<p>Liga '+liga.atual.nome+' da semana · Nível '+nivel()+' · '+estado.xp+' XP no total</p>'
     +'<span class="badge'+(premium()?' premium':'')+'">'+(premium()?'Plano Gabarite':(u?'Conta grátis':'Sem cadastro'))+'</span></div>';
-  document.getElementById('ranking-liga').innerHTML=liga.proxima
-    ? '<div class="row"><span>Próxima liga: <b>'+liga.proxima.nome+'</b></span><span>'+estado.xp+' / '+liga.proxima.xp+' XP</span></div>'
-      +'<div class="bar"><i style="width:'+Math.min(100,Math.round(estado.xp/liga.proxima.xp*100))+'%"></i></div>'
-      +'<p class="micro">Faltam '+(liga.proxima.xp-estado.xp)+' XP. Cada acerto vale +10 — a próxima liga está logo ali.</p>'
-    : '<div class="row"><span>Liga máxima: <b>'+liga.atual.nome+'</b></span><span>'+estado.xp+' XP</span></div>'
-      +'<div class="bar"><i style="width:100%"></i></div><p class="micro">Você chegou ao topo. Agora é manter a sequência e inspirar a galera.</p>';
+  const diasSemana=diasPraVirarSemana();
+  document.getElementById('ranking-liga').innerHTML=
+    (liga.proxima
+    ? '<div class="row"><span>Liga <b>'+liga.atual.nome+'</b> · próxima: <b>'+liga.proxima.nome+'</b></span><span>'+liga.xpSemana+' / '+liga.proxima.xp+' XP da semana</span></div>'
+      +'<div class="bar"><i style="width:'+Math.min(100,Math.round(liga.xpSemana/liga.proxima.xp*100))+'%"></i></div>'
+      +'<p class="micro">Faltam '+(liga.proxima.xp-liga.xpSemana)+' XP nesta semana. A liga vira em '+diasSemana+(diasSemana===1?' dia':' dias')+' (segunda-feira) — questão do dia vale +15 XP.</p>'
+    : '<div class="row"><span>Liga máxima da semana: <b>'+liga.atual.nome+'</b></span><span>'+liga.xpSemana+' XP da semana</span></div>'
+      +'<div class="bar"><i style="width:100%"></i></div><p class="micro">Você chegou ao topo desta semana. Agora é manter a sequência e inspirar a galera.</p>')
+    +'<div class="liga-lista">'+LIGAS.map(l=>
+        '<div class="liga-item'+(l.nome===liga.atual.nome?' atual':'')+'">'
+        +'<span class="dot" style="background:'+l.cor+'">'+esc(l.nome.charAt(0))+'</span>'
+        +'<b>Liga '+l.nome+(l.nome===liga.atual.nome?' · você está aqui':'')+'</b>'
+        +'<span>'+l.xp+' XP/semana</span></div>').join('')
+    +'</div>'
+    +'<div class="escudo-linha">'+escudoSVG()+'<span><b>Escudo da sequência:</b> '
+    +(escudoDisponivel()?'ativo. Se pular um dia esta semana, sua sequência de '+estado.streak+(estado.streak===1?' dia':' dias')+' não quebra.'
+                        :'já usado nesta semana. Um novo escudo chega na segunda-feira.')
+    +'</span></div>'
+    +'<div class="stack"><button class="btn btn-primary" onclick="compartilharResultado()">Compartilhar meu resultado</button>'
+    +'<button class="btn btn-ghost" onclick="criarDuelo()">Desafiar um amigo no duelo</button></div>';
   document.getElementById('ranking-stats').innerHTML=
     '<div class="stat"><b>'+estado.xp+'</b><span>XP total</span></div>'
     +'<div class="stat"><b>'+precisao+'%</b><span>de acertos</span></div>'
