@@ -921,18 +921,80 @@ function sair(){
   renderPerfil();renderTopo();
 }
 
-/* ---------- instalar PWA ---------- */
-let promptInstalar=null;
-window.addEventListener('beforeinstallprompt',e=>{
-  e.preventDefault();promptInstalar=e;
-  document.getElementById('btn-instalar').style.display='flex';
+/* ---------- PWA: instalar uma vez + atualizar sozinho ---------- */
+var promptInstalar=null;
+var btnInstalar=document.getElementById('btn-instalar');
+function appEmModoStandalone(){
+  return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||
+    window.navigator.standalone===true||
+    (document.referrer&&document.referrer.indexOf('android-app://')===0);
+}
+function appJaInstalado(){
+  try{return appEmModoStandalone()||localStorage.getItem('peq_app_instalado')==='1';}catch(e){return appEmModoStandalone();}
+}
+function esconderBotaoInstalar(){if(btnInstalar)btnInstalar.style.display='none';}
+function registrarEscolhaInstalacao(choice){
+  esconderBotaoInstalar();
+  try{
+    if(choice&&choice.outcome==='accepted')localStorage.setItem('peq_app_instalado','1');
+    else localStorage.setItem('peq_instalar_dispensado_em',String(Date.now()));
+  }catch(e){}
+}
+function instalacaoDispensadaRecentemente(){
+  try{
+    var t=Number(localStorage.getItem('peq_instalar_dispensado_em')||0);
+    return t>0&&(Date.now()-t)<30*24*60*60*1000;
+  }catch(e){return false;}
+}
+if(appJaInstalado()){
+  esconderBotaoInstalar();
+  try{localStorage.setItem('peq_app_instalado','1');}catch(e){}
+}
+if(navigator.getInstalledRelatedApps){
+  navigator.getInstalledRelatedApps().then(function(apps){
+    if(apps&&apps.length){try{localStorage.setItem('peq_app_instalado','1');}catch(e){}esconderBotaoInstalar();}
+  }).catch(function(){});
+}
+window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault();
+  if(appJaInstalado()||instalacaoDispensadaRecentemente()){esconderBotaoInstalar();return;}
+  promptInstalar=e;
+  if(btnInstalar)btnInstalar.style.display='flex';
 });
 function instalarApp(){
+  if(appJaInstalado()){esconderBotaoInstalar();return}
   if(!promptInstalar){toast('No menu do navegador, toque em “Adicionar à tela inicial” pra instalar o app.');return}
-  promptInstalar.prompt();
-  promptInstalar.userChoice.then(()=>{promptInstalar=null;document.getElementById('btn-instalar').style.display='none'});
+  var p=promptInstalar;promptInstalar=null;esconderBotaoInstalar();
+  p.prompt();
+  p.userChoice.then(function(c){registrarEscolhaInstalacao(c);});
 }
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+window.addEventListener('appinstalled',function(){
+  promptInstalar=null;
+  try{localStorage.setItem('peq_app_instalado','1');}catch(e){}
+  esconderBotaoInstalar();
+});
+if('serviceWorker' in navigator){
+  var tinhaControlador=!!navigator.serviceWorker.controller;
+  var recarregando=false;
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    // Primeira instalação não recarrega; atualização recarrega uma vez só.
+    if(!tinhaControlador||recarregando)return;
+    try{
+      var ultimo=Number(sessionStorage.getItem('peq_sw_reload_em')||0);
+      if(Date.now()-ultimo<15000)return;
+      sessionStorage.setItem('peq_sw_reload_em',String(Date.now()));
+    }catch(e){}
+    recarregando=true;
+    window.location.reload();
+  });
+  navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(function(reg){
+    reg.update().catch(function(){});
+    document.addEventListener('visibilitychange',function(){
+      if(document.visibilityState==='visible')reg.update().catch(function(){});
+    });
+    window.addEventListener('pageshow',function(){reg.update().catch(function(){});});
+  }).catch(function(){});
+}
 
 /* ---------- início ---------- */
 checarConquistas();salvar();
