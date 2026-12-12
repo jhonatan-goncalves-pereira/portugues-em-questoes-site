@@ -820,7 +820,7 @@ function responder(idx,btn){
   const certa=LETRAS.indexOf(atual.gabarito);
   const acertou=idx===certa;
   const nivelAntes=nivel();
-  document.querySelectorAll('.alt').forEach((b,j)=>{
+  document.querySelectorAll('.alts .alt').forEach((b,j)=>{
     b.disabled=true;
     if(j===certa)b.classList.add('certa');
     else if(j===idx)b.classList.add('errada');
