@@ -1,1 +1,33 @@
-{"background_color":"#061a33","description":"Questão comentada todo dia. Cursos, e-books, flashcards e mapas mentais de Português para concursos, ENEM e vestibular.","display":"standalone","icons":[{"purpose":"any","sizes":"192x192","src":"/icon-192.png","type":"image/png"},{"purpose":"any","sizes":"512x512","src":"/icon-512.png","type":"image/png"},{"purpose":"maskable","sizes":"512x512","src":"/icon-512.png","type":"image/png"}],"lang":"pt-BR","name":"Português em Questões","orientation":"portrait","scope":"/","short_name":"Português em Questões","start_url":"/","theme_color":"#061a33"}
+{
+  "background_color": "#061a33",
+  "description": "Questão comentada todo dia. Cursos, e-books, flashcards e mapas mentais de Português para concursos, ENEM e vestibular.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "/icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "/icon-512.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "pt-BR",
+  "name": "Português em Questões",
+  "orientation": "portrait",
+  "scope": "/",
+  "short_name": "Português em Questões",
+  "start_url": "/quiz.html",
+  "theme_color": "#061a33",
+  "id": "/quiz.html"
+}
