@@ -171,6 +171,43 @@
   footer .handle{color:var(--yellow);font-weight:800}
   footer p{font-size:15px;margin:0 0 6px;color:#cfe0f2}
 
+
+  /* ---------- Captura (lead magnet -> Neon via /api/cadastro) ---------- */
+  .capture{
+    background:linear-gradient(155deg,var(--navy2),var(--navy));color:#fff;
+    border-radius:18px;padding:30px clamp(20px,5vw,38px);margin:0 0 34px;
+    box-shadow:0 14px 34px rgba(6,26,51,.22);position:relative;overflow:hidden;
+  }
+  .capture::after{content:"✓";position:absolute;right:18px;top:-28px;font-size:130px;font-weight:900;color:rgba(255,196,0,.13);pointer-events:none}
+  .capture .kicker{color:var(--yellow);font-weight:900;font-size:13px;letter-spacing:.13em;text-transform:uppercase;margin-bottom:8px}
+  .capture h2{color:#fff;margin-bottom:10px;position:relative;z-index:1}
+  .capture p{color:#d7e5f4;position:relative;z-index:1}
+  .capture form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px;position:relative;z-index:1}
+  .capture label{font-size:14px;font-weight:800;color:#fff;display:block}
+  .capture input{
+    width:100%;margin-top:6px;padding:15px 16px;border:2px solid transparent;border-radius:13px;
+    font:inherit;font-size:16px;color:var(--ink);background:#fff;outline:none;
+  }
+  .capture input:focus{border-color:var(--yellow);box-shadow:0 0 0 4px rgba(255,196,0,.25)}
+  .capture button{
+    grid-column:1/-1;border:0;cursor:pointer;background:var(--yellow);color:var(--navy);
+    font:inherit;font-weight:900;font-size:17px;padding:16px 24px;border-radius:999px;min-height:56px;
+    box-shadow:0 10px 24px rgba(255,196,0,.35);transition:transform .15s ease,opacity .15s ease;
+  }
+  .capture button:hover:not(:disabled){transform:translateY(-2px)}
+  .capture button:disabled{opacity:.65;cursor:wait}
+  .capture .micro{grid-column:1/-1;font-size:13.5px;color:#a9c2dc;margin:0;text-align:center}
+  .capture .msg{grid-column:1/-1;display:none;border-radius:12px;padding:13px 16px;font-size:15.5px;font-weight:700;margin:0}
+  .capture .msg.show{display:block}
+  .capture .msg.error{background:#fff1f2;color:#9f1239}
+  .capture .success{display:none;position:relative;z-index:1;margin-top:18px;background:rgba(255,255,255,.1);border:1px solid rgba(255,196,0,.55);border-radius:14px;padding:18px}
+  .capture .success.show{display:block}
+  .capture .success p{margin-bottom:14px}
+  .capture .success .actions{display:flex;gap:10px;flex-wrap:wrap}
+  .capture .success a{flex:1 1 220px}
+  .capture .btn.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.55);box-shadow:none}
+  @media (max-width:640px){.capture form{grid-template-columns:1fr}.capture .success a{flex-basis:100%}}
+
   @media (max-width:640px){
     .page{margin:0;border-radius:0;box-shadow:none}
     .score{grid-template-columns:1fr}
@@ -205,6 +242,32 @@
   </header>
 
   <div class="inner">
+
+    <!-- CAPTURA: salva nome/e-mail no Neon via POST /api/cadastro -->
+    <section class="capture" id="captura" aria-labelledby="captura-titulo">
+      <p class="kicker">Grátis · sem cartão</p>
+      <h2 id="captura-titulo">Receba este material e libere 10 questões no app</h2>
+      <p>Deixe seu nome e e-mail: a gente salva seu cadastro, libera <strong style="color:#fff">10 questões comentadas grátis</strong> no app e te avisa das próximas questões e materiais. Sem spam.</p>
+      <form id="captura-form" novalidate>
+        <label for="captura-nome">Seu nome
+          <input id="captura-nome" name="nome" type="text" autocomplete="name" placeholder="Ex.: Maria Silva" maxlength="120" required>
+        </label>
+        <label for="captura-email">Seu melhor e-mail
+          <input id="captura-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="voce@email.com" maxlength="254" required>
+        </label>
+        <p class="msg error" id="captura-erro" role="alert" aria-live="polite"></p>
+        <button type="submit" id="captura-btn">Liberar meu material + 10 questões grátis →</button>
+        <p class="micro">Ao cadastrar, você concorda em receber e-mails do Português em Questões. Cancele quando quiser.</p>
+      </form>
+      <div class="success" id="captura-sucesso" aria-live="polite">
+        <p id="captura-sucesso-texto"><strong style="color:#ffc400">Cadastro salvo!</strong> Suas 10 questões comentadas já estão liberadas no app.</p>
+        <div class="actions">
+          <a class="btn" href="/quiz.html">Baixar o app e treinar grátis →</a>
+          <a class="btn ghost" href="#questoes">Continuar lendo o e-book</a>
+        </div>
+      </div>
+    </section>
+
     <!-- INTRODUÇÃO -->
     <section>
       <h2>Antes de começar: a verdade que ninguém te conta<span class="bar"></span></h2>
@@ -220,7 +283,7 @@
     <hr class="divider">
 
     <!-- QUESTÕES -->
-    <section>
+    <section id="questoes">
       <h2>As 10 pegadinhas<span class="bar"></span></h2>
 
       <article class="q">
@@ -476,5 +539,70 @@
     <p>Português em Questões — pare de perder ponto bobo em Português.</p>
   </footer>
 </div>
+
+<script>
+(function(){
+  var form=document.getElementById('captura-form');
+  if(!form)return;
+  var nomeEl=document.getElementById('captura-nome');
+  var emailEl=document.getElementById('captura-email');
+  var btn=document.getElementById('captura-btn');
+  var erro=document.getElementById('captura-erro');
+  var sucesso=document.getElementById('captura-sucesso');
+  var sucessoTexto=document.getElementById('captura-sucesso-texto');
+
+  function mostrarSucesso(nome){
+    var primeiro=String(nome||'').trim().split(/\s+/)[0];
+    sucessoTexto.innerHTML='<strong style="color:#ffc400">Cadastro salvo'+(primeiro?', '+primeiro.replace(/[<>&"]/g,''):'')+'!</strong> Suas 10 questões comentadas já estão liberadas no app.';
+    sucesso.classList.add('show');
+    form.style.display='none';
+  }
+  // Quem já se cadastrou (aqui ou no app) não precisa preencher de novo.
+  try{
+    var salvo=JSON.parse(localStorage.getItem('peq_usuario')||'null');
+    if(salvo&&salvo.email){mostrarSucesso(salvo.nome);return;}
+  }catch(e){}
+
+  form.addEventListener('submit',async function(ev){
+    ev.preventDefault();
+    var nome=nomeEl.value.trim();
+    var email=emailEl.value.trim().toLowerCase();
+    erro.classList.remove('show');erro.textContent='';
+    if(!nome||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+      erro.textContent='Preenche seu nome e um e-mail válido pra gente liberar seu material.';
+      erro.classList.add('show');
+      (!nome?nomeEl:emailEl).focus();
+      return;
+    }
+    btn.disabled=true;
+    var textoOriginal=btn.textContent;
+    btn.textContent='Salvando seu cadastro…';
+    try{
+      var r=await fetch('/api/cadastro',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({nome:nome,email:email})
+      });
+      var dados=null;
+      try{dados=await r.json();}catch(e){}
+      if(!r.ok||!dados||dados.ok!==true){
+        throw new Error((dados&&dados.erro)||'Não foi possível salvar agora. Tenta de novo em instantes.');
+      }
+      var u=dados.usuario||{nome:nome,email:email};
+      // Mesmo formato que o quiz.html lê: cadastro aqui já libera as 10 no app.
+      localStorage.setItem('peq_usuario',JSON.stringify({nome:u.nome||nome,email:u.email||email}));
+      if((u.plano||dados.plano)==='premium')localStorage.setItem('peq_plano','premium');
+      localStorage.setItem('peq_captura_gratis',new Date().toISOString());
+      mostrarSucesso(u.nome||nome);
+      sucesso.scrollIntoView({behavior:'smooth',block:'center'});
+    }catch(e){
+      erro.textContent=e.message||'Sem conexão agora. Confere a internet e tenta de novo — seu material continua aqui.';
+      erro.classList.add('show');
+      btn.disabled=false;
+      btn.textContent=textoOriginal;
+    }
+  });
+})();
+</script>
 </body>
 </html>
