@@ -1,7 +1,7 @@
 {
   "background_color": "#061a33",
   "description": "Questão comentada todo dia. Cursos, e-books, flashcards e mapas mentais de Português para concursos, ENEM e vestibular.",
-  "display": "standalone",
+  "display": "standalone", "display_override": ["window-controls-overlay", "standalone"], "capture_links": "existing-client-navigate", "handle_links": "preferred", "launch_handler": {"client_mode": "navigate-existing"}, "prefer_related_applications": false,
   "icons": [
     {
       "purpose": "any",
