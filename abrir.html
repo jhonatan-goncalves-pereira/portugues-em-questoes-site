@@ -16,8 +16,8 @@ p{line-height:1.5}
 </head>
 <body>
 <h1>Português em Questões</h1>
-<p id="msg">Abrindo no app ou no Chrome…</p>
-<a id="chrome" class="button" href="intent://portugues-em-questoes-site.vercel.app/quiz.html#Intent;scheme=https;package=com.android.chrome;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=https%3A%2F%2Fportugues-em-questoes-site.vercel.app%2Fquiz.html;end">Abrir no Chrome / app instalado</a>
+<p id="msg">Abrindo no app instalado…</p>
+<a id="chrome" class="button" href="intent://portugues-em-questoes-site.vercel.app/quiz.html#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=https%3A%2F%2Fportugues-em-questoes-site.vercel.app%2Fquiz.html;end">Abrir no app instalado</a>
 <a class="button alt" href="/quiz.html">Continuar aqui</a>
 <p id="hint" hidden>Se nada abrir, toque no botão verde acima. Se ainda assim continuar aqui, toque em ⋮ e escolha “Abrir no navegador externo”.</p>
 <script>
@@ -26,8 +26,11 @@ p{line-height:1.5}
   var isAndroid = /Android/i.test(ua);
   var inApp = /Instagram|FBAN|FBAV|FB_IAB|Messenger/i.test(ua);
   var target = 'https://portugues-em-questoes-site.vercel.app/quiz.html';
+  /* Sem forçar o pacote do Chrome: o Android resolve o intent para o
+     PWA instalado (WebAPK) que captura este domínio; sem app instalado,
+     cai no navegador padrão. Com package, ele forçava a aba do Chrome. */
   var intent = 'intent://portugues-em-questoes-site.vercel.app/quiz.html' +
-    '#Intent;scheme=https;package=com.android.chrome' +
+    '#Intent;scheme=https' +
     ';action=android.intent.action.VIEW' +
     ';category=android.intent.category.BROWSABLE' +
     ';S.browser_fallback_url=' + encodeURIComponent(target) + ';end';
@@ -37,7 +40,7 @@ p{line-height:1.5}
   chrome.href = intent;
   if (isAndroid) {
     if (inApp) {
-      msg.textContent = 'Você está dentro do Instagram. Abrindo no Chrome / app instalado… Se não abrir sozinho, toque no botão verde.';
+      msg.textContent = 'Você está dentro do Instagram. Abrindo no app instalado… Se não abrir sozinho, toque no botão verde.';
       hint.hidden = false;
     }
     setTimeout(function () { window.location.href = intent; }, 350);
