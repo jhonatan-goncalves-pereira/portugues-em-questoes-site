@@ -3,9 +3,9 @@
 // instalado busca a página fresca na rede e se atualiza sozinho, sem
 // precisar desinstalar/reinstalar. Só ícones e manifest ficam em cache
 // para o app abrir rápido e funcionar offline no básico.
-const VERSION = '2026-12-11-v2';
+const VERSION = '2026-12-15-v3';
 const CACHE = 'portugues-em-questoes-' + VERSION;
-const PRECACHE = ['/manifest.json', '/icon-192.png', '/icon-512.png'];
+const PRECACHE = ['/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {
   // Assume o controle imediatamente, sem esperar fechar o app.
@@ -56,7 +56,7 @@ self.addEventListener('fetch', (event) => {
   const isHTML =
     req.mode === 'navigate' ||
     req.destination === 'document' ||
-    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('.html') || url.pathname.endsWith('manifest.json') ||
     url.pathname === '/' ||
     !url.pathname.includes('.');
 
