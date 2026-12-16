@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#061a33">
+<title>Instalar app — Português em Questões</title>
+<script>
+window.__peqBIP=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__peqBIP=e;document.dispatchEvent(new Event('peq-bip'));});
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}
+</script>
+<style>
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#061a33;color:#fff;margin:0;padding:28px 18px;line-height:1.5}
+main{max-width:560px;margin:auto}
+button,a.btn{display:block;width:100%;box-sizing:border-box;margin:14px 0;padding:16px;border:0;border-radius:12px;background:#22c55e;color:#fff;font-weight:700;font-size:18px;text-align:center;text-decoration:none;cursor:pointer}
+a.alt{background:#334155}
+li{margin:8px 0;word-break:break-word}
+.ok{color:#4ade80}.no{color:#fbbf24}
+code{background:#0f172a;padding:2px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<main>
+<h1>Instalar o app</h1>
+<p id="resumo">Verificando neste aparelho… fique nesta página por até 35 segundos e toque na tela uma vez. O Chrome só libera a instalação depois desse engajamento e se o app ainda não estiver instalado.</p>
+<button id="instalar" type="button">📲 Instalar app</button>
+<a class="btn alt" href="intent://portugues-em-questoes-site.vercel.app/quiz.html#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=https%3A%2F%2Fportugues-em-questoes-site.vercel.app%2Fquiz.html;end">Abrir o app já instalado</a>
+<a class="btn alt" href="/quiz.html">Ir para o quiz no navegador</a>
+<h2>Diagnóstico neste aparelho</h2>
+<ul id="diag"></ul>
+<p>Se o botão não abrir o prompt nativo: no Chrome, toque em <strong>⋮</strong> e depois em <strong>“Instalar app”</strong>. Se o menu mostrar só “Adicionar à tela inicial”, o app provavelmente já está instalado como atalho: desinstale/remova o ícone antigo e tente de novo. Dentro do Instagram, a instalação não funciona: abra esta página no Chrome.</p>
+</main>
+<script>
+(function(){
+var inicio=Date.now(),relacionado=null,manifest=null;
+var btn=document.getElementById('instalar'),diag=document.getElementById('diag'),resumo=document.getElementById('resumo');
+function linha(txt,ok){return '<li class="'+(ok?'ok':'no')+'">'+(ok?'✅ ':'⏳ ')+txt+'</li>';}
+function render(){
+var ua=navigator.userAgent||'';
+var inApp=/Instagram|FBAN|FBAV|FB_IAB|Messenger/i.test(ua);
+var standalone=false;try{standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}catch(e){}
+var sw=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);
+var seg=Math.floor((Date.now()-inicio)/1000);
+var html='';
+html+=linha('HTTPS: '+(location.protocol==='https:'?'sim':'não'),location.protocol==='https:');
+html+=linha('Fora do webview do Instagram/Facebook: '+(inApp?'não — abra no Chrome':'sim'),!inApp);
+html+=linha('Já está no app instalado (standalone): '+(standalone?'sim':'não'),standalone);
+html+=linha('App relacionado instalado: '+(relacionado===null?'verificando…':relacionado?'sim — por isso o Chrome não oferece instalar de novo':'não detectado'),relacionado===true);
+html+=linha('Service worker controlando a página: '+(sw?'sim':'ainda não — recarregue a página'),sw);
+html+=linha('Manifest: '+(manifest?('name='+manifest.name+', start_url='+manifest.start_url+', scope='+manifest.scope+', display='+manifest.display+', ícones='+(manifest.icons||[]).map(function(i){return i.sizes;}).join(',')):'carregando…'),!!manifest);
+html+=linha('beforeinstallprompt recebido: '+(window.__peqBIP?'sim — toque em Instalar app':'ainda não ('+seg+'s nesta página; o Chrome pede toque + cerca de 30s)'),!!window.__peqBIP);
+html+=linha('Navegador: '+ua,true);
+diag.innerHTML=html;
+if(window.__peqBIP)resumo.textContent='Pronto: o Chrome liberou a instalação neste aparelho. Toque em “Instalar app”.';
+else if(relacionado)resumo.textContent='O app já está instalado neste aparelho. Use “Abrir o app já instalado”.';
+else if(inApp)resumo.textContent='Você está dentro do Instagram/Facebook. Abra esta página no Chrome para instalar.';
+}
+document.addEventListener('peq-bip',render);
+if(navigator.getInstalledRelatedApps){navigator.getInstalledRelatedApps().then(function(a){relacionado=!!(a&&a.length);render();}).catch(function(){relacionado=false;render();});}else{relacionado=false;}
+fetch('/manifest.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(m){manifest=m;render();}).catch(function(){render();});
+btn.addEventListener('click',function(){
+if(window.__peqBIP){var p=window.__peqBIP;window.__peqBIP=null;p.prompt();if(p.userChoice)p.userChoice.then(function(c){resumo.textContent=c&&c.outcome==='accepted'?'Instalação aceita. Abra o app pela tela inicial.':'Instalação dispensada. Você pode tentar pelo menu ⋮ do Chrome.';render();});return;}
+resumo.textContent='O Chrome ainda não liberou o prompt aqui. Fique nesta página, toque na tela, aguarde até 35 segundos e tente de novo — ou use ⋮ → “Instalar app”. Se o app já estiver instalado, use “Abrir o app já instalado”.';
+render();
+});
+window.addEventListener('appinstalled',function(){relacionado=true;resumo.textContent='App instalado. Abra pela tela inicial.';render();});
+render();setInterval(render,1000);
+})();
+</script>
+</body>
+</html>
