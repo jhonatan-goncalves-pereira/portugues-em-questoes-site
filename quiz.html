@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Português em Questões">
-<link rel="manifest" href="/manifest.json"><script>window.__peqBIP=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__peqBIP=e;document.dispatchEvent(new Event('peq-bip'));});if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+<link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -454,7 +454,7 @@ function aplicarServidor(dados){
   salvar();renderTopo();
 }
 async function sincronizarCadastro(nome,email){
-  aplicarServidor(await apiPost('/api/cadastro',{nome:nome,email:email,xp:estado.xp,acertos:estado.acertos,respondidas:estado.respondidas,streak:estado.streak}));
+  aplicarServidor(await apiPost('/api/cadastro',{nome:nome,email:email,origem:'quiz',xp:estado.xp,acertos:estado.acertos,respondidas:estado.respondidas,streak:estado.streak}));
 }
 async function sincronizarProgresso(){
   const u=usuario();if(!u||!u.email)return;
@@ -924,9 +924,9 @@ function telaResultado(){
     +'<div class="big-logo" style="width:84px;height:84px">'+logoSVG()+'</div>'
     +'<h2>'+(tudo?'Você zerou o app!':'Rodada completa!')+'</h2>'
     +'<p class="welcome">Você acertou <b>'+estado.acertos+' de '+estado.respondidas+'</b> questões e acumulou <b>'+estado.xp+' XP</b>. '
-    +(tudo?'Agora é revisar, manter a sequência e dominar crase, vírgula e interpretação com o e-book.'
+    +(tudo?'Agora é revisar, manter a sequência e treinar com 100 questões comentadas, mapas mentais, flashcards e quiz no Plano Essencial.'
            :'Escolha outra trilha e continue subindo de nível.')+'</p>'
-    +(tudo?'<a class="btn btn-primary" href="https://pay.kiwify.com.br/dycCxLD">Quero o e-book · R$ 19,90</a>':'')
+    +(tudo?'<a class="btn btn-primary" href="https://pay.kiwify.com.br/dycCxLD">Quero o Plano Essencial · R$ 19,90</a>':'')
     +'<div class="stack"><button class="btn btn-primary" onclick="compartilharResultado()">Compartilhar meu resultado</button>'
     +'<button class="btn btn-ghost" onclick="irPara(\'inicio\')">Escolher outra trilha</button>'
     +'<button class="btn btn-ghost" onclick="irPara(\'ranking\')">Ver minha liga</button></div>'
@@ -959,6 +959,7 @@ function formCadastro(ctx,titulo,boasVindas){
     +'<input id="nome-'+ctx+'" type="text" autocomplete="name" placeholder="Como podemos te chamar?"></div>'
     +'<div class="field"><label for="email-'+ctx+'">Seu melhor e-mail</label>'
     +'<input id="email-'+ctx+'" type="email" autocomplete="email" inputmode="email" placeholder="voce@email.com"></div>'
+    +'<p class="micro">Ao cadastrar, você concorda em receber e-mails do Português em Questões. Cancele quando quiser.</p>'
     +'<button class="btn btn-primary" onclick="cadastrar(\''+ctx+'\')">Criar conta grátis e continuar</button>'
     +'<p class="micro">Leva 20 segundos. Sem spam: só questão comentada e seu progresso, com carinho.</p>'
     +'</section>';
@@ -1274,5 +1275,5 @@ irPara('inicio');
 /* Ao abrir, confere no servidor se a assinatura virou premium. */
 sincronizarProgresso();
 </script>
-<script>/* PWA: prompt de instalação visível no Android se o app não estiver instalado */(function(){var btn=document.getElementById('btn-instalar');if(!btn)return;var standalone=false;try{standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}catch(e){}if(standalone){btn.style.display='none';return;}var prompt=window.__peqBIP||null,relacionado=false;document.addEventListener('peq-bip',function(){prompt=window.__peqBIP;if(!relacionado)btn.style.display='flex';});window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();prompt=e;if(!relacionado)btn.style.display='flex';});if(navigator.getInstalledRelatedApps){navigator.getInstalledRelatedApps().then(function(apps){if(apps&&apps.length){relacionado=true;btn.textContent='📲 Abrir o app';btn.style.display='flex';}}).catch(function(){});}setTimeout(function(){if(!relacionado&&/Android/i.test(navigator.userAgent))btn.style.display='flex';},2500);window.instalarApp=function(){if(relacionado){window.location.href='intent://portugues-em-questoes-site.vercel.app/quiz.html#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=https%3A%2F%2Fportugues-em-questoes-site.vercel.app%2Fquiz.html;end';return;}if(prompt){var p=prompt;prompt=null;p.prompt();if(p.userChoice)p.userChoice.then(function(c){if(c&&c.outcome==='accepted'){relacionado=true;btn.style.display='none';try{localStorage.setItem('peq_app_instalado','1');}catch(e){}}});return;}window.location.href='/instalar.html';};window.addEventListener('appinstalled',function(){relacionado=true;btn.style.display='none';});})();</script> </body>
-</body></html>
+</body>
+</html>

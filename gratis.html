@@ -516,11 +516,11 @@
       </div>
 
       <div class="offer light">
-        <h3>E-book completo: 100 Questões que Mais Reprovam</h3>
-        <p>Se você gostou destas 10, imagine as 30 que mais reprovam em Português, comentadas uma a uma: crase, colocação pronominal, conjunções e interpretação. PDF com acesso imediato e vitalício, pagamento único.</p>
-        <p class="price">pagamento único de <b>R$ 19,90</b></p>
-        <a class="btn navy" href="https://pay.kiwify.com.br/dycCxLD" target="_blank" rel="noopener">Quero 100 questões por R$ 19,90 →</a>
-        <p class="guarantee">Garantia de 7 dias, sem burocracia.</p>
+        <h3>Plano Essencial Português em Questões</h3>
+        <p>Se você gostou destas 10, o próximo passo é o Plano Essencial: 100 questões de português para concurso, comentadas uma a uma, com mapas mentais, flashcards e quiz. Acesso imediato na área de membros, pagamento único e sem mensalidade.</p>
+        <p class="price">pagamento único de <b>R$ 19,90</b> no Pix, cartão ou boleto</p>
+        <a class="btn navy" href="https://questoes-portugues.vercel.app/">Quero o Plano Essencial por R$ 19,90 →</a>
+        <p class="guarantee">Compra online tem 7 dias para desistir, pelo Código de Defesa do Consumidor.</p>
       </div>
 
       <h3>Continue com a gente</h3>
@@ -581,7 +581,7 @@
       var r=await fetch('/api/cadastro',{
         method:'POST',
         headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({nome:nome,email:email})
+        body:JSON.stringify({nome:nome,email:email,origem:'isca'})
       });
       var dados=null;
       try{dados=await r.json();}catch(e){}
