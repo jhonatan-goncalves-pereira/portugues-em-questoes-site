@@ -154,10 +154,11 @@ export default async function handler(req, res) {
 
     // Garante o usuário (a pessoa pode assinar antes de abrir o app).
     await sql`
-      INSERT INTO usuarios (nome, email, plano)
-      VALUES (${nome}, ${email}, ${plano})
+      INSERT INTO usuarios (nome, email, plano, origem)
+      VALUES (${nome}, ${email}, ${plano}, 'webhook')
       ON CONFLICT (email) DO UPDATE SET
         plano = EXCLUDED.plano,
+        origem = COALESCE(usuarios.origem, EXCLUDED.origem),
         nome = CASE WHEN usuarios.nome = '' THEN EXCLUDED.nome ELSE usuarios.nome END`;
 
     await sql`

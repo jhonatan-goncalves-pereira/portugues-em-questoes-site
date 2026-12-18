@@ -1,4 +1,4 @@
-// POST /api/cadastro  { nome, email, xp?, acertos?, respondidas?, streak? }
+// POST /api/cadastro  { nome, email, origem?, xp?, acertos?, respondidas?, streak? }
 // Faz upsert do usuário e devolve plano + progresso salvos no servidor.
 // Os campos de progresso são opcionais: servem para não perder o XP das
 // 2 questões grátis feitas antes do cadastro (vale sempre o maior valor).
@@ -11,6 +11,7 @@ import {
   responderJson,
   usuarioPublico,
   sincronizarPlanoComAssinatura,
+  validarOrigem,
 } from './_db.js';
 
 function inteiroNaoNegativo(valor) {
@@ -41,12 +42,14 @@ export default async function handler(req, res) {
     const acertos = inteiroNaoNegativo(corpo.acertos);
     const respondidas = inteiroNaoNegativo(corpo.respondidas);
     const streak = inteiroNaoNegativo(corpo.streak);
+    const origem = validarOrigem(corpo.origem);
 
     await sql`
-      INSERT INTO usuarios (nome, email, xp, acertos, respondidas, streak, ultimo_dia)
-      VALUES (${nome}, ${email}, ${xp}, ${acertos}, ${respondidas}, ${streak}, CURRENT_DATE)
+      INSERT INTO usuarios (nome, email, xp, acertos, respondidas, streak, ultimo_dia, origem)
+      VALUES (${nome}, ${email}, ${xp}, ${acertos}, ${respondidas}, ${streak}, CURRENT_DATE, ${origem})
       ON CONFLICT (email) DO UPDATE SET
         nome = EXCLUDED.nome,
+        origem = COALESCE(usuarios.origem, EXCLUDED.origem),
         xp = GREATEST(usuarios.xp, EXCLUDED.xp),
         acertos = GREATEST(usuarios.acertos, EXCLUDED.acertos),
         respondidas = GREATEST(usuarios.respondidas, EXCLUDED.respondidas),

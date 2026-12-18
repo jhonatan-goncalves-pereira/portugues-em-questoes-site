@@ -42,9 +42,10 @@ export default async function handler(req, res) {
     const streak = inteiroNaoNegativo(corpo.streak);
 
     await sql`
-      INSERT INTO usuarios (nome, email, xp, acertos, respondidas, streak, ultimo_dia)
-      VALUES ('', ${email}, ${xp}, ${acertos}, ${respondidas}, ${streak}, CURRENT_DATE)
+      INSERT INTO usuarios (nome, email, xp, acertos, respondidas, streak, ultimo_dia, origem)
+      VALUES ('', ${email}, ${xp}, ${acertos}, ${respondidas}, ${streak}, CURRENT_DATE, 'quiz')
       ON CONFLICT (email) DO UPDATE SET
+        origem = COALESCE(usuarios.origem, EXCLUDED.origem),
         xp = GREATEST(usuarios.xp, EXCLUDED.xp),
         acertos = GREATEST(usuarios.acertos, EXCLUDED.acertos),
         respondidas = GREATEST(usuarios.respondidas, EXCLUDED.respondidas),

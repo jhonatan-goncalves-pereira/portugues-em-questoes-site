@@ -31,8 +31,13 @@ export function garantirTabelas() {
           respondidas INTEGER NOT NULL DEFAULT 0,
           streak INTEGER NOT NULL DEFAULT 0,
           ultimo_dia DATE,
-          criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+          criado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
+          origem TEXT
         )`;
+      // Bancos criados antes da coluna origem: adiciona sem apagar dados.
+      // NULL = origem antiga não comprovada (nunca tratar como consentimento).
+      await sql`
+        ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS origem TEXT`;
       await sql`
         CREATE TABLE IF NOT EXISTS assinaturas (
           email TEXT NOT NULL,
@@ -44,6 +49,15 @@ export function garantirTabelas() {
     })();
   }
   return tabelasProntas;
+}
+
+// Origem do cadastro, lista fechada. Valor fora da lista ou ausente
+// vira NULL (não comprovada) — nunca inventamos uma origem, porque é
+// ela que prova o consentimento para e-mail de venda.
+const ORIGENS_VALIDAS = ['isca', 'quiz', 'google', 'webhook'];
+export function validarOrigem(valor) {
+  const origem = String(valor || '').trim().toLowerCase();
+  return ORIGENS_VALIDAS.includes(origem) ? origem : null;
 }
 
 export function normalizarEmail(email) {
