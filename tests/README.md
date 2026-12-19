@@ -31,6 +31,7 @@ NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-comunidad
 NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-abrir.mjs        # abrir.html: redirect https com UTMs, sem intent://
 NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-trilhas.mjs      # card "Comece pelo que mais te trava"
 NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-apk.mjs          # página de download do APK Android
+NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-visual-mobile.mjs # 1º viewport 360–430px no Instagram
 ```
 
 Confere que cada evento do funil sai 1x, com a origem do 1º acesso e sem e-mail/fbclid; que caderno de erros e meta diária persistem; e que o painel só mostra agregados.
