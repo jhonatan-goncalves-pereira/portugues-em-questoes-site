@@ -17,7 +17,8 @@ Departamento: **Foco e memória do projeto** · Índice: [docs/skills.md](../../
 4. Grátis: 2 questões sem cadastro, 10 com cadastro.
 5. Métricas: só agregados anônimos (`eventos_diarios`). Painel protegido por `METRICAS_TOKEN`.
 6. Recompensa por indicação: desligada (`INDICACAO_RECOMPENSAS_ATIVAS`).
-7. Arquitetura de comunidade: `docs/comunidade.md`. Isca por palavra-chave: `docs/isca-palavra-chave.md`.
+7. App Android: TWA em `android/` (pacote `br.com.portuguesemquestoes.app`), APK em `/downloads/portugues-em-questoes.apk`, verificação por `/.well-known/assetlinks.json`. A chave de assinatura fica com o dono, fora do repo: ver `android/README.md`.
+8. Arquitetura de comunidade: `docs/comunidade.md`. Isca por palavra-chave: `docs/isca-palavra-chave.md`.
 
 ## Limites
 - Não alterar lógica de webhook, login/cadastro, liberação premium ou checkout sem teste que prove o bug antes e o conserto depois.

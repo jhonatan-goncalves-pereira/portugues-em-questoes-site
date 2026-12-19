@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mesmos atalhos do manifest.json do PWA (toque longo no ícone). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="treino" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/atalho_treino_curto" android:shortcutLongLabel="@string/atalho_treino">
+        <intent android:action="android.intent.action.VIEW"
+            android:targetPackage="br.com.portuguesemquestoes.app"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:data="https://portugues-em-questoes-site.vercel.app/quiz.html?atalho=treino" />
+    </shortcut>
+    <shortcut android:shortcutId="dia" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/atalho_dia_curto" android:shortcutLongLabel="@string/atalho_dia">
+        <intent android:action="android.intent.action.VIEW"
+            android:targetPackage="br.com.portuguesemquestoes.app"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:data="https://portugues-em-questoes-site.vercel.app/quiz.html?atalho=dia" />
+    </shortcut>
+    <shortcut android:shortcutId="acesso" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/atalho_acesso_curto" android:shortcutLongLabel="@string/atalho_acesso">
+        <intent android:action="android.intent.action.VIEW"
+            android:targetPackage="br.com.portuguesemquestoes.app"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:data="https://portugues-em-questoes-site.vercel.app/quiz.html?acesso=1" />
+    </shortcut>
+</shortcuts>

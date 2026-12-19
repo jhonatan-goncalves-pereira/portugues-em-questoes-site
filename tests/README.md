@@ -30,6 +30,7 @@ NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-metricas.
 NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-comunidade.mjs   # convite, ligas, compartilhar, marca
 NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-abrir.mjs        # abrir.html: redirect https com UTMs, sem intent://
 NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-trilhas.mjs      # card "Comece pelo que mais te trava"
+NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-apk.mjs          # página de download do APK Android
 ```
 
 Confere que cada evento do funil sai 1x, com a origem do 1º acesso e sem e-mail/fbclid; que caderno de erros e meta diária persistem; e que o painel só mostra agregados.
@@ -46,3 +47,7 @@ Confere que cada evento do funil sai 1x, com a origem do 1º acesso e sem e-mail
 ## Skills do projeto
 
 `node --test tests/skills.test.mjs` valida `.claude/skills/*/SKILL.md` (frontmatter `name` = pasta, `description` com "Use", 4 seções, links relativos existentes) e o índice `docs/skills.md`. Também roda junto com `tests/*.test.mjs`.
+
+## App Android (APK)
+
+`tests/apk.test.mjs` confere que `downloads/portugues-em-questoes.apk`, `instalar.html` (versão, tamanho, SHA-256), `.well-known/assetlinks.json` e `android/app/build.gradle` estão coerentes e que nenhuma chave está versionada. Com `ANDROID_HOME` apontando para um SDK com build-tools 36.0.0, também verifica a assinatura (`apksigner`) e o manifesto (`aapt2`). Ver `android/README.md`.
