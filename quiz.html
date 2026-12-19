@@ -66,7 +66,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .logo b{display:block;font-size:15px;line-height:1.15;letter-spacing:.2px;white-space:nowrap}
 .logo span{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap}
 /* telas estreitas (iPhone SE): o nome não fica por baixo dos contadores */
-.logo>span{min-width:0;overflow:hidden}.logo b,.logo span span{overflow:hidden;text-overflow:ellipsis}
+.logo>span{min-width:0;overflow:hidden}
+@media(max-width:480px){.logo b{white-space:normal;font-size:14px;line-height:1.15}.logo>span>span{display:none}}.logo b,.logo span span{overflow:hidden;text-overflow:ellipsis}
 .pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.08);border:1px solid var(--line);
   border-radius:999px;padding:8px 12px;font-weight:800;font-size:14px;min-height:40px}
 .pill svg{width:18px;height:18px}
@@ -83,8 +84,6 @@ h1 .hl{color:var(--yellow)}
 .card{background:linear-gradient(160deg,var(--navy2),#08203f);border:1px solid var(--line);
   border-radius:var(--radius);padding:20px;box-shadow:var(--shadow-sm)}
 .hero{position:relative;overflow:hidden;background:linear-gradient(150deg,#123a6b,#0b2a52 55%,#071f3d)}
-.hero::after{content:"Q";position:absolute;right:-14px;top:-38px;font-size:170px;font-weight:900;
-  color:rgba(255,196,0,.10);line-height:1;pointer-events:none}
 .hero .row{display:flex;align-items:center;gap:16px;position:relative;z-index:1}
 .ring{width:92px;height:92px;flex:0 0 auto;position:relative}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -92,7 +91,9 @@ h1 .hl{color:var(--yellow)}
 .ring .fill{fill:none;stroke:var(--yellow);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .8s cubic-bezier(.22,.9,.3,1)}
 .ring .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .ring .center b{font-size:21px}.ring .center span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
-.level b{font-size:19px}.level p{margin:4px 0 0;color:var(--muted);font-size:13.5px;line-height:1.45}
+.level b{display:block;font-size:clamp(17px,5vw,19px);line-height:1.2}
+.level .nivel-num{display:block;margin-bottom:2px;font-size:11.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--yellow)}
+.level{min-width:0}.level p{margin:4px 0 0;color:var(--muted);font-size:13.5px;line-height:1.45}
 .bar{height:12px;background:rgba(255,255,255,.12);border-radius:999px;overflow:hidden}
 .bar>i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--yellow),var(--yellow2));transition:width .8s cubic-bezier(.22,.9,.3,1)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
@@ -374,7 +375,7 @@ button,.btn,.bottom-nav{-webkit-user-select:none;user-select:none;-webkit-touch-
           <div class="center"><b id="ring-num">0%</b><span>da meta</span></div>
         </div>
         <div class="level">
-          <b id="nivel-titulo">Nível 1 · Aquecendo</b>
+          <b id="nivel-titulo"><span class="nivel-num">Nível 1 </span>Aquecendo</b>
           <p id="nivel-sub">Responda questões e ganhe XP: +10 por acerto, +2 por tentar.</p>
           <div class="bar" style="margin-top:12px"><i id="nivel-bar"></i></div>
         </div>
@@ -564,7 +565,8 @@ let somLigado=localStorage.getItem('peq_som')==='1';
 function salvar(){localStorage.setItem('peq_estado',JSON.stringify(estado))}
 function usuario(){return lerJSON('peq_usuario',null)}
 function premium(){return localStorage.getItem('peq_plano')==='premium'}
-function limite(){return premium()?QUESTOES.length:(usuario()?10:2)}
+const LIMITE_SEM_CADASTRO=2,LIMITE_CONTA_GRATIS=10;
+function limite(){return premium()?QUESTOES.length:(usuario()?LIMITE_CONTA_GRATIS:LIMITE_SEM_CADASTRO)}
 /* ---------- sincronização com o servidor (Neon via /api) ---------- */
 /* Falha silenciosa: sem internet ou API fora do ar, o app continua
    funcionando só com localStorage, como antes. */
@@ -715,6 +717,18 @@ function irPara(view,doHistorico){
 }
 
 /* ---------- início ---------- */
+/* Linha sob "Jogar": nunca "0 questões liberadas". Limites reais em limite(). */
+function textoLiberadas(restantes){
+  const feitas=estado.respondidas+' de '+QUESTOES.length+' questões · ';
+  const LIM_SEM=LIMITE_SEM_CADASTRO,LIM_CONTA=LIMITE_CONTA_GRATIS;
+  if(usuario()){
+    if(restantes>0)return feitas+restantes+(restantes===1?' questão liberada':' questões liberadas')+' na sua conta grátis';
+    return 'Você usou as '+LIM_CONTA+' questões da conta grátis · o Plano Gabarite libera todas';
+  }
+  if(estado.respondidas===0)return LIM_SEM+' questões grátis pra começar, sem cadastro';
+  if(restantes>0)return feitas+(restantes===1?'falta 1 questão grátis':'faltam '+restantes+' questões grátis')+', sem cadastro';
+  return 'Você usou as '+LIM_SEM+' questões grátis · crie sua conta grátis e libere '+LIM_CONTA+' no total';
+}
 function temas(){
   const mapa=new Map();
   QUESTOES.forEach(q=>{
@@ -747,7 +761,8 @@ function renderInicio(){
   document.getElementById('ring-num').textContent=pct+'%';
   document.getElementById('ring-fill').style.strokeDashoffset=String(264-264*pct/100);
   const nv=nivel();
-  document.getElementById('nivel-titulo').textContent='Nível '+nv+' · '+NIVEIS[Math.min(nv-1,NIVEIS.length-1)];
+  const nomeNivel=NIVEIS[Math.min(nv-1,NIVEIS.length-1)],tituloNivel=document.getElementById('nivel-titulo');
+  tituloNivel.innerHTML='<span class="nivel-num">Nível '+nv+' </span>'+esc(nomeNivel);
   document.getElementById('nivel-sub').textContent=feitasHoje>=meta
     ? 'Meta do dia batida! Você fez '+feitasHoje+' questões hoje. Orgulho define.'
     : 'Meta de hoje: '+feitasHoje+' de '+meta+' questões. Faltam '+(meta-feitasHoje)+' pra fechar o dia.';
@@ -759,7 +774,7 @@ function renderInicio(){
   const restantes=Math.max(0,limite()-estado.respondidas);
   document.getElementById('play-sub').textContent=premium()
     ? estado.respondidas+' de '+QUESTOES.length+' questões · acesso total liberado'
-    : estado.respondidas+' de '+QUESTOES.length+' questões · '+restantes+(restantes===1?' questão liberada':' questões liberadas')+(usuario()?' na sua conta grátis':' sem cadastro');
+    : textoLiberadas(restantes);
   const lista=temas();
   const garg=temaGargalo();
   document.getElementById('trilhas-resumo').textContent=lista.length+' temas · '+QUESTOES.length+' questões';
