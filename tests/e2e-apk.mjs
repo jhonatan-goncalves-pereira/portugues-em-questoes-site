@@ -34,7 +34,8 @@ await caso('Android (Chrome): botão "Baixar app Android" visível, grande, baix
   const caixa = await btn.boundingBox();
   assert.ok(caixa.height >= 48 && caixa.width >= 300, JSON.stringify(caixa));
   const meta = await page.locator('#apk-android .meta').innerText();
-  assert.match(meta, /Versão 1\.0\.0 · 1,0 MB · Android 7\.0/);
+  assert.match(meta, /Versão 1\.0\.0/);
+  assert.equal((await btn.innerText()).replace(/\s+/g, ' ').trim(), 'Baixar app Android · 1,0 MB · Android 7.0+');
   const [dl] = await Promise.all([page.waitForEvent('download'), btn.click()]);
   assert.equal(dl.suggestedFilename(), 'portugues-em-questoes.apk');
   const caminho = await dl.path();
@@ -47,10 +48,10 @@ await caso('Android (Chrome): botão "Baixar app Android" visível, grande, baix
   await ctx.close();
 });
 
-await caso('texto honesto: avisa que não está na Play Store e explica fontes desconhecidas só p/ o navegador', async () => {
+await caso('texto honesto e premium: explica permissão e Play Protect, sem falar de Play Store', async () => {
   const { ctx, page } = await abrir(devices['Pixel 7']);
   const t = await page.locator('#apk-android').innerText();
-  assert.match(t, /Ainda não está na Play Store/);
+  assert.doesNotMatch(t, /Play Store|fora da loja/i);
   assert.match(t, /Instalar apps desconhecidos/);
   assert.match(t, /só para o navegador/);
   assert.match(t, /Play Protect/);

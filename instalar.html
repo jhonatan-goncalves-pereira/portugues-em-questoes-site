@@ -26,6 +26,9 @@ code{background:#0f172a;padding:2px 6px;border-radius:6px}
 .apk .meta{margin:2px 0 0;color:#cbd5e1;font-size:14px}
 a.btn-apk{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;margin:18px 0 8px;padding:17px 16px;min-height:56px;border-radius:14px;background:#ffc400;color:#061a33;font-weight:800;font-size:18px;text-decoration:none}
 a.btn-apk svg{width:24px;height:24px;flex:none}
+a.btn-apk .apk-rot{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2}
+a.btn-apk .apk-det{display:block;margin-top:3px;font-weight:700;font-size:14px;opacity:.8;white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .apk .nota{margin:8px 0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);font-size:14.5px;color:#e2e8f0}
 .apk ol{margin:12px 0 4px;padding-left:22px;font-size:15px}
 .apk details{margin-top:10px;font-size:13.5px;color:#cbd5e1}
@@ -44,14 +47,14 @@ a.btn-apk svg{width:24px;height:24px;flex:none}
     <img src="/icons/maskable-192.png" alt="" width="64" height="64">
     <div>
       <h2 id="apk-titulo">App para Android</h2>
-      <p class="meta">Versão <b id="apk-versao">1.0.0</b> · <span id="apk-tamanho">1,0 MB</span> · Android 7.0 ou mais novo</p>
+      <p class="meta">Versão <b id="apk-versao">1.0.0</b></p>
     </div>
   </div>
   <a class="btn-apk" id="btn-apk" href="/downloads/portugues-em-questoes.apk" download="portugues-em-questoes.apk" type="application/vnd.android.package-archive">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0-4.5-4.5M12 14l4.5-4.5M5 17v2.5h14V17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    Baixar app Android
+    <span class="apk-rot">Baixar app Android <span class="sr"> · </span><span class="apk-det"><span id="apk-tamanho">1,0 MB</span> · Android 7.0+</span></span>
   </a>
-  <p class="nota"><b>Ainda não está na Play Store.</b> É o mesmo app do site, em tela cheia, com o mesmo login e progresso. Arquivo oficial publicado por este site.</p>
+  <p class="nota">O mesmo app do site, em tela cheia, com o mesmo login e progresso. Arquivo oficial publicado por este site.</p>
   <p class="nota aviso" id="apk-inapp" hidden>Você está dentro do Instagram/Facebook, que pode bloquear downloads. Toque em ⋮ e escolha <b>Abrir no navegador</b> (Chrome) para baixar.</p>
   <p class="nota" id="apk-ios" hidden>No iPhone não existe APK. Use <b>Instalar app</b> abaixo: no Safari, toque em Compartilhar e depois em <b>Adicionar à Tela de Início</b>.</p>
   <ol>
@@ -59,7 +62,7 @@ a.btn-apk svg{width:24px;height:24px;flex:none}
     <li>Se o Android pedir, permita <b>Instalar apps desconhecidos</b> só para o navegador que você usou (ex.: Chrome). Você pode desligar de novo depois.</li>
     <li>Toque em <b>Instalar</b> e depois em <b>Abrir</b>. O ícone aparece na tela inicial.</li>
   </ol>
-  <p class="nota">O Android ou o Play Protect podem avisar que o app não veio da Play Store. Isso é normal para apps baixados fora da loja. Se preferir não instalar arquivo, use a versão web em <b>Instalar app</b> abaixo: funciona igual.</p>
+  <p class="nota">Na instalação, o Android pode pedir uma confirmação extra e o Play Protect pode mostrar um aviso, como acontece com qualquer app baixado direto de um site. Se quiser, confira o arquivo pelo SHA-256 abaixo. Prefere não instalar arquivo? Use a versão web em <b>Instalar app</b> abaixo: funciona igual.</p>
   <details>
     <summary>Conferir o arquivo (avançado)</summary>
     <p>Pacote: <code>br.com.portuguesemquestoes.app</code><br>
