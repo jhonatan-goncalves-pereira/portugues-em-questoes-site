@@ -44,7 +44,7 @@ test('instalar.html: link, versão, tamanho e SHA-256 batem com o APK publicado'
   const mb = (statSync(APK).size / 1048576).toFixed(1).replace('.', ',');
   assert.ok(html.includes(`<span id="apk-tamanho">${mb} MB</span>`), 'tamanho da página ≠ ' + mb + ' MB');
   assert.ok(html.includes(FINGER), 'fingerprint do certificado na página');
-  assert.match(html, /Ainda não está na Play Store/);
+  assert.match(html, /Baixar app Android <span class="sr"> · <\/span><span class="apk-det"><span id="apk-tamanho">[\d,]+ MB<\/span> · Android 7\.0\+<\/span>/);
 });
 
 test('nenhuma chave ou senha versionada; .gitignore protege', () => {
@@ -97,4 +97,10 @@ test('APK: pacote, versão, SDKs, rótulo, ícone adaptativo, URL e não-debugga
   const res = execFileSync(join(BT, 'aapt2'), ['dump', 'resources', APK], { encoding: 'utf8' });
   assert.match(res, /"https:\/\/portugues-em-questoes-site\.vercel\.app\/quiz\.html"/);
   assert.match(res, /namespace\\?": \\?"web\\?", \\?"site\\?": \\?"https:\/\/portugues-em-questoes-site\.vercel\.app/);
+});
+
+test('superfícies públicas sem "Play Store" (copy premium; doc interna pode explicar)', () => {
+  const publicos = execFileSync('git', ['ls-files', '*.html', 'manifest.json', 'android/app/src/main/res/values/strings.xml'], { cwd: RAIZ, encoding: 'utf8' }).split('\n').filter(Boolean);
+  const achados = publicos.filter((f) => /play\s*store|fora da loja/i.test(ler(f)));
+  assert.deepEqual(achados, []);
 });
