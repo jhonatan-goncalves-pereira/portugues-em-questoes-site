@@ -268,6 +268,9 @@ h1 .hl{color:var(--yellow)}
 .feature-card.duelo{background:linear-gradient(145deg,rgba(45,212,191,.18),rgba(11,42,82,.92) 58%);border:1px solid rgba(45,212,191,.45)}
 .feature-card .tag{display:inline-block;background:var(--yellow);color:var(--ink);font-weight:900;font-size:11.5px;letter-spacing:.7px;text-transform:uppercase;padding:5px 10px;border-radius:999px;margin-bottom:10px}
 .feature-card.duelo .tag{background:var(--teal)}
+.feature-card.gargalo{background:linear-gradient(145deg,rgba(255,107,107,.2),rgba(11,42,82,.92) 58%);border:1px solid rgba(255,107,107,.5)}
+.feature-card.gargalo .tag{background:#ff6b6b;color:#fff}
+.trail .gargalo-selo{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:#ff6b6b;color:#fff;font-size:11px;font-weight:800;vertical-align:middle}
 .feature-card h2{margin:0 0 6px;font-size:21px;line-height:1.2}
 .feature-card p{margin:0 0 14px;color:#e6f0fb;line-height:1.5;font-size:14.5px}
 .feature-card .btn{min-height:54px;font-size:16px}
@@ -403,6 +406,8 @@ button,.btn,.bottom-nav{-webkit-user-select:none;user-select:none;-webkit-touch-
     <section class="card feature-card dia" id="card-dia" aria-label="Questão do dia"></section>
     <section class="card feature-card dia" id="card-caderno" aria-label="Caderno de erros" hidden></section>
     <section class="card feature-card duelo" id="card-duelo" aria-label="Duelo relâmpago"></section>
+
+    <section class="card feature-card gargalo" id="card-gargalo" aria-label="Comece pelo que mais te trava" hidden></section>
 
     <div class="section-head"><h2>Trilhas por tema</h2><span id="trilhas-resumo"></span></div>
     <div class="trails" id="trilhas"></div>
@@ -756,15 +761,16 @@ function renderInicio(){
     ? estado.respondidas+' de '+QUESTOES.length+' questões · acesso total liberado'
     : estado.respondidas+' de '+QUESTOES.length+' questões · '+restantes+(restantes===1?' questão liberada':' questões liberadas')+(usuario()?' na sua conta grátis':' sem cadastro');
   const lista=temas();
+  const garg=temaGargalo();
   document.getElementById('trilhas-resumo').textContent=lista.length+' temas · '+QUESTOES.length+' questões';
   document.getElementById('trilhas').innerHTML=lista.map((t,i)=>{
     const p=t.total?Math.round(t.feitas/t.total*100):0;
     return '<button class="trail'+(p===100?' done':'')+'" onclick="jogarTema(this.dataset.tema)" data-tema="'+esc(t.tema)+'" aria-label="Trilha '+esc(t.tema)+', '+t.feitas+' de '+t.total+' questões">'
       +'<span class="ico" style="background:'+CORES[i%CORES.length]+'">'+esc(t.tema.charAt(0))+'</span>'
-      +'<b>'+esc(t.tema)+'</b><small>'+t.feitas+' de '+t.total+' questões'+(p===100?' · trilha completa':'')+'</small>'
+      +'<b>'+esc(t.tema)+(garg&&garg.tema===t.tema?'<span class="gargalo-selo">seu gargalo</span>':'')+'</b><small>'+t.feitas+' de '+t.total+' questões'+(p===100?' · trilha completa':'')+'</small>'
       +'<span class="bar"><i style="width:'+p+'%"></i></span></button>';
   }).join('');
-  renderDia();renderCaderno();renderDueloHome();
+  renderDia();renderCaderno();renderGargalo(garg);renderDueloHome();
   renderConquistas('conquistas-home');
   const desbloqueadas=CONQUISTAS.filter(c=>estado.conquistas.includes(c.id)).length;
   document.getElementById('conquistas-resumo').textContent=desbloqueadas+' de '+CONQUISTAS.length;
@@ -812,6 +818,34 @@ function revisarErros(){
   fila=qs;filaTitulo='Caderno de erros';
   irPara('quiz');mostrar();
 }
+/* "Comece pelo que mais te trava": o tema com mais erros ainda não revisados
+   (caderno de erros deste aparelho) que ainda tem questões novas. Só aparece
+   com 2+ erros pendentes no tema; nada é inventado nem enviado ao servidor. */
+const MIN_ERROS_GARGALO=2;
+function temaGargalo(){
+  const pend=new Map();
+  estado.erradas.forEach(id=>{const q=QUESTOES.find(x=>x.id===id);if(q)pend.set(q.tema,(pend.get(q.tema)||0)+1)});
+  let melhor=null;
+  temas().forEach(t=>{
+    const n=pend.get(t.tema)||0;
+    if(n<MIN_ERROS_GARGALO||t.feitas>=t.total)return;
+    const c={tema:t.tema,erros:n,feitas:t.feitas,total:t.total,pct:t.feitas/t.total};
+    if(!melhor||c.erros>melhor.erros||(c.erros===melhor.erros&&c.pct<melhor.pct))melhor=c;
+  });
+  return melhor;
+}
+function renderGargalo(g){
+  const el=document.getElementById('card-gargalo');if(!el)return;
+  if(!g){el.hidden=true;el.innerHTML='';return}
+  const faltam=g.total-g.feitas;
+  el.hidden=false;
+  el.innerHTML='<span class="tag">Seu gargalo agora</span>'
+    +'<h2>Comece pelo que mais te trava: '+esc(g.tema)+'</h2>'
+    +'<p>Você tem <b>'+g.erros+' erros</b> pendentes em '+esc(g.tema)+'. A trilha tem mais '+(faltam===1?'1 questão nova':faltam+' questões novas')+' do mesmo assunto para fixar a regra.</p>'
+    +'<button class="btn btn-primary" data-tema="'+esc(g.tema)+'" onclick="treinarGargalo(this.dataset.tema)">Treinar '+esc(g.tema)+'</button>';
+}
+function slugTema(t){return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40)}
+function treinarGargalo(tema){registrarEvento('gargalo_treino',slugTema(tema),'dia');jogarTema(tema)}
 function renderCaderno(){
   const el=document.getElementById('card-caderno');if(!el)return;
   const n=estado.erradas.filter(id=>QUESTOES.some(q=>q.id===id)).length;
