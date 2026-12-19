@@ -44,6 +44,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .logo svg{width:44px;height:44px;flex:0 0 auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4))}
 .logo b{display:block;font-size:15px;line-height:1.15;letter-spacing:.2px;white-space:nowrap}
 .logo span{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap}
+/* telas estreitas (iPhone SE): o nome não fica por baixo dos contadores */
+.logo>span{min-width:0;overflow:hidden}.logo b,.logo span span{overflow:hidden;text-overflow:ellipsis}
 .pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.08);border:1px solid var(--line);
   border-radius:999px;padding:8px 12px;font-weight:800;font-size:14px;min-height:40px}
 .pill svg{width:18px;height:18px}
@@ -127,7 +129,8 @@ h1 .hl{color:var(--yellow)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .chip{background:rgba(255,196,0,.16);color:var(--yellow2);border:1px solid rgba(255,196,0,.4);
   padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:800}
-.chip.alt{background:rgba(255,255,255,.08);color:var(--muted);border-color:var(--line)}
+/* chip-alt (e não .alt): .alt é o estilo das alternativas e deixava os chips enormes, empurrando a questão para baixo no celular */
+.chip.chip-alt{background:rgba(255,255,255,.08);color:var(--muted);border-color:var(--line)}
 .question{font-size:clamp(19px,5.4vw,23px);line-height:1.42;margin:0 0 20px;font-weight:750}
 .alts{display:flex;flex-direction:column;gap:12px}
 .alt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;min-height:64px;
@@ -227,6 +230,7 @@ h1 .hl{color:var(--yellow)}
 .modal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;
   padding:22px;background:rgba(2,8,18,.72);backdrop-filter:blur(6px)}
 .modal.show{display:flex}
+#modal-acesso{align-items:flex-start;overflow-y:auto}#modal-acesso .box{margin:auto}
 .modal .box{width:min(92vw,400px);text-align:center;padding:32px 24px;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
 .modal .medal{width:88px;height:88px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   background:radial-gradient(circle at 35% 30%,var(--yellow2),var(--yellow));color:var(--ink);
@@ -386,6 +390,10 @@ h1 .hl{color:var(--yellow)}
   </div>
 </div>
 
+<div class="modal" id="modal-acesso" role="dialog" aria-modal="true" aria-labelledby="modal-acesso-titulo">
+  <div class="card box" id="modal-acesso-conteudo" aria-live="polite"></div>
+</div>
+
 <script>
 /* ============================================================
    LOGIN COM GOOGLE — TROQUE O CLIENT ID AQUI
@@ -419,6 +427,35 @@ const CONQUISTAS=[
 const LIGAS=[{nome:'Bronze',xp:0,cor:'#e8a06a'},{nome:'Prata',xp:50,cor:'#d7e3f0'},{nome:'Ouro',xp:120,cor:'#ffc400'},{nome:'Platina',xp:220,cor:'#2dd4bf'},{nome:'Diamante',xp:350,cor:'#7dd3fc'}];
 const APP_URL='https://portugues-em-questoes-site.vercel.app/quiz.html';
 const META_DIARIA=5;
+/* ---------- checkout do Plano Gabarite (Kiwify) + rastreio ----------
+   Mesmo checkout Kiwify de sempre (Beender = Plano Gabarite R$ 9,90/mês).
+   Só acrescenta a origem: UTMs/src/sck/fbclid com que a pessoa chegou ao
+   app seguem para o checkout; sem campanha, marca src/utm_source=quiz_app. */
+const CHECKOUT_GABARITE='https://pay.kiwify.com.br/Beender';
+const WHATSAPP_SUPORTE='https://wa.me/5588992909975';
+const PARAMS_RASTREIO=['utm_source','utm_medium','utm_campaign','utm_content','utm_term','src','sck','fbclid'];
+(function guardarOrigem(){
+  try{
+    const p=new URLSearchParams(location.search),o={};
+    PARAMS_RASTREIO.forEach(k=>{const v=p.get(k);if(v)o[k]=v.slice(0,200)});
+    if(Object.keys(o).length)sessionStorage.setItem('peq_origem',JSON.stringify(o));
+  }catch(e){}
+})();
+function linkCheckoutGabarite(posicao){
+  try{
+    const url=new URL(CHECKOUT_GABARITE);
+    let origem={};try{origem=JSON.parse(sessionStorage.getItem('peq_origem'))||{}}catch(e){}
+    PARAMS_RASTREIO.forEach(k=>{if(origem[k])url.searchParams.set(k,origem[k])});
+    if(!url.searchParams.get('src'))url.searchParams.set('src','quiz_app');
+    if(!url.searchParams.get('utm_source'))url.searchParams.set('utm_source','quiz_app');
+    if(!url.searchParams.get('utm_medium'))url.searchParams.set('utm_medium','paywall');
+    if(!url.searchParams.get('utm_content')&&posicao)url.searchParams.set('utm_content',posicao);
+    return url.toString();
+  }catch(e){return CHECKOUT_GABARITE}
+}
+function linkWhatsAcesso(){
+  return WHATSAPP_SUPORTE+'?text='+encodeURIComponent('Oi! Assinei o Plano Gabarite e preciso de ajuda para liberar meu acesso no app.');
+}
 
 /* ---------- estado local ---------- */
 function lerJSON(chave,padrao){try{const v=JSON.parse(localStorage.getItem(chave));return v==null?padrao:v}catch(e){return padrao}}
@@ -441,7 +478,7 @@ async function apiPost(rota,corpo){
   }catch(e){return null}
 }
 function aplicarServidor(dados){
-  if(!dados)return;
+  if(!dados)return null;
   const u=dados.usuario||dados;
   const plano=u.plano||dados.plano;
   if(plano==='premium')localStorage.setItem('peq_plano','premium');
@@ -452,13 +489,14 @@ function aplicarServidor(dados){
     if(Number.isFinite(v)&&v>estado[k])estado[k]=v;
   });
   salvar();renderTopo();
+  return dados;
 }
 async function sincronizarCadastro(nome,email){
-  aplicarServidor(await apiPost('/api/cadastro',{nome:nome,email:email,origem:'quiz',xp:estado.xp,acertos:estado.acertos,respondidas:estado.respondidas,streak:estado.streak}));
+  return aplicarServidor(await apiPost('/api/cadastro',{nome:nome,email:email,origem:'quiz',xp:estado.xp,acertos:estado.acertos,respondidas:estado.respondidas,streak:estado.streak}));
 }
 async function sincronizarProgresso(){
-  const u=usuario();if(!u||!u.email)return;
-  aplicarServidor(await apiPost('/api/progresso',{email:u.email,xp:estado.xp,acertos:estado.acertos,respondidas:estado.respondidas,streak:estado.streak}));
+  const u=usuario();if(!u||!u.email)return null;
+  return aplicarServidor(await apiPost('/api/progresso',{email:u.email,xp:estado.xp,acertos:estado.acertos,respondidas:estado.respondidas,streak:estado.streak}));
 }
 
 function nivel(){return Math.floor(estado.xp/100)+1}
@@ -605,7 +643,8 @@ function renderInicio(){
   document.getElementById('banner-plano').innerHTML=premium()
     ? '<h3>Plano Gabarite ativo</h3><p>Você tem acesso total: todas as questões, trilhas e o que vier de novo. Bora usar sem moderação.</p>'
     : '<h3>Quer todas as '+QUESTOES.length+' questões?</h3><p>No Plano Gabarite você destrava tudo por <b>R$ 9,90/mês</b> — menos de 33 centavos por dia pra parar de perder ponto bobo.</p>'
-      +'<a class="btn btn-primary" href="https://pay.kiwify.com.br/Beender">Quero acesso total</a>';
+      +'<a class="btn btn-primary" href="'+esc(linkCheckoutGabarite('banner_inicio'))+'">Quero acesso total</a>'
+      +'<button class="btn btn-ghost" style="margin-top:10px" onclick="iniciarAtivacao()">Já assinei · ativar meu acesso</button>';
 }
 /* ============================================================
    FORA DA CAIXA — questão do dia, duelo, compartilhar
@@ -782,7 +821,7 @@ function mostrar(){
   const posicao=modoJogo==='duelo'?(sessao.idx+1)+' de 5':(modoJogo==='dia'?'do dia':estado.respondidas+1);
   area.innerHTML=cabecalhoQuiz('Questão '+posicao)
     +'<section class="card">'
-    +'<div class="chips"><span class="chip">'+esc(atual.tema)+'</span><span class="chip alt">'+esc(atual.dificuldade)+'</span><span class="chip alt">'+esc(filaTitulo)+'</span></div>'
+    +'<div class="chips"><span class="chip">'+esc(atual.tema)+'</span><span class="chip chip-alt">'+esc(atual.dificuldade)+'</span><span class="chip chip-alt">'+esc(filaTitulo)+'</span></div>'
     +'<h2 class="question">'+esc(atual.enunciado)+'</h2>'
     +'<div class="alts">'+atual.alternativas.map((alt,idx)=>
         '<button class="alt" onclick="responder('+idx+',this)"><span class="letter">'+LETRAS[idx]+'</span><span>'+esc(alt)+'</span></button>').join('')
@@ -953,14 +992,14 @@ function formCadastro(ctx,titulo,boasVindas){
     +'<h2>'+titulo+'</h2><p class="welcome">'+boasVindas+'</p>'
     +'<div class="google-btn-wrap" id="google-btn-'+ctx+'"></div>'
     +'<p class="google-aviso" id="google-aviso-'+ctx+'" hidden></p>'
-    +'<div class="divider">ou cadastre com e-mail</div>'
+    +'<div class="divider">'+(modoAtivacao?'ou use o e-mail da compra':'ou cadastre com e-mail')+'</div>'
     +'<div class="form-error" id="erro-'+ctx+'" role="alert"></div>'
     +'<div class="field"><label for="nome-'+ctx+'">Seu nome</label>'
     +'<input id="nome-'+ctx+'" type="text" autocomplete="name" placeholder="Como podemos te chamar?"></div>'
-    +'<div class="field"><label for="email-'+ctx+'">Seu melhor e-mail</label>'
+    +'<div class="field"><label for="email-'+ctx+'">'+(modoAtivacao?'E-mail usado na compra':'Seu melhor e-mail')+'</label>'
     +'<input id="email-'+ctx+'" type="email" autocomplete="email" inputmode="email" placeholder="voce@email.com"></div>'
     +'<p class="micro">Ao cadastrar, você concorda em receber e-mails do Português em Questões. Cancele quando quiser.</p>'
-    +'<button class="btn btn-primary" onclick="cadastrar(\''+ctx+'\')">Criar conta grátis e continuar</button>'
+    +'<button class="btn btn-primary" id="btn-cadastrar-'+ctx+'" onclick="cadastrar(\''+ctx+'\')">'+(modoAtivacao?'Ativar meu acesso':'Criar conta grátis e continuar')+'</button>'
     +'<p class="micro">Leva 20 segundos. Sem spam: só questão comentada e seu progresso, com carinho.</p>'
     +'</section>';
 }
@@ -1045,7 +1084,8 @@ async function respostaGoogle(resposta){
     localStorage.setItem('peq_usuario',JSON.stringify({nome:u.nome,email:u.email,foto:u.foto||''}));
     aplicarServidor(dados); /* plano (premium/grátis) + progresso do servidor */
     confete(80);tocar([523,659,784]);
-    toast('Bem-vindo, '+(u.nome||'').split(' ')[0]+'! '+(premium()?'Seu acesso total está ativo. Bora gabaritar!':'Suas 10 questões comentadas estão liberadas. Bora gabaritar!'));
+    if(modoAtivacao){modoAtivacao=false;mostrarStatusAcesso(premium()?'ativo':'nao-encontrado')}
+    else toast('Bem-vindo, '+(u.nome||'').split(' ')[0]+'! '+(premium()?'Seu acesso total está ativo. Bora gabaritar!':'Suas 10 questões comentadas estão liberadas. Bora gabaritar!'));
     renderTopo();
     if(googleCtxAtual==='gate'){atual=fila.find(q=>!estado.answeredIds.includes(q.id))||null;mostrar()}
     else renderPerfil();
@@ -1055,26 +1095,53 @@ async function respostaGoogle(resposta){
     googleEntrando=false;
   }
 }
-function cadastrar(ctx){
+let cadastrando=false;
+async function cadastrar(ctx){
+  if(cadastrando)return;
   const nome=document.getElementById('nome-'+ctx).value.trim();
-  const email=document.getElementById('email-'+ctx).value.trim();
+  const email=document.getElementById('email-'+ctx).value.trim().toLowerCase();
   const erro=document.getElementById('erro-'+ctx);
-  if(!nome||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
-    erro.textContent='Preenche seu nome e um e-mail válido pra gente liberar suas questões.';
-    erro.classList.add('show');return;
+  if(!nome&&!email){
+    erro.textContent='Preenche seu nome e seu e-mail pra gente liberar suas questões.';
+    erro.classList.add('show');document.getElementById('nome-'+ctx).focus();return;
   }
+  if(!nome){
+    erro.textContent='Falta só o seu nome (pode ser só o primeiro).';
+    erro.classList.add('show');document.getElementById('nome-'+ctx).focus();return;
+  }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    erro.textContent='Esse e-mail parece incompleto. Confere se tem @ e o final (ex.: voce@gmail.com).';
+    erro.classList.add('show');document.getElementById('email-'+ctx).focus();return;
+  }
+  erro.classList.remove('show');
+  const btn=document.getElementById('btn-cadastrar-'+ctx);
+  const textoBtn=btn?btn.textContent:'';
+  cadastrando=true;
+  if(btn){btn.disabled=true;btn.textContent='Salvando sua conta...'}
   localStorage.setItem('peq_usuario',JSON.stringify({nome:nome,email:email}));
-  sincronizarCadastro(nome,email);
+  let dados=null;
+  try{dados=await sincronizarCadastro(nome,email)}finally{
+    cadastrando=false;
+    if(btn&&document.body.contains(btn)){btn.disabled=false;btn.textContent=textoBtn}
+  }
   confete(80);tocar([523,659,784]);
-  toast('Conta criada, '+nome.split(' ')[0]+'! Suas 10 questões comentadas estão liberadas. Bora gabaritar!');
   renderTopo();
+  if(modoAtivacao){
+    modoAtivacao=false;
+    mostrarStatusAcesso(dados?(premium()?'ativo':'nao-encontrado'):'erro');
+  }else{
+    toast('Conta criada, '+nome.split(' ')[0]+'! '+(premium()
+      ?'Seu Plano Gabarite está ativo: acesso total liberado. Bora gabaritar!'
+      :'Suas 10 questões comentadas estão liberadas. Bora gabaritar!'));
+  }
   if(ctx==='gate'){atual=fila.find(q=>!estado.answeredIds.includes(q.id))||null;mostrar()}
   else renderPerfil();
 }
 function telaLogin(){
   document.getElementById('quiz-area').innerHTML=cabecalhoQuiz('Quase lá')
     +formCadastro('gate','Você já fez 2 questões grátis!',
-      'Sentiu o gostinho? Crie sua conta grátis e libere <b>10 questões comentadas</b>, salve seu XP e entre na liga. A gente cuida do seu progresso.');
+      'Sentiu o gostinho? Crie sua conta grátis e libere <b>10 questões comentadas</b>, salve seu XP e entre na liga. A gente cuida do seu progresso.'
+      +'<br><br><b>Já assinou o Plano Gabarite?</b> Entre com o <b>mesmo e-mail da compra</b> e o acesso total é reconhecido automaticamente.');
 }
 function telaPremium(){
   const u=usuario();
@@ -1091,11 +1158,89 @@ function telaPremium(){
     +'</ul>'
     +'<p class="price">R$ 9,90<span>/mês</span></p>'
     +'<p class="price-sub">Menos de 33 centavos por dia pra parar de perder ponto bobo.</p>'
-    +'<a class="btn btn-primary" href="https://pay.kiwify.com.br/Beender">Quero acesso total</a>'
+    +'<a class="btn btn-primary" href="'+esc(linkCheckoutGabarite('paywall_10'))+'">Quero acesso total</a>'
     +'<p class="micro">Garantia de 7 dias. Cancele quando quiser, sem burocracia.</p>'
-    +'<div class="stack"><button class="btn btn-ghost" onclick="irPara(\'inicio\')">Continuar explorando o app</button></div>'
+    +'<div class="stack"><button class="btn btn-ghost" onclick="iniciarAtivacao()">Já assinei · verificar meu acesso</button>'
+    +'<button class="btn btn-ghost" onclick="irPara(\'inicio\')">Continuar explorando o app</button></div>'
     +'</section>';
 }
+
+/* ---------- ativação do Plano Gabarite (pós-compra) ----------
+   Entrada: botão "Já assinei" ou link quiz.html?acesso=1 (página de
+   obrigado/e-mail da Kiwify). O plano é reconhecido pelo e-mail da compra:
+   o webhook grava a assinatura e /api/progresso devolve o plano atual. */
+let modoAtivacao=false,verificandoAcesso=false;
+function iniciarAtivacao(){
+  if(usuario()){verificarAcesso();return}
+  modoAtivacao=true;
+  irPara('perfil');
+}
+async function verificarAcesso(){
+  const u=usuario();
+  if(!u||!u.email){iniciarAtivacao();return}
+  if(verificandoAcesso)return;
+  verificandoAcesso=true;
+  mostrarStatusAcesso('verificando');
+  let dados=null;
+  try{dados=await sincronizarProgresso()}finally{verificandoAcesso=false}
+  mostrarStatusAcesso(dados?(premium()?'ativo':'nao-encontrado'):'erro');
+  if(viewAtual==='inicio')renderInicio();
+  else if(viewAtual==='perfil')renderPerfil();
+}
+function trocarEmailAcesso(){
+  fecharModalAcesso();
+  if(window.google&&google.accounts&&google.accounts.id)google.accounts.id.disableAutoSelect();
+  localStorage.removeItem('peq_usuario');
+  localStorage.removeItem('peq_plano');
+  renderTopo();
+  modoAtivacao=true;
+  irPara('perfil');
+}
+function estudarAgora(){fecharModalAcesso();jogar()}
+let focoAntesModal=null;
+function mostrarStatusAcesso(estadoAcesso){
+  const u=usuario(),email=u&&u.email?esc(u.email):'';
+  const m=document.getElementById('modal-acesso'),box=document.getElementById('modal-acesso-conteudo');
+  let html='';
+  if(estadoAcesso==='verificando'){
+    html='<h2 id="modal-acesso-titulo">Conferindo sua assinatura…</h2><p>Só um instante.</p>';
+  }else if(estadoAcesso==='ativo'){
+    confete(110);tocar([523,659,784,1046]);
+    html='<div class="medal">'+medalhaSVG()+'</div>'
+      +'<h2 id="modal-acesso-titulo">Plano Gabarite ativo!</h2>'
+      +'<p>Acesso total liberado'+(email?' para <b>'+email+'</b>':'')+': todas as '+QUESTOES.length+' questões e trilhas. Seu progresso fica salvo nesta conta.</p>'
+      +'<button class="btn btn-primary" onclick="estudarAgora()">Começar a estudar agora</button>'
+      +'<p class="micro">Dica: instale o app na tela inicial pra abrir direto na próxima vez.</p>';
+  }else if(estadoAcesso==='nao-encontrado'){
+    html='<h2 id="modal-acesso-titulo">Ainda não encontramos sua assinatura</h2>'
+      +'<p style="margin-bottom:12px">Você entrou com <b>'+email+'</b>, e não há Plano Gabarite ativo para esse e-mail ainda.</p>'
+      +'<ol style="text-align:left;color:#e6f0fb;line-height:1.5;padding-left:20px;margin:0 0 18px;font-size:14.5px">'
+      +'<li style="margin-bottom:8px"><b>É o mesmo e-mail da compra?</b> Confira no e-mail de confirmação da Kiwify. Se for outro, entre com ele.</li>'
+      +'<li style="margin-bottom:8px"><b>Acabou de pagar?</b> Pix e cartão costumam confirmar em poucos minutos; boleto, só após a compensação. Depois toque em “Verificar de novo”.</li>'
+      +'<li>Continua sem liberar? Fale com a gente no WhatsApp que a gente resolve.</li></ol>'
+      +'<div class="stack" style="margin-top:0"><button class="btn btn-primary" onclick="verificarAcesso()">Verificar de novo</button>'
+      +'<button class="btn btn-ghost" onclick="trocarEmailAcesso()">Entrar com o e-mail da compra</button>'
+      +'<a class="btn btn-ghost" href="'+linkWhatsAcesso()+'" target="_blank" rel="noopener">Falar no WhatsApp</a>'
+      +'<button class="btn btn-ghost" onclick="fecharModalAcesso()">Fechar</button></div>';
+  }else{
+    html='<h2 id="modal-acesso-titulo">Não consegui verificar agora</h2>'
+      +'<p>Parece que a conexão falhou. Sua assinatura não se perde: confira a internet e tente de novo.</p>'
+      +'<div class="stack" style="margin-top:0"><button class="btn btn-primary" onclick="verificarAcesso()">Tentar de novo</button>'
+      +'<button class="btn btn-ghost" onclick="fecharModalAcesso()">Fechar</button></div>';
+  }
+  box.innerHTML=html;
+  if(!m.classList.contains('show')){focoAntesModal=document.activeElement;m.classList.add('show')}
+  const alvo=box.querySelector('button,a')||box.querySelector('h2');
+  if(alvo){if(!alvo.matches('button,a'))alvo.setAttribute('tabindex','-1');alvo.focus()}
+}
+function fecharModalAcesso(){
+  document.getElementById('modal-acesso').classList.remove('show');
+  if(focoAntesModal&&document.body.contains(focoAntesModal))try{focoAntesModal.focus()}catch(e){}
+  focoAntesModal=null;
+}
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&document.getElementById('modal-acesso').classList.contains('show'))fecharModalAcesso();
+});
 
 /* ---------- ranking ---------- */
 function ligaAtual(){
@@ -1154,6 +1299,14 @@ function renderPerfil(){
   renderTopo();
   const area=document.getElementById('perfil-area');
   const u=usuario();
+  if(!u&&modoAtivacao){
+    area.innerHTML='<h1>Ative seu <span class="hl">Plano Gabarite</span></h1>'
+      +'<p class="sub">Obrigado pela assinatura! Falta só um passo: entre com o <b>mesmo e-mail que você usou na compra</b> (o que recebeu a confirmação da Kiwify). O app reconhece sua assinatura por ele.</p>'
+      +formCadastro('perfil','Entre com o e-mail da compra',
+        'Se entrar com o Google, use a conta Google desse mesmo e-mail. Seu progresso fica salvo e te acompanha em qualquer celular.')
+      +'<p class="micro" style="text-align:center">Problema para ativar? <a href="'+linkWhatsAcesso()+'" target="_blank" rel="noopener" style="color:var(--yellow)">Fale com a gente no WhatsApp</a>.</p>';
+    return;
+  }
   if(!u){
     area.innerHTML='<h1>Que bom te ver <span class="hl">por aqui</span></h1>'
       +'<p class="sub">Crie sua conta grátis pra liberar 10 questões comentadas e guardar seu XP com carinho.</p>'
@@ -1177,7 +1330,10 @@ function renderPerfil(){
     +'<div class="ach-grid" id="conquistas-perfil"></div>'
     +'<div class="card" style="margin-top:18px">'+linhaSom()+'</div>'
     +'<div class="stack">'
-    +(premium()?'':'<a class="btn btn-primary" href="https://pay.kiwify.com.br/Beender">Desbloquear acesso total · R$ 9,90/mês</a>')
+    +(premium()
+      ?'<button class="btn btn-primary" onclick="jogar()">Estudar agora</button>'
+      :'<a class="btn btn-primary" href="'+esc(linkCheckoutGabarite('perfil'))+'">Desbloquear acesso total · R$ 9,90/mês</a>'
+       +'<button class="btn btn-ghost" onclick="verificarAcesso()">Já assinei · verificar meu acesso</button>')
     +'<button class="btn btn-ghost" onclick="sair()">Sair da conta neste aparelho</button></div>'
     +'<p class="footer-note">Seu XP e suas conquistas ficam salvos neste aparelho mesmo se você sair.</p>';
   renderConquistas('conquistas-perfil');
@@ -1272,8 +1428,21 @@ if('serviceWorker' in navigator){
 /* ---------- início ---------- */
 checarConquistas();salvar();
 irPara('inicio');
-/* Ao abrir, confere no servidor se a assinatura virou premium. */
-sincronizarProgresso();
+/* Ao abrir, confere no servidor se a assinatura virou premium e, se o
+   plano mudou, redesenha a tela atual (antes só o topo era atualizado e o
+   assinante continuava vendo o banner de venda até trocar de aba). */
+(async function abrirApp(){
+  let pedeAtivacao=false;
+  try{pedeAtivacao=new URLSearchParams(location.search).has('acesso')}catch(e){}
+  if(pedeAtivacao){iniciarAtivacao();return}
+  const antes=premium();
+  await sincronizarProgresso();
+  if(premium()!==antes){
+    if(viewAtual==='inicio')renderInicio();
+    else if(viewAtual==='perfil')renderPerfil();
+    if(premium())toast('Plano Gabarite ativo! Acesso total liberado. Bora gabaritar!');
+  }
+})();
 </script>
 </body>
 </html>

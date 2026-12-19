@@ -47,7 +47,36 @@ function buscarPorChaves(obj, chaves, profundidade = 0) {
   return '';
 }
 
+// E-mail do COMPRADOR primeiro: o payload da Kiwify também traz e-mails
+// de produtor/afiliado (Commissions.commissioned_stores[].email). Se esse
+// bloco vier antes de Customer, a busca genérica pegaria o e-mail errado e
+// o cliente pagante ficaria sem premium.
+const CHAVES_COMPRADOR = ['customer', 'buyer', 'cliente', 'comprador', 'client'];
+function emailDoComprador(corpo) {
+  if (!corpo || typeof corpo !== 'object') return '';
+  const fontes = [corpo, corpo.data, corpo.order].filter(
+    (o) => o && typeof o === 'object',
+  );
+  for (const fonte of fontes) {
+    for (const [chave, valor] of Object.entries(fonte)) {
+      if (
+        CHAVES_COMPRADOR.includes(chave.toLowerCase()) &&
+        valor &&
+        typeof valor === 'object'
+      ) {
+        const email = normalizarEmail(
+          buscarPorChaves(valor, ['email', 'customer_email', 'buyer_email']),
+        );
+        if (emailValido(email)) return email;
+      }
+    }
+  }
+  return '';
+}
+
 function extrairEmail(corpo) {
+  const doComprador = emailDoComprador(corpo);
+  if (doComprador) return doComprador;
   const direto = buscarPorChaves(corpo, [
     'email',
     'customer_email',
