@@ -186,7 +186,8 @@ await caso('fluxo grátis intacto: 2 questões → gate com dica do e-mail da co
     api: { '/api/cadastro': { json: respostaUsuario('gratis') }, '/api/progresso': { json: respostaUsuario('gratis') } },
   });
   await page.goto(BASE + '/quiz.html');
-  await page.locator('#btn-jogar').click();
+  // 1º uso: o onboarding (pulável) leva direto à 1ª questão.
+  await page.getByRole('button', { name: 'Responder a 1ª questão' }).click();
   for (let i = 0; i < 2; i++) {
     await page.locator('.alts .alt').first().click();
     await page.locator('#feedback .btn').click();

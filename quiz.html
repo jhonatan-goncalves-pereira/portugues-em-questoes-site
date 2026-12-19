@@ -10,9 +10,29 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Português em Questões">
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="application-name" content="Português em Questões">
+<meta name="format-detection" content="telephone=no">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png">
+<!-- Splash do iOS ao abrir pela Tela de Início (retrato) -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/splash-1320x2868.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/splash-1206x2622.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/splash-1284x2778.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/splash-1242x2688.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/splash-750x1334.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/splash-640x1136.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/splash-1536x2048.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/splash-1668x2388.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/splash-2048x2732.png">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{
@@ -32,7 +52,8 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 button:active{transform:scale(.975)}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 .app{max-width:520px;margin:0 auto;min-height:100dvh;position:relative;
-  padding:calc(14px + var(--safe-t)) 16px calc(var(--nav-h) + var(--safe-b) + 28px)}
+  /* a safe-area do topo fica só no .topbar (antes era somada duas vezes no notch) */
+  padding:14px calc(16px + env(safe-area-inset-right,0px))  calc(var(--nav-h) + var(--safe-b) + 28px)}
 @media(min-width:760px){.app{max-width:560px;padding-left:22px;padding-right:22px}
   body{background:radial-gradient(1000px 600px at 80% -5%,rgba(255,196,0,.18),transparent 60%),#030d1a}
   .app{border-left:1px solid var(--line);border-right:1px solid var(--line);background:linear-gradient(180deg,rgba(11,42,82,.55),rgba(6,26,51,.25));box-shadow:var(--shadow)}}
@@ -264,7 +285,51 @@ h1 .hl{color:var(--yellow)}
 .escudo-linha{display:flex;align-items:center;gap:12px;margin-top:14px;background:rgba(45,212,191,.10);border:1px solid rgba(45,212,191,.4);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.45}
 .escudo-linha svg{width:26px;height:26px;flex:0 0 auto}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-.tag,.chip{font-size:12px!important;padding:4px 10px!important;border-radius:999px!important}.alt.certa{background:#16a34a!important;color:#fff!important}.alt.errada{background:#dc2626!important;color:#fff!important}.alt.certa{background:#16a34a!important;color:#fff!important;opacity:1!important}.alt.errada{background:#dc2626!important;color:#fff!important;opacity:1!important}</style>
+.tag,.chip{font-size:12px!important;padding:4px 10px!important;border-radius:999px!important}.alt.certa{background:#16a34a!important;color:#fff!important}.alt.errada{background:#dc2626!important;color:#fff!important}.alt.certa{background:#16a34a!important;color:#fff!important;opacity:1!important}.alt.errada{background:#dc2626!important;color:#fff!important;opacity:1!important}
+/* ---------- PWA: convite de instalação, onboarding, app instalado ---------- */
+html{-webkit-text-size-adjust:100%}
+button,.btn,.bottom-nav{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.metas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.meta-op{min-height:48px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-weight:900;font-size:17px}
+.meta-op.ativa{background:var(--yellow);color:var(--ink);border-color:var(--yellow)}
+.install-sheet{position:fixed;left:50%;transform:translate(-50%,24px);z-index:55;width:min(94vw,500px);
+  bottom:calc(var(--nav-h) + var(--safe-b) + 12px);background:#0e2f57;border:1px solid rgba(255,196,0,.5);
+  border-radius:20px;padding:14px 14px 14px 16px;box-shadow:var(--shadow);display:none;opacity:0;
+  transition:opacity .25s,transform .25s}
+.install-sheet.show{display:block;opacity:1;transform:translate(-50%,0)}
+.install-sheet .row{display:flex;align-items:center;gap:12px}
+.install-sheet img{width:48px;height:48px;border-radius:12px;flex:0 0 auto}
+.install-sheet b{display:block;font-size:15.5px}
+.install-sheet p{margin:2px 0 0;color:var(--muted);font-size:13.5px;line-height:1.4}
+.install-sheet .acoes{display:flex;gap:8px;margin-top:12px}
+.install-sheet .acoes .btn{min-height:46px;font-size:15.5px;border-radius:14px}
+.install-sheet .fechar{position:absolute;top:6px;right:6px;width:44px;height:44px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.install-sheet .fechar svg{width:18px;height:18px}
+.ios-passos{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:14px;color:#e6f0fb}
+.ios-passos li{display:flex;align-items:center;gap:10px;line-height:1.4}
+.ios-passos .n{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--yellow);color:var(--ink);
+  font-weight:900;display:flex;align-items:center;justify-content:center;font-size:13px}
+.ios-passos svg{width:20px;height:20px;vertical-align:-4px}
+.onb{position:fixed;inset:0;z-index:80;display:none;overflow-y:auto;
+  background:radial-gradient(700px 400px at 80% -10%,rgba(255,196,0,.22),transparent 60%),linear-gradient(180deg,#04101f,#061a33);
+  padding:calc(24px + var(--safe-t)) 20px calc(24px + var(--safe-b))}
+.onb.show{display:flex}
+.onb .wrap{max-width:440px;margin:auto;width:100%;text-align:center}
+.onb .mascote{width:112px;height:112px;margin:0 auto 14px;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+.onb h2{font-size:clamp(24px,7vw,30px);line-height:1.15;margin:0 0 8px}
+.onb h2 .hl{color:var(--yellow)}
+.onb .lead{color:var(--muted);line-height:1.5;margin:0 0 18px;font-size:15.5px}
+.onb .regras{display:flex;flex-direction:column;gap:10px;text-align:left;margin:0 0 22px}
+.onb .regra{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.06);border:1px solid var(--line);
+  border-radius:18px;padding:13px 14px}
+.onb .regra .ic{width:44px;height:44px;flex:0 0 auto;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  background:rgba(255,196,0,.16)}
+.onb .regra .ic svg{width:24px;height:24px}
+.onb .regra b{display:block;font-size:15.5px}.onb .regra span{color:var(--muted);font-size:13.5px;line-height:1.4}
+.onb .pular{display:block;margin:12px auto 0;min-height:48px;padding:0 18px;color:var(--muted);font-weight:800;font-size:15px}
+@media(display-mode:standalone){.footer-note{margin-bottom:6px}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -322,9 +387,10 @@ h1 .hl{color:var(--yellow)}
       <span id="btn-jogar-texto">Jogar agora</span>
     </button>
     <p class="play-sub" id="play-sub"></p>
-    <button class="btn btn-ghost" id="btn-instalar" style="display:none;margin-top:10px" onclick="instalarApp()">Instalar o app no celular</button>
+    <button class="btn btn-ghost" id="btn-instalar" style="display:none;margin-top:10px" onclick="instalarApp('inicio')">Instalar o app no celular</button>
 
     <section class="card feature-card dia" id="card-dia" aria-label="Questão do dia"></section>
+    <section class="card feature-card dia" id="card-caderno" aria-label="Caderno de erros" hidden></section>
     <section class="card feature-card duelo" id="card-duelo" aria-label="Duelo relâmpago"></section>
 
     <div class="section-head"><h2>Trilhas por tema</h2><span id="trilhas-resumo"></span></div>
@@ -379,6 +445,8 @@ h1 .hl{color:var(--yellow)}
   </button>
 </nav>
 
+<div class="install-sheet" id="install-sheet" role="dialog" aria-modal="false" aria-labelledby="install-titulo"></div>
+<div class="onb" id="onboarding" role="dialog" aria-modal="true" aria-labelledby="onb-titulo"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="confetti" aria-hidden="true"></div>
 <div class="modal" id="modal-nivel" role="dialog" aria-modal="true" aria-labelledby="modal-nivel-titulo">
@@ -426,7 +494,9 @@ const CONQUISTAS=[
 ];
 const LIGAS=[{nome:'Bronze',xp:0,cor:'#e8a06a'},{nome:'Prata',xp:50,cor:'#d7e3f0'},{nome:'Ouro',xp:120,cor:'#ffc400'},{nome:'Platina',xp:220,cor:'#2dd4bf'},{nome:'Diamante',xp:350,cor:'#7dd3fc'}];
 const APP_URL='https://portugues-em-questoes-site.vercel.app/quiz.html';
-const META_DIARIA=5;
+const META_DIARIA=5; /* padrão; a pessoa pode trocar no Perfil */
+const METAS_POSSIVEIS=[3,5,10,20];
+function metaDiaria(){const m=Number(estado&&estado.metaDiaria);return METAS_POSSIVEIS.includes(m)?m:META_DIARIA}
 /* ---------- checkout do Plano Gabarite (Kiwify) + rastreio ----------
    Mesmo checkout Kiwify de sempre (Beender = Plano Gabarite R$ 9,90/mês).
    Só acrescenta a origem: UTMs/src/sck/fbclid com que a pessoa chegou ao
@@ -439,6 +509,10 @@ const PARAMS_RASTREIO=['utm_source','utm_medium','utm_campaign','utm_content','u
     const p=new URLSearchParams(location.search),o={};
     PARAMS_RASTREIO.forEach(k=>{const v=p.get(k);if(v)o[k]=v.slice(0,200)});
     if(Object.keys(o).length)sessionStorage.setItem('peq_origem',JSON.stringify(o));
+    /* 1º toque (para métricas do funil): guardado uma vez, sem fbclid */
+    if(!localStorage.getItem('peq_origem_primeira')){
+      localStorage.setItem('peq_origem_primeira',JSON.stringify({us:o.utm_source||'',uc:o.utm_campaign||'',src:o.src||''}));
+    }
   }catch(e){}
 })();
 function linkCheckoutGabarite(posicao){
@@ -462,6 +536,7 @@ function lerJSON(chave,padrao){try{const v=JSON.parse(localStorage.getItem(chave
 let estado=Object.assign({xp:0,acertos:0,respondidas:0,answeredIds:[],streak:0,lastDay:'',todayDate:'',todayCount:0,conquistas:[],
   semanaXP:{semana:'',xp:0},escudoUsadoSemana:'',diaFeito:'',diaAcertou:null,duelosFeitos:0,duelosVencidos:0},lerJSON('peq_estado',{}));
 if(!estado.semanaXP||typeof estado.semanaXP!=='object')estado.semanaXP={semana:'',xp:0};
+if(!Array.isArray(estado.erradas))estado.erradas=[]; /* caderno de erros (ids) */
 let somLigado=localStorage.getItem('peq_som')==='1';
 function salvar(){localStorage.setItem('peq_estado',JSON.stringify(estado))}
 function usuario(){return lerJSON('peq_usuario',null)}
@@ -571,7 +646,26 @@ function fecharModal(){document.getElementById('modal-nivel').classList.remove('
 
 /* ---------- navegação ---------- */
 let viewAtual='inicio';
-function irPara(view){
+/* Voltar do Android/gesto do iPhone: telas internas ganham uma entrada no
+   histórico; voltar leva ao Início em vez de fechar o app instalado. */
+let pilhaApp=0,ignorarPop=false;
+function historicoApp(view){
+  try{
+    if(view==='inicio'){if(pilhaApp>0){pilhaApp=0;ignorarPop=true;history.back()}}
+    else if(pilhaApp===0){history.pushState({peqView:view},'');pilhaApp=1}
+    else history.replaceState({peqView:view},'');
+  }catch(e){}
+}
+window.addEventListener('popstate',function(e){
+  if(ignorarPop){ignorarPop=false;return}
+  const v=(e.state&&e.state.peqView)||'inicio';
+  pilhaApp=v==='inicio'?0:1;
+  if(document.getElementById('modal-acesso').classList.contains('show'))fecharModalAcesso();
+  fecharModal();
+  irPara(v,true);
+});
+function irPara(view,doHistorico){
+  if(!doHistorico&&view!==viewAtual)historicoApp(view);
   viewAtual=view;
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+view));
   ['inicio','quiz','ranking','perfil'].forEach(n=>{
@@ -581,6 +675,7 @@ function irPara(view){
   if(view==='inicio')renderInicio();
   if(view==='ranking')renderRanking();
   if(view==='perfil')renderPerfil();
+  if(view!=='inicio')esconderConvite();
 }
 
 /* ---------- início ---------- */
@@ -599,6 +694,7 @@ function renderTopo(){
 }
 function renderInicio(){
   renderTopo();
+  if(typeof agendarConvite==='function')agendarConvite();
   const u=usuario(),hora=new Date().getHours();
   const periodo=hora<12?'Bom dia':(hora<18?'Boa tarde':'Boa noite');
   document.getElementById('saudacao').innerHTML=u
@@ -610,14 +706,15 @@ function renderInicio(){
                 'Constância vence talento. Mais uma rodada?',
                 'Seu eu aprovado está te esperando. Bora treinar.']);
   const feitasHoje=estado.todayDate===hoje()?estado.todayCount:0;
-  const pct=Math.min(100,Math.round(feitasHoje/META_DIARIA*100));
+  const meta=metaDiaria();
+  const pct=Math.min(100,Math.round(feitasHoje/meta*100));
   document.getElementById('ring-num').textContent=pct+'%';
   document.getElementById('ring-fill').style.strokeDashoffset=String(264-264*pct/100);
   const nv=nivel();
   document.getElementById('nivel-titulo').textContent='Nível '+nv+' · '+NIVEIS[Math.min(nv-1,NIVEIS.length-1)];
-  document.getElementById('nivel-sub').textContent=feitasHoje>=META_DIARIA
+  document.getElementById('nivel-sub').textContent=feitasHoje>=meta
     ? 'Meta do dia batida! Você fez '+feitasHoje+' questões hoje. Orgulho define.'
-    : 'Meta de hoje: '+feitasHoje+' de '+META_DIARIA+' questões. Faltam '+(META_DIARIA-feitasHoje)+' pra fechar o dia.';
+    : 'Meta de hoje: '+feitasHoje+' de '+meta+' questões. Faltam '+(meta-feitasHoje)+' pra fechar o dia.';
   document.getElementById('nivel-bar').style.width=(estado.xp%100)+'%';
   document.getElementById('stat-xp').textContent=estado.xp;
   document.getElementById('stat-streak').textContent=estado.streak;
@@ -636,7 +733,7 @@ function renderInicio(){
       +'<b>'+esc(t.tema)+'</b><small>'+t.feitas+' de '+t.total+' questões'+(p===100?' · trilha completa':'')+'</small>'
       +'<span class="bar"><i style="width:'+p+'%"></i></span></button>';
   }).join('');
-  renderDia();renderDueloHome();
+  renderDia();renderCaderno();renderDueloHome();
   renderConquistas('conquistas-home');
   const desbloqueadas=CONQUISTAS.filter(c=>estado.conquistas.includes(c.id)).length;
   document.getElementById('conquistas-resumo').textContent=desbloqueadas+' de '+CONQUISTAS.length;
@@ -674,6 +771,25 @@ function renderDia(){
       ?'<div class="row-btns"><button class="btn btn-primary" onclick="compartilharResultado()">Compartilhar resultado</button>'
        +'<button class="btn btn-ghost" onclick="criarDuelo()">Desafiar um amigo</button></div>'
       :'<button class="btn btn-primary" onclick="jogarDia()">Responder a questão do dia</button>');
+}
+/* ---------- caderno de erros ---------- */
+function revisarErros(){
+  const qs=estado.erradas.map(id=>QUESTOES.find(q=>q.id===id)).filter(Boolean).slice(0,10);
+  if(!qs.length){toast('Nenhuma questão no caderno de erros agora. Bora pra próxima!');return}
+  modoJogo='revisao';
+  sessao={questoes:qs,idx:0,acertos:0,inicio:Date.now(),codigo:'',desafiante:null};
+  fila=qs;filaTitulo='Caderno de erros';
+  irPara('quiz');mostrar();
+}
+function renderCaderno(){
+  const el=document.getElementById('card-caderno');if(!el)return;
+  const n=estado.erradas.filter(id=>QUESTOES.some(q=>q.id===id)).length;
+  if(!n){el.hidden=true;el.innerHTML='';return}
+  el.hidden=false;
+  el.innerHTML='<span class="tag" style="background:#ff9f43">Caderno de erros</span>'
+    +'<h2>'+(n===1?'1 questão':n+' questões')+' pra revisar</h2>'
+    +'<p>Quem revisa o que errou para de errar igual na prova. Acertou na revisão, sai do caderno e vale <b>+5 XP</b>.</p>'
+    +'<button class="btn btn-primary" onclick="revisarErros()">Revisar '+(n>10?'10 agora':(n===1?'agora':'as '+n))+'</button>';
 }
 function jogarDia(){
   if(estado.diaFeito===hoje()){toast('Questão do dia já respondida. Amanhã tem uma nova, igual pra todo mundo!');return}
@@ -818,7 +934,7 @@ function mostrar(){
     }
   }
   respondida=false;
-  const posicao=modoJogo==='duelo'?(sessao.idx+1)+' de 5':(modoJogo==='dia'?'do dia':estado.respondidas+1);
+  const posicao=modoJogo==='duelo'?(sessao.idx+1)+' de 5':(modoJogo==='dia'?'do dia':(modoJogo==='revisao'?(sessao.idx+1)+' de '+sessao.questoes.length:estado.respondidas+1));
   area.innerHTML=cabecalhoQuiz('Questão '+posicao)
     +'<section class="card">'
     +'<div class="chips"><span class="chip">'+esc(atual.tema)+'</span><span class="chip chip-alt">'+esc(atual.dificuldade)+'</span><span class="chip chip-alt">'+esc(filaTitulo)+'</span></div>'
@@ -829,11 +945,15 @@ function mostrar(){
     +'<div class="feedback" id="feedback" aria-live="polite"></div>'
     +'</section>';
 }
-let avisoEscudo='';
+let avisoEscudo='',avisoMeta='';
 function registrarDia(){
   const h=hoje();
   if(estado.todayDate!==h){estado.todayDate=h;estado.todayCount=0}
   estado.todayCount++;
+  if(estado.todayCount===metaDiaria()){
+    avisoMeta='Meta do dia batida: '+metaDiaria()+' questões! Sua sequência agradece.';
+    registrarEvento('meta_batida',String(metaDiaria()),'dia');
+  }
   if(estado.lastDay!==h){
     if(!estado.lastDay||estado.streak===0){
       estado.streak=1;
@@ -866,11 +986,18 @@ function responder(idx,btn){
     else b.classList.add('apagada');
   });
   const ehSessao=modoJogo!=='normal'&&sessao;
+  registrarEvento('primeira_questao',faixaTempo(performance.now()),'sempre');
+  /* caderno de erros: errou entra; acertou na revisão sai */
+  if(!acertou&&!estado.erradas.includes(atual.id))estado.erradas.push(atual.id);
   if(ehSessao){
     if(acertou)sessao.acertos++;
     if(modoJogo==='dia'){
       ganharXP(acertou?15:5);
       estado.diaFeito=hoje();estado.diaAcertou=acertou;
+    }
+    if(modoJogo==='revisao'){
+      ganharXP(acertou?5:1);
+      if(acertou)estado.erradas=estado.erradas.filter(id=>id!==atual.id);
     }
   }else{
     ganharXP(acertou?10:2);
@@ -889,12 +1016,13 @@ function responder(idx,btn){
   const fb=document.getElementById('feedback');
   fb.className='feedback show '+(acertou?'ok':'no');
   fb.innerHTML='<h3>'+(acertou
-      ?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2ecc71"/><path d="m8 12.4 2.7 2.7L16.2 9.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'+escolher(FRASES_ACERTO)+(modoJogo==='dia'?' +15 XP':(modoJogo==='duelo'?'':' +10 XP'))
+      ?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2ecc71"/><path d="m8 12.4 2.7 2.7L16.2 9.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'+escolher(FRASES_ACERTO)+(modoJogo==='dia'?' +15 XP':(modoJogo==='duelo'?'':(modoJogo==='revisao'?' +5 XP · saiu do caderno':' +10 XP')))
       :'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ff5a5a"/><path d="m9 9 6 6m0-6-6 6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>'+escolher(FRASES_ERRO)+' Gabarito: '+atual.gabarito)
     +'</h3><p>'+esc(atual.comentario)+'</p>'
     +'<button class="btn btn-primary" onclick="proxima()">'+rotuloBotao+'</button>';
   fb.scrollIntoView({behavior:'smooth',block:'nearest'});
   if(avisoEscudo){const msg=avisoEscudo;avisoEscudo='';setTimeout(()=>toast(msg),900)}
+  else if(avisoMeta){const msg=avisoMeta;avisoMeta='';setTimeout(()=>{toast(msg);confete(70)},900)}
   if(nivel()>nivelAntes){
     setTimeout(()=>{
       document.getElementById('modal-nivel-texto').textContent='Você alcançou o Nível '+nivel()+' · '+NIVEIS[Math.min(nivel()-1,NIVEIS.length-1)]+'. Seu esforço está virando resultado, continua assim!';
@@ -910,6 +1038,21 @@ function proxima(){
 }
 function telaResultado(){
   const area=document.getElementById('quiz-area');
+  if(modoJogo==='revisao'&&sessao){
+    const total=sessao.questoes.length,ok=sessao.acertos;
+    registrarEvento('revisao_erros',ok===total?'tudo_certo':'parcial','dia');
+    confete(ok?70:25);
+    area.innerHTML=cabecalhoQuiz('Revisão concluída')
+      +'<section class="card auth">'
+      +'<div class="big-logo" style="width:84px;height:84px">'+logoSVG()+'</div>'
+      +'<h2>'+(ok===total?'Caderno limpo nessa rodada!':'Revisão feita: '+ok+' de '+total)+'</h2>'
+      +'<p class="welcome">'+(ok?'As que você acertou saíram do caderno. ':'')
+      +(estado.erradas.length?'Ainda '+(estado.erradas.length===1?'resta 1 questão':'restam '+estado.erradas.length+' questões')+' para revisar.':'Nenhum erro pendente agora.')+'</p>'
+      +'<div class="stack">'+(estado.erradas.length?'<button class="btn btn-primary" onclick="revisarErros()">Revisar de novo</button>':'')
+      +'<button class="btn btn-ghost" onclick="irPara(\'inicio\')">Voltar ao início</button></div></section>';
+    modoJogo='normal';sessao=null;salvar();renderTopo();
+    return;
+  }
   if(modoJogo==='dia'&&sessao){
     confete(estado.diaAcertou?90:35);
     area.innerHTML=cabecalhoQuiz('Questão do dia')
@@ -1083,6 +1226,7 @@ async function respostaGoogle(resposta){
     const u=dados.usuario;
     localStorage.setItem('peq_usuario',JSON.stringify({nome:u.nome,email:u.email,foto:u.foto||''}));
     aplicarServidor(dados); /* plano (premium/grátis) + progresso do servidor */
+    registrarEvento('cadastro','google','sempre');
     confete(80);tocar([523,659,784]);
     if(modoAtivacao){modoAtivacao=false;mostrarStatusAcesso(premium()?'ativo':'nao-encontrado')}
     else toast('Bem-vindo, '+(u.nome||'').split(' ')[0]+'! '+(premium()?'Seu acesso total está ativo. Bora gabaritar!':'Suas 10 questões comentadas estão liberadas. Bora gabaritar!'));
@@ -1120,7 +1264,7 @@ async function cadastrar(ctx){
   if(btn){btn.disabled=true;btn.textContent='Salvando sua conta...'}
   localStorage.setItem('peq_usuario',JSON.stringify({nome:nome,email:email}));
   let dados=null;
-  try{dados=await sincronizarCadastro(nome,email)}finally{
+  try{dados=await sincronizarCadastro(nome,email);if(dados)registrarEvento('cadastro','email','sempre')}finally{
     cadastrando=false;
     if(btn&&document.body.contains(btn)){btn.disabled=false;btn.textContent=textoBtn}
   }
@@ -1138,12 +1282,14 @@ async function cadastrar(ctx){
   else renderPerfil();
 }
 function telaLogin(){
+  registrarEvento('cadastro_pedido','gate_2','dia');
   document.getElementById('quiz-area').innerHTML=cabecalhoQuiz('Quase lá')
     +formCadastro('gate','Você já fez 2 questões grátis!',
       'Sentiu o gostinho? Crie sua conta grátis e libere <b>10 questões comentadas</b>, salve seu XP e entre na liga. A gente cuida do seu progresso.'
       +'<br><br><b>Já assinou o Plano Gabarite?</b> Entre com o <b>mesmo e-mail da compra</b> e o acesso total é reconhecido automaticamente.');
 }
 function telaPremium(){
+  registrarEvento('paywall_visto','paywall_10','dia');
   const u=usuario();
   const primeiroNome=u?u.nome.split(' ')[0]:'';
   document.getElementById('quiz-area').innerHTML=cabecalhoQuiz('Plano Gabarite')
@@ -1205,6 +1351,7 @@ function mostrarStatusAcesso(estadoAcesso){
   if(estadoAcesso==='verificando'){
     html='<h2 id="modal-acesso-titulo">Conferindo sua assinatura…</h2><p>Só um instante.</p>';
   }else if(estadoAcesso==='ativo'){
+    registrarEvento('acesso_ativado','-','sempre');
     confete(110);tocar([523,659,784,1046]);
     html='<div class="medal">'+medalhaSVG()+'</div>'
       +'<h2 id="modal-acesso-titulo">Plano Gabarite ativo!</h2>'
@@ -1241,6 +1388,84 @@ function fecharModalAcesso(){
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'&&document.getElementById('modal-acesso').classList.contains('show'))fecharModalAcesso();
 });
+
+/* ---------- métricas de uso anônimas ----------
+   Só nome do evento + origem (utm/src do 1º acesso) + plataforma + um rótulo
+   curto. Sem nome, e-mail, id ou fbclid. Cada evento tem regra de repetição:
+   'sempre' = 1x por aparelho, 'dia' = 1x por dia, '' = toda vez.
+   Envio em segundo plano para /api/evento; falha nunca afeta o app.
+   Módulo genérico: reaproveitável em outro app trocando a lista no backend. */
+const EV_FILA='peq_ev_fila',EV_FEITOS='peq_ev_feitos';
+function plataformaAtual(){
+  const ua=navigator.userAgent||'';
+  try{if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)return 'app'}catch(e){}
+  if(/Instagram|FBAN|FBAV|FB_IAB|Messenger|TikTok/i.test(ua))return 'inapp';
+  if(/iPhone|iPad|iPod/i.test(ua))return 'ios';
+  if(/Android/i.test(ua))return 'android';
+  return 'desktop';
+}
+function origemPrimeira(){
+  try{return JSON.parse(localStorage.getItem('peq_origem_primeira'))||{}}catch(e){return {}}
+}
+function registrarEvento(nome,detalhe,repeticao){
+  try{
+    const feitos=lerJSON(EV_FEITOS,{});
+    const chave=nome+'|'+(repeticao==='sempre'?'':(detalhe||''));
+    if(repeticao==='sempre'&&feitos[chave])return false;
+    if(repeticao==='dia'&&feitos[chave]===hoje())return false;
+    if(repeticao){feitos[chave]=repeticao==='sempre'?'1':hoje();localStorage.setItem(EV_FEITOS,JSON.stringify(feitos))}
+    const o=origemPrimeira();
+    const fila=lerJSON(EV_FILA,[]);
+    fila.push({e:nome,o:{us:o.us||'',uc:o.uc||'',src:o.src||''},p:plataformaAtual(),x:String(detalhe||'-').slice(0,40)});
+    localStorage.setItem(EV_FILA,JSON.stringify(fila.slice(-50)));
+    agendarEnvioEventos();
+    return true;
+  }catch(e){return false}
+}
+let timerEventos=null,enviandoEventos=false;
+function agendarEnvioEventos(){clearTimeout(timerEventos);timerEventos=setTimeout(enviarEventos,1500)}
+async function enviarEventos(){
+  if(enviandoEventos||!navigator.onLine)return;
+  const fila=lerJSON(EV_FILA,[]);if(!fila.length)return;
+  const lote=fila.slice(0,20);
+  enviandoEventos=true;
+  try{
+    const r=await fetch('/api/evento',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({eventos:lote})});
+    if(r.ok){
+      const resto=lerJSON(EV_FILA,[]).slice(lote.length);
+      localStorage.setItem(EV_FILA,JSON.stringify(resto));
+      if(resto.length)agendarEnvioEventos();
+    }
+  }catch(e){}finally{enviandoEventos=false}
+}
+function faixaTempo(ms){
+  const s=ms/1000;
+  return s<30?'<30s':(s<60?'30-60s':(s<180?'1-3min':'>3min'));
+}
+function diasEntre(a,b){return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000)}
+/* Abertura do app + retorno D1/D7 (coorte 'novo' = 1º acesso já com métricas). */
+function eventosDeAbertura(){
+  const h=hoje();
+  if(!estado.primeiroDia){
+    estado.primeiroDia=h;
+    estado.coorte=(estado.respondidas>0||usuario())?'legado':'novo';
+    salvar();
+  }
+  const d=diasEntre(estado.primeiroDia,h);
+  registrarEvento('app_aberto',d===0?'dia0':'retorno','dia');
+  if(d===1)registrarEvento('retorno_d1',estado.coorte||'novo','sempre');
+  if(d>=7&&d<=13)registrarEvento('retorno_d7',estado.coorte||'novo','sempre');
+}
+/* Cliques no checkout Kiwify (qualquer link), com o ponto de clique. */
+document.addEventListener('click',function(e){
+  const a=e.target&&e.target.closest&&e.target.closest('a[href*="pay.kiwify.com.br"]');
+  if(!a)return;
+  let ponto='outro';
+  try{const u=new URL(a.href);ponto=u.searchParams.get('utm_content')||(u.pathname==='/dycCxLD'?'essencial':'outro')}catch(err){}
+  registrarEvento('checkout_clicado',ponto,'dia');
+  enviarEventos();
+},true);
+addEventListener('online',agendarEnvioEventos);
 
 /* ---------- ranking ---------- */
 function ligaAtual(){
@@ -1312,7 +1537,8 @@ function renderPerfil(){
       +'<p class="sub">Crie sua conta grátis pra liberar 10 questões comentadas e guardar seu XP com carinho.</p>'
       +formCadastro('perfil','Bem-vindo ao Português em Questões',
         'Aqui você treina um pouquinho todo dia, sobe de nível e chega na prova confiante. A gente caminha junto com você.')
-      +'<div class="card" style="margin-top:14px">'+linhaSom()+'</div>';
+      +'<div class="card" style="margin-top:14px">'+linhaSom()+'</div>'
+      +cardInstalarPerfil();
     return;
   }
   const precisao=estado.respondidas?Math.round(estado.acertos/estado.respondidas*100):0;
@@ -1328,6 +1554,7 @@ function renderPerfil(){
     +'<div class="stat"><b>'+estado.streak+'</b><span>dias seguidos</span></div></div>'
     +'<div class="section-head"><h2>Conquistas</h2><span>'+estado.conquistas.length+' de '+CONQUISTAS.length+'</span></div>'
     +'<div class="ach-grid" id="conquistas-perfil"></div>'
+    +cardMeta()
     +'<div class="card" style="margin-top:18px">'+linhaSom()+'</div>'
     +'<div class="stack">'
     +(premium()
@@ -1335,8 +1562,23 @@ function renderPerfil(){
       :'<a class="btn btn-primary" href="'+esc(linkCheckoutGabarite('perfil'))+'">Desbloquear acesso total · R$ 9,90/mês</a>'
        +'<button class="btn btn-ghost" onclick="verificarAcesso()">Já assinei · verificar meu acesso</button>')
     +'<button class="btn btn-ghost" onclick="sair()">Sair da conta neste aparelho</button></div>'
+    +cardInstalarPerfil()
     +'<p class="footer-note">Seu XP e suas conquistas ficam salvos neste aparelho mesmo se você sair.</p>';
   renderConquistas('conquistas-perfil');
+}
+function cardMeta(){
+  const m=metaDiaria();
+  return '<div class="card" style="margin-top:18px"><div class="switch-row"><div><b>Meta diária</b>'
+    +'<p>Quantas questões por dia fecham sua meta. Comece leve e aumente.</p></div></div>'
+    +'<div class="metas" role="group" aria-label="Meta diária">'
+    +METAS_POSSIVEIS.map(v=>'<button class="meta-op'+(v===m?' ativa':'')+'" aria-pressed="'+(v===m)+'" onclick="definirMeta('+v+')">'+v+'</button>').join('')
+    +'</div></div>';
+}
+function definirMeta(v){
+  if(!METAS_POSSIVEIS.includes(v))return;
+  estado.metaDiaria=v;salvar();
+  toast('Meta diária: '+v+' questões. Bora!');
+  renderPerfil();
 }
 function linhaSom(){
   return '<div class="switch-row"><div><b>Sons do app</b><p>Um sonzinho gostoso ao acertar e subir de nível. Desligado por padrão.</p></div>'
@@ -1353,54 +1595,184 @@ function sair(){
 /* ---------- PWA: instalar uma vez + atualizar sozinho ---------- */
 var promptInstalar=null;
 var btnInstalar=document.getElementById('btn-instalar');
+var UA=navigator.userAgent||'';
+var ehIOS=/iPhone|iPad|iPod/i.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var ehNavegadorInterno=/Instagram|FBAN|FBAV|FB_IAB|Messenger|Line\/|TikTok|Snapchat/i.test(UA);
 function appEmModoStandalone(){
-  return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||
+  return (window.matchMedia&&(window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches))||
     window.navigator.standalone===true||
     (document.referrer&&document.referrer.indexOf('android-app://')===0);
 }
 function appJaInstalado(){
   try{return appEmModoStandalone()||localStorage.getItem('peq_app_instalado')==='1';}catch(e){return appEmModoStandalone();}
 }
+function conviteDispensado(){try{return !!localStorage.getItem('peq_instalar_dispensado_em')}catch(e){return false}}
 function esconderBotaoInstalar(){if(btnInstalar)btnInstalar.style.display='none';}
 function registrarEscolhaInstalacao(choice){
-  esconderBotaoInstalar();
+  esconderBotaoInstalar();esconderConvite();
   try{
     if(choice&&choice.outcome==='accepted')localStorage.setItem('peq_app_instalado','1');
     else localStorage.setItem('peq_instalar_dispensado_em',String(Date.now()));
   }catch(e){}
 }
-function instalacaoDispensadaRecentemente(){
-  try{
-    var t=Number(localStorage.getItem('peq_instalar_dispensado_em')||0);
-    return t>0&&(Date.now()-t)<30*24*60*60*1000;
-  }catch(e){return false;}
-}
-if(appJaInstalado()){
+if(appEmModoStandalone()){
   esconderBotaoInstalar();
   try{localStorage.setItem('peq_app_instalado','1');}catch(e){}
 }
 if(navigator.getInstalledRelatedApps){
   navigator.getInstalledRelatedApps().then(function(apps){
-    if(apps&&apps.length){try{localStorage.setItem('peq_app_instalado','1');}catch(e){}esconderBotaoInstalar();}
+    if(apps&&apps.length){try{localStorage.setItem('peq_app_instalado','1');}catch(e){}esconderBotaoInstalar();esconderConvite();}
   }).catch(function(){});
 }
 window.addEventListener('beforeinstallprompt',function(e){
   e.preventDefault();
-  if(appJaInstalado()||instalacaoDispensadaRecentemente()){esconderBotaoInstalar();return;}
+  if(appEmModoStandalone())return;
+  /* O Chrome só dispara este evento se o app NÃO está instalado: se a marca
+     local dizia "instalado", a pessoa desinstalou. */
+  try{localStorage.removeItem('peq_app_instalado')}catch(err){}
   promptInstalar=e;
-  if(btnInstalar)btnInstalar.style.display='flex';
+  if(btnInstalar&&!conviteDispensado())btnInstalar.style.display='flex';
+  agendarConvite();
 });
-function instalarApp(){
-  if(appJaInstalado()){esconderBotaoInstalar();return}
-  if(!promptInstalar){toast('No menu do navegador, toque em “Adicionar à tela inicial” pra instalar o app.');return}
-  var p=promptInstalar;promptInstalar=null;esconderBotaoInstalar();
-  p.prompt();
-  p.userChoice.then(function(c){registrarEscolhaInstalacao(c);});
-}
 window.addEventListener('appinstalled',function(){
   promptInstalar=null;
+  registrarEvento('app_instalado','-','sempre');
   try{localStorage.setItem('peq_app_instalado','1');}catch(e){}
-  esconderBotaoInstalar();
+  esconderBotaoInstalar();esconderConvite();
+  toast('App instalado! Agora ele abre direto da tela inicial, sem barra do navegador.');
+});
+/* Como instalar nesta plataforma: 'prompt' (Android/Chrome com evento),
+   'ios' (Safari do iPhone), 'interno' (Instagram etc.: precisa abrir no
+   navegador), 'menu' (outros navegadores) ou null (já instalado). */
+function modoInstalacao(){
+  if(appEmModoStandalone())return null;
+  if(ehNavegadorInterno)return 'interno';
+  if(promptInstalar)return 'prompt';
+  if(ehIOS)return 'ios';
+  return 'menu';
+}
+var X_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+var COMPARTILHAR_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="#ffc400" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 11H5v10h14V11h-1" fill="none" stroke="#ffc400" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function htmlPassosIOS(){
+  return '<ol class="ios-passos">'
+    +'<li><span class="n">1</span><span>Toque em Compartilhar '+COMPARTILHAR_SVG+' na barra do Safari</span></li>'
+    +'<li><span class="n">2</span><span>Escolha <b>“Adicionar à Tela de Início”</b></span></li>'
+    +'<li><span class="n">3</span><span>Toque em <b>Adicionar</b>. Pronto: o app abre em tela cheia</span></li></ol>';
+}
+function htmlPassosInterno(){
+  return '<ol class="ios-passos">'
+    +'<li><span class="n">1</span><span>Toque nos <b>⋯</b> (ou ⋮) no canto da tela</span></li>'
+    +'<li><span class="n">2</span><span>Escolha <b>“Abrir no navegador”</b> ('+(ehIOS?'Safari':'Chrome')+')</span></li>'
+    +'<li><span class="n">3</span><span>Lá, instale o app pela tela de início</span></li></ol>';
+}
+var conviteAberto=false;
+function esconderConvite(){
+  var el=document.getElementById('install-sheet');
+  if(el){el.classList.remove('show');el.innerHTML=''}
+  conviteAberto=false;
+}
+function dispensarConvite(){
+  try{localStorage.setItem('peq_instalar_dispensado_em',String(Date.now()))}catch(e){}
+  esconderConvite();esconderBotaoInstalar();
+}
+/* Convite automático: discreto, só no Início, nunca no quiz/paywall/ativação,
+   nunca no onboarding nem com janela aberta, nunca se instalado, e uma vez
+   dispensado não volta sozinho (fica a opção no Perfil). */
+function podeConvidar(){
+  var m=modoInstalacao();
+  if(!m||m==='interno'||m==='menu')return false;
+  if(appJaInstalado()||conviteDispensado())return false;
+  if(viewAtual!=='inicio'||modoAtivacao)return false;
+  if(estado.respondidas<1)return false;
+  if(document.querySelector('.modal.show,.onb.show'))return false;
+  return true;
+}
+var timerConvite=null;
+function agendarConvite(){
+  clearTimeout(timerConvite);
+  timerConvite=setTimeout(function(){if(podeConvidar())mostrarConvite()},1200);
+}
+function mostrarConvite(){
+  var el=document.getElementById('install-sheet');if(!el)return;
+  var m=modoInstalacao();
+  var corpo='<button class="fechar" onclick="dispensarConvite()" aria-label="Agora não">'+X_SVG+'</button>'
+    +'<div class="row"><img src="/icons/icon-192.png" alt=""><div><b id="install-titulo">Instale o app</b>'
+    +'<p>Abre direto da tela inicial, em tela cheia e mais rápido. Sem loja e sem ocupar espaço.</p></div></div>';
+  if(m==='prompt'){
+    corpo+='<div class="acoes"><button class="btn btn-primary" onclick="instalarApp(\'convite\')">Instalar</button>'
+      +'<button class="btn btn-ghost" onclick="dispensarConvite()">Agora não</button></div>';
+  }else if(m==='ios'){
+    corpo+=htmlPassosIOS()+'<div class="acoes"><button class="btn btn-ghost" onclick="dispensarConvite()">Entendi</button></div>';
+  }else return;
+  el.innerHTML=corpo;el.classList.add('show');conviteAberto=true;
+}
+function instalarApp(origem){
+  var m=modoInstalacao();
+  if(!m){esconderBotaoInstalar();toast('O app já está instalado neste aparelho.');return}
+  if(m==='prompt'){
+    var p=promptInstalar;promptInstalar=null;esconderBotaoInstalar();esconderConvite();
+    p.prompt();
+    p.userChoice.then(function(c){registrarEscolhaInstalacao(c)}).catch(function(){});
+    return;
+  }
+  /* Sem prompt nativo: instruções na própria tela (iOS, Instagram, outros). */
+  var el=document.getElementById('install-sheet');
+  var passos=m==='ios'?htmlPassosIOS():(m==='interno'?htmlPassosInterno()
+    :'<p style="margin-top:10px">No menu do navegador (⋮), toque em <b>“Instalar app”</b> ou <b>“Adicionar à tela inicial”</b>.</p>');
+  el.innerHTML='<button class="fechar" onclick="esconderConvite()" aria-label="Fechar">'+X_SVG+'</button>'
+    +'<div class="row"><img src="/icons/icon-192.png" alt=""><div><b id="install-titulo">Como instalar</b>'
+    +'<p>'+(m==='interno'?'Dentro do Instagram não dá para instalar. Abra no navegador:':'Leva 10 segundos:')+'</p></div></div>'+passos
+    +'<div class="acoes"><button class="btn btn-ghost" onclick="esconderConvite()">Fechar</button></div>';
+  el.classList.add('show');conviteAberto=true;
+}
+function cardInstalarPerfil(){
+  var m=modoInstalacao();
+  if(!m)return '';
+  return '<div class="card" style="margin-top:14px"><div class="switch-row"><div><b>Instalar o app</b>'
+    +'<p>Abra direto da tela inicial, em tela cheia, como um app.</p></div></div>'
+    +'<button class="btn btn-ghost" style="margin-top:10px" onclick="instalarApp(\'perfil\')">'+(m==='interno'?'Como instalar':'Instalar o app')+'</button></div>';
+}
+
+/* ---------- onboarding de primeiro uso (1 tela, pulável) ---------- */
+function onboardingFeito(){try{return localStorage.getItem('peq_onboarding')==='1'}catch(e){return true}}
+function marcarOnboarding(){try{localStorage.setItem('peq_onboarding','1')}catch(e){}}
+function deveMostrarOnboarding(){
+  if(onboardingFeito()||usuario()||estado.respondidas>0)return false;
+  try{
+    var p=new URLSearchParams(location.search);
+    /* quem veio ativar o plano, aceitar duelo ou por atalho vai direto */
+    if(p.has('acesso')||p.has('duelo')||p.has('atalho'))return false;
+  }catch(e){}
+  return true;
+}
+function mostrarOnboarding(){
+  var el=document.getElementById('onboarding');
+  el.innerHTML='<div class="wrap">'
+    +'<div class="mascote">'+logoSVG()+'</div>'
+    +'<h2 id="onb-titulo">Português de prova, <span class="hl">1 questão por vez</span></h2>'
+    +'<p class="lead">Questões de concurso comentadas, no seu ritmo. Funciona assim:</p>'
+    +'<div class="regras">'
+    +'<div class="regra"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9L12 2.6Z" fill="#ffc400"/></svg></span>'
+    +'<div><b>+10 XP por acerto</b><span>Errou? Ganha +2 e lê o comentário na hora.</span></div></div>'
+    +'<div class="regra"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5a7.2 7.2 0 0 1-7.2-7.2c0-2.6 1.4-4.6 2.8-6.3C9 6.3 10.4 4.5 10.7 2c3 2 4.6 4.5 4.8 7.3.7-.6 1.3-1.5 1.7-2.5 1.3 2 2.1 4.4 2.1 6.7A7.7 7.7 0 0 1 12 21.5Z" fill="#ff8a00"/></svg></span>'
+    +'<div><b>Sequência de dias</b><span>Meta de '+metaDiaria()+' questões por dia (você escolhe). Um escudo por semana salva sua sequência.</span></div></div>'
+    +'<div class="regra"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v2h3v3.5A5.5 5.5 0 0 1 16.6 14h-.9a6.5 6.5 0 0 1-2.7 3.4V20h3.5v2h-9v-2H11v-2.6A6.5 6.5 0 0 1 8.3 14h-.9A5.5 5.5 0 0 1 2 8.5V5h3V3Z" fill="#2dd4bf"/></svg></span>'
+    +'<div><b>Ligas e conquistas</b><span>Suba de Bronze a Diamante com o XP da semana.</span></div></div>'
+    +'</div>'
+    +'<button class="btn btn-primary" id="onb-comecar" onclick="concluirOnboarding(true)">Responder a 1ª questão</button>'
+    +'<button class="pular" onclick="concluirOnboarding(false)">Pular e explorar o app</button>'
+    +'</div>';
+  el.classList.add('show');
+  setTimeout(function(){var b=document.getElementById('onb-comecar');if(b)b.focus()},50);
+}
+function concluirOnboarding(jogarAgora){
+  marcarOnboarding();
+  var el=document.getElementById('onboarding');
+  el.classList.remove('show');el.innerHTML='';
+  if(jogarAgora)jogar();else irPara('inicio');
+}
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&document.getElementById('onboarding').classList.contains('show'))concluirOnboarding(false);
 });
 if('serviceWorker' in navigator){
   var tinhaControlador=!!navigator.serviceWorker.controller;
@@ -1432,9 +1804,15 @@ irPara('inicio');
    plano mudou, redesenha a tela atual (antes só o topo era atualizado e o
    assinante continuava vendo o banner de venda até trocar de aba). */
 (async function abrirApp(){
+  try{eventosDeAbertura()}catch(e){}
   let pedeAtivacao=false;
   try{pedeAtivacao=new URLSearchParams(location.search).has('acesso')}catch(e){}
   if(pedeAtivacao){iniciarAtivacao();return}
+  let atalho='';
+  try{atalho=new URLSearchParams(location.search).get('atalho')||''}catch(e){}
+  if(atalho==='treino')jogar();
+  else if(atalho==='dia')jogarDia();
+  else if(deveMostrarOnboarding())mostrarOnboarding();
   const antes=premium();
   await sincronizarProgresso();
   if(premium()!==antes){

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Painel interno · métricas agregadas</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#061a33;color:#fff}
+main{max-width:860px;margin:auto;padding:24px 16px 48px}
+h1{font-size:22px;color:#ffc400;margin:0 0 4px}h2{font-size:17px;margin:28px 0 8px}
+p,.nota{color:#b9cee6;line-height:1.5;font-size:14px}
+form{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+input,select,button{font:inherit;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;padding:0 12px}
+input{flex:1;min-width:220px}button{background:#ffc400;color:#061a33;font-weight:800;border:0;padding:0 18px}
+table{width:100%;border-collapse:collapse;font-size:14px;background:rgba(255,255,255,.04);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.08)}th{color:#b9cee6;font-weight:700}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.funil{display:flex;flex-direction:column;gap:6px}
+.etapa{display:grid;grid-template-columns:200px 1fr 120px;gap:10px;align-items:center;font-size:14px}
+.barra{height:14px;background:rgba(255,255,255,.1);border-radius:8px;overflow:hidden}.barra i{display:block;height:100%;background:#ffc400}
+#erro{color:#ffb4b4}
+@media(max-width:560px){.etapa{grid-template-columns:1fr 90px}.etapa .barra{grid-column:1/-1;order:3}}
+</style></head><body><main>
+<h1>Painel interno · métricas agregadas</h1>
+<p>Só contagens anônimas por dia (eventos do app) e totais de assinaturas/contas. Nenhum nome, e-mail ou linha individual sai da API. O token fica só nesta aba.</p>
+<form id="f"><input id="token" type="password" autocomplete="off" placeholder="Token do painel (METRICAS_TOKEN)" aria-label="Token do painel">
+<select id="dias" aria-label="Período"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select>
+<button type="submit">Carregar</button></form>
+<p id="erro" role="alert"></p>
+<div id="saida"></div>
+</main>
+<script>
+var ETAPAS=[['app_aberto','Abriu o app'],['primeira_questao','Respondeu a 1ª questão'],['cadastro_pedido','Viu pedido de cadastro'],
+['cadastro','Criou conta'],['paywall_visto','Viu o paywall (10 questões)'],['checkout_clicado','Clicou no checkout'],['acesso_ativado','Ativou o Plano Gabarite']];
+var RET=[['meta_batida','Bateu a meta do dia'],['retorno_d1','Voltou no D1'],['retorno_d7','Voltou no D7 (dias 7–13)'],['revisao_erros','Revisou erros'],['app_instalado','Instalou o app']];
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function tabela(cab,linhas){return '<table><tr>'+cab.map(function(c){return '<th>'+esc(c)+'</th>'}).join('')+'</tr>'+(linhas.length?linhas.map(function(l){return '<tr>'+l.map(function(v,i){return '<td'+(typeof v==='number'?' class="n"':'')+'>'+esc(v)+'</td>'}).join('')+'</tr>'}).join(''):'<tr><td colspan="'+cab.length+'">Sem dados no período.</td></tr>')+'</table>'}
+function render(d){
+  var tot={};(d.funil||[]).forEach(function(r){tot[r.evento]=r.total});
+  var base=tot.app_aberto||0,h='<h2>Funil ('+d.dias+' dias)</h2><div class="funil">';
+  ETAPAS.forEach(function(e,i){var v=tot[e[0]]||0;var ant=i?(tot[ETAPAS[i-1][0]]||0):v;
+    h+='<div class="etapa"><span>'+esc(e[1])+'</span><span class="barra"><i style="width:'+(base?Math.min(100,v/base*100):0)+'%"></i></span><span>'+v+(i&&ant?' · '+Math.round(v/ant*100)+'% da anterior':'')+'</span></div>'});
+  h+='</div><p class="nota">Eventos contam no máximo 1x por aparelho (ou 1x por dia, no caso de abertura, paywall e checkout). São aproximações de pessoas, não identificações.</p>';
+  h+='<h2>Retenção e hábito</h2>'+tabela(['Evento','Total'],RET.map(function(e){return [e[1],tot[e[0]]||0]}));
+  h+='<h2>Por origem / campanha</h2>'+tabela(['Origem','Campanha','Evento','Total'],(d.porOrigem||[]).map(function(r){return [r.origem,r.campanha,r.evento,r.total]}));
+  h+='<h2>Detalhes (plataforma, ponto de clique, tempo até a 1ª questão)</h2>'+tabela(['Evento','Plataforma','Detalhe','Total'],(d.porDetalhe||[]).map(function(r){return [r.evento,r.plataforma,r.detalhe,r.total]}));
+  h+='<h2>Assinaturas (status atual)</h2>'+tabela(['Produto','Situação','Total'],(d.assinaturas||[]).map(function(r){return [r.produto,r.situacao,r.total]}));
+  h+='<h2>Contas no app</h2>'+tabela(['Plano','Total'],(d.contas||[]).map(function(r){return [r.plano,r.total]}));
+  h+='<h2>Por dia</h2>'+tabela(['Dia','Evento','Total'],(d.porDia||[]).map(function(r){return [r.dia,r.evento,r.total]}));
+  document.getElementById('saida').innerHTML=h;
+}
+document.getElementById('f').addEventListener('submit',function(ev){
+  ev.preventDefault();var t=document.getElementById('token').value.trim();var erro=document.getElementById('erro');erro.textContent='';
+  try{sessionStorage.setItem('peq_metricas_token',t)}catch(e){}
+  fetch('/api/metricas?dias='+document.getElementById('dias').value,{headers:{Authorization:'Bearer '+t},cache:'no-store'})
+    .then(function(r){return r.json().then(function(j){return [r.status,j]})})
+    .then(function(x){if(x[0]!==200){erro.textContent=x[0]===404?'Painel desativado: defina METRICAS_TOKEN (32+ caracteres) na Vercel.':(x[1].erro||'Erro '+x[0]);return}render(x[1])})
+    .catch(function(){erro.textContent='Sem conexão com a API.'});
+});
+try{var t=sessionStorage.getItem('peq_metricas_token');if(t)document.getElementById('token').value=t}catch(e){}
+</script></body></html>
