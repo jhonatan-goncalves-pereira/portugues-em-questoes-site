@@ -10,7 +10,7 @@ export const EVENTOS = [
   'app_aberto', 'primeira_questao', 'cadastro', 'cadastro_pedido', 'paywall_visto',
   'checkout_clicado', 'acesso_ativado', 'meta_batida', 'retorno_d1', 'retorno_d7',
   'app_instalado', 'revisao_erros', 'convite_compartilhado', 'convite_recebido',
-  'resultado_compartilhado',
+  'resultado_compartilhado', 'gargalo_treino',
 ];
 export const PLATAFORMAS = ['app', 'android', 'ios', 'inapp', 'desktop', 'outro'];
 

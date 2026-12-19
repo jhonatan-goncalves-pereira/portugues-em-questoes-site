@@ -29,6 +29,7 @@ Requer o Playwright instalado globalmente. Defina `SHOTS=/pasta` para salvar cap
 NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-metricas.mjs
 NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-comunidade.mjs   # convite, ligas, compartilhar, marca
 NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-abrir.mjs        # abrir.html: redirect https com UTMs, sem intent://
+NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-trilhas.mjs      # card "Comece pelo que mais te trava"
 ```
 
 Confere que cada evento do funil sai 1x, com a origem do 1º acesso e sem e-mail/fbclid; que caderno de erros e meta diária persistem; e que o painel só mostra agregados.
@@ -41,3 +42,7 @@ Confere que cada evento do funil sai 1x, com a origem do 1º acesso e sem e-mail
 ## abrir.html
 
 `tests/e2e-abrir.mjs` simula Instagram in-app Android/iOS, Chrome Android e Safari iOS (UA) e captura toda navegação pedida via CDP `Page.frameRequestedNavigation` (pega `intent://`, que hooks em `location` não pegam). Controle: `ABRIR_ANTIGO=<arquivo>` serve a versão antiga, que deve falhar.
+
+## Skills do projeto
+
+`node --test tests/skills.test.mjs` valida `.claude/skills/*/SKILL.md` (frontmatter `name` = pasta, `description` com "Use", 4 seções, links relativos existentes) e o índice `docs/skills.md`. Também roda junto com `tests/*.test.mjs`.

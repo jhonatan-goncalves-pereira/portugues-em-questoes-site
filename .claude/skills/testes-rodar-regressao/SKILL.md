@@ -1,0 +1,27 @@
+---
+name: testes-rodar-regressao
+description: Roda a regressão completa do PEQ (webhook, métricas, indicação, skills, jornada mobile, PWA, comunidade, abrir.html) antes de abrir ou mesclar PR. Use em toda mudança.
+---
+
+# testes-rodar-regressao
+
+Departamento: **Sites e testes** · Índice: [docs/skills.md](../../../docs/skills.md)
+
+## Quando usar
+- Antes de abrir PR; depois de resolver conflito; antes de publicar.
+
+## Passos
+1. Servidor estático: `python3 -m http.server 8765 --bind 127.0.0.1`
+2. Node (Postgres local de teste, nunca produção):
+   `TEST_DATABASE_URL=postgres://postgres@localhost:54329/postgres node --import ./tests/registrar-loader.mjs --test --test-concurrency=1 tests/*.test.mjs`
+3. E2E (Playwright global):
+   `for t in acesso pwa metricas comunidade abrir trilhas; do NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-$t.mjs; done`
+4. Se um teste falhar, não pule nem desative: investigue ou reporte com a saída.
+
+## Limites
+- Não alterar lógica de webhook, login/cadastro, liberação premium ou checkout sem teste que prove o bug antes e o conserto depois.
+- Nada de dados de cliente real (nome, e-mail, documento) em código, log, teste, PR ou print.
+- Testes só com dados fictícios (`example.com`). Nunca apontar para o banco de produção.
+
+## Como testar
+- Esta skill é o teste. Detalhes em `tests/README.md`.
