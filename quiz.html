@@ -289,6 +289,17 @@ h1 .hl{color:var(--yellow)}
 /* ---------- PWA: convite de instalação, onboarding, app instalado ---------- */
 html{-webkit-text-size-adjust:100%}
 button,.btn,.bottom-nav{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.convite-box{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.convite-box .row-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.convite-codigo{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:2px;color:var(--yellow);font-weight:900}
+.semanas{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.semana-item{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px}
+.vazio{text-align:center;padding:22px 18px}
+.vazio p{color:var(--muted);line-height:1.5;margin:6px 0 14px;font-size:14.5px}
+.assinatura-dev{display:block;margin:22px auto 0;min-height:44px;padding:0 14px;color:var(--muted2);font-size:12.5px;font-weight:700;letter-spacing:.3px}
+.assinatura-dev b{color:var(--muted)}
+.sobre-lista{text-align:left;display:flex;flex-direction:column;gap:10px;margin:0 0 18px}
+.sobre-lista a{color:var(--yellow)}
 .metas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
 .meta-op{min-height:48px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-weight:900;font-size:17px}
 .meta-op.ativa{background:var(--yellow);color:var(--ink);border-color:var(--yellow)}
@@ -415,6 +426,10 @@ button,.btn,.bottom-nav{-webkit-user-select:none;user-select:none;-webkit-touch-
     <section class="card me-card" id="ranking-me"></section>
     <section class="card league" id="ranking-liga"></section>
     <div class="stats" id="ranking-stats"></div>
+    <div class="section-head"><h2>Suas semanas</h2><span id="semanas-resumo"></span></div>
+    <section class="card" id="ranking-semanas"></section>
+    <div class="section-head"><h2>Ranking da comunidade</h2></div>
+    <section class="card vazio" id="ranking-comunidade"></section>
     <div class="section-head"><h2>Conquistas</h2><span id="conquistas-resumo-2"></span></div>
     <div class="ach-grid" id="conquistas-ranking"></div>
     <p class="footer-note">Seu progresso fica salvo neste aparelho.<br>Com a conta, ele te acompanha em qualquer celular.</p>
@@ -458,6 +473,9 @@ button,.btn,.bottom-nav{-webkit-user-select:none;user-select:none;-webkit-touch-
   </div>
 </div>
 
+<div class="modal" id="modal-sobre" role="dialog" aria-modal="true" aria-labelledby="modal-sobre-titulo">
+  <div class="card box" id="modal-sobre-conteudo"></div>
+</div>
 <div class="modal" id="modal-acesso" role="dialog" aria-modal="true" aria-labelledby="modal-acesso-titulo">
   <div class="card box" id="modal-acesso-conteudo" aria-live="polite"></div>
 </div>
@@ -586,10 +604,22 @@ function chaveSemana(d){
   return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
 }
 function xpDaSemana(){return estado.semanaXP.semana===chaveSemana()?estado.semanaXP.xp:0}
+function ligaPorXP(xp){let l=LIGAS[0];LIGAS.forEach(x=>{if(xp>=x.xp)l=x});return l}
+/* Fecha a semana anterior no histórico local (para "Suas semanas" e recorde). */
+function fecharSemanaAnterior(){
+  const ant=estado.semanaXP;
+  if(!ant||!ant.semana||ant.semana===chaveSemana())return;
+  if(!Array.isArray(estado.historicoLigas))estado.historicoLigas=[];
+  if(!estado.historicoLigas.some(h=>h.semana===ant.semana)&&ant.xp>0){
+    estado.historicoLigas.unshift({semana:ant.semana,xp:ant.xp,liga:ligaPorXP(ant.xp).nome});
+    estado.historicoLigas=estado.historicoLigas.slice(0,8);
+  }
+  estado.recordeSemanaXP=Math.max(Number(estado.recordeSemanaXP)||0,ant.xp||0);
+}
 function ganharXP(qtd){
   estado.xp+=qtd;
   const sem=chaveSemana();
-  if(estado.semanaXP.semana!==sem)estado.semanaXP={semana:sem,xp:0};
+  if(estado.semanaXP.semana!==sem){fecharSemanaAnterior();estado.semanaXP={semana:sem,xp:0}}
   estado.semanaXP.xp+=qtd;
 }
 function escudoDisponivel(){return estado.escudoUsadoSemana!==chaveSemana()}
@@ -661,6 +691,7 @@ window.addEventListener('popstate',function(e){
   const v=(e.state&&e.state.peqView)||'inicio';
   pilhaApp=v==='inicio'?0:1;
   if(document.getElementById('modal-acesso').classList.contains('show'))fecharModalAcesso();
+  if(document.getElementById('modal-sobre').classList.contains('show'))fecharSobre();
   fecharModal();
   irPara(v,true);
 });
@@ -865,7 +896,7 @@ function textoResultado(extra){
   linhas.push(estado.acertos+'/'+estado.respondidas+' acertos · '+estado.xp+' XP · Liga '+liga.atual.nome);
   linhas.push('Sequência: '+estado.streak+(estado.streak===1?' dia':' dias')+' seguidos');
   if(extra)linhas.push(extra);
-  linhas.push('Treine grátis comigo, questão comentada todo dia: '+APP_URL);
+  linhas.push('Treine comigo, questão comentada todo dia (começa grátis): '+linkConvite());
   return linhas.join('\n');
 }
 async function compartilharTexto(texto,url){
@@ -880,7 +911,53 @@ async function compartilharTexto(texto,url){
     ta.remove();
   }
 }
-function compartilharResultado(){compartilharTexto(textoResultado())}
+async function compartilharResultado(){
+  const texto=textoResultado();
+  /* Com suporte a arquivos (celular), manda a imagem do card + texto. */
+  try{
+    const blob=await gerarCardResultado();
+    const arquivo=new File([blob],'resultado-portugues-em-questoes.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[arquivo]})){
+      await navigator.share({files:[arquivo],text:texto,title:'Português em Questões'});
+      registrarEvento('resultado_compartilhado','imagem','dia');
+      return;
+    }
+  }catch(e){if(e&&e.name==='AbortError')return}
+  registrarEvento('resultado_compartilhado','texto','dia');
+  compartilharTexto(texto,linkConvite());
+}
+/* Card 1080x1350 desenhado no aparelho: só números do treino, sem nome/e-mail. */
+function gerarCardResultado(){
+  return new Promise((resolve,reject)=>{
+    const c=document.createElement('canvas');c.width=1080;c.height=1350;
+    const g=c.getContext('2d');
+    const grad=g.createLinearGradient(0,0,0,1350);grad.addColorStop(0,'#0b2a52');grad.addColorStop(1,'#04101f');
+    g.fillStyle=grad;g.fillRect(0,0,1080,1350);
+    const liga=ligaAtual();
+    const desenhar=(img)=>{
+      if(img)g.drawImage(img,440,90,200,200);
+      g.textAlign='center';g.fillStyle='#ffc400';g.font='900 64px system-ui,Arial,sans-serif';
+      g.fillText('Meu treino de Português',540,380);
+      g.fillStyle='#b9cee6';g.font='600 36px system-ui,Arial,sans-serif';
+      g.fillText('Português em Questões',540,440);
+      const itens=[[estado.acertos+'/'+estado.respondidas,'acertos'],[estado.xp+' XP','no total'],
+        [estado.streak+(estado.streak===1?' dia':' dias'),'de sequência'],['Liga '+liga.atual.nome,'desta semana']];
+      itens.forEach((it,i)=>{
+        const x=i%2?810:270,y=600+Math.floor(i/2)*260;
+        g.fillStyle='rgba(255,255,255,.07)';g.beginPath();
+        if(g.roundRect)g.roundRect(x-230,y-120,460,220,36);else g.rect(x-230,y-120,460,220);g.fill();
+        g.fillStyle='#ffffff';g.font='900 64px system-ui,Arial,sans-serif';g.fillText(it[0],x,y);
+        g.fillStyle='#b9cee6';g.font='600 34px system-ui,Arial,sans-serif';g.fillText(it[1],x,y+60);
+      });
+      g.fillStyle='#ffffff';g.font='700 40px system-ui,Arial,sans-serif';
+      g.fillText('Treine comigo: começa grátis',540,1170);
+      g.fillStyle='#ffc400';g.font='700 34px system-ui,Arial,sans-serif';
+      g.fillText('portugues-em-questoes-site.vercel.app',540,1230);
+      c.toBlob(b=>b?resolve(b):reject(new Error('sem imagem')),'image/png');
+    };
+    const img=new Image();img.onload=()=>desenhar(img);img.onerror=()=>desenhar(null);img.src='/icons/icon-192.png';
+  });
+}
 function compartilharDuelo(score,tempo){
   const txt='Duelo relâmpago de Português: fiz '+score+' de 5 em '+tempo+'s. Consegue bater meu placar? Aceita aqui: '+linkDuelo(score,tempo);
   compartilharTexto(txt,linkDuelo(score,tempo));
@@ -1467,6 +1544,85 @@ document.addEventListener('click',function(e){
 },true);
 addEventListener('online',agendarEnvioEventos);
 
+/* ---------- convite por link (base de indicação) ----------
+   Código próprio, aleatório (40 bits, não dá para adivinhar), guardado neste
+   aparelho. O link leva utm_source=convite para o funil/checkout. Quem chega
+   pelo link tem só a origem registrada (contagem anônima). Recompensa por
+   indicação: DESLIGADA — a UI não promete prêmio (ver docs/comunidade.md). */
+const ALFABETO_CONVITE='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function codigoConviteValido(c){return typeof c==='string'&&/^[0-9A-HJKMNP-TV-Z]{8}$/.test(c)}
+function codigoConvite(){
+  let c='';
+  try{c=localStorage.getItem('peq_convite_codigo')||''}catch(e){}
+  if(codigoConviteValido(c))return c;
+  const b=new Uint8Array(5);crypto.getRandomValues(b);
+  let bits=0;b.forEach(x=>{bits=bits*256+x}); /* 40 bits cabem num Number (sem BigInt p/ celulares antigos) */
+  c='';for(let i=0;i<8;i++){c=ALFABETO_CONVITE[bits%32]+c;bits=Math.floor(bits/32)}
+  try{localStorage.setItem('peq_convite_codigo',c)}catch(e){}
+  return c;
+}
+function linkConvite(){
+  return APP_URL+'?convite='+codigoConvite()+'&utm_source=convite&utm_medium=indicacao&utm_campaign=convite_app';
+}
+function textoConvite(){
+  return 'Tô treinando Português para concursos no app Português em Questões: questão comentada, XP e sequência de dias. Começa grátis, as 2 primeiras nem pedem cadastro: '+linkConvite();
+}
+/* Chegada por convite: guarda só o 1º convite recebido (código + data), nunca o próprio. */
+function registrarConviteRecebido(){
+  let codigo='';
+  try{codigo=(new URLSearchParams(location.search).get('convite')||'').toUpperCase()}catch(e){}
+  if(!codigoConviteValido(codigo))return null;
+  let proprio='';try{proprio=localStorage.getItem('peq_convite_codigo')||''}catch(e){}
+  if(codigo===proprio)return null; /* autoindicação no mesmo aparelho: ignora */
+  try{
+    if(!localStorage.getItem('peq_convite_recebido')){
+      localStorage.setItem('peq_convite_recebido',JSON.stringify({codigo:codigo,em:new Date().toISOString()}));
+      registrarEvento('convite_recebido','-','sempre');
+    }
+  }catch(e){}
+  return codigo;
+}
+function compartilharConvite(canal){
+  registrarEvento('convite_compartilhado',canal,'dia');
+  if(canal==='whatsapp'){window.open('https://wa.me/?text='+encodeURIComponent(textoConvite()),'_blank','noopener');return}
+  if(canal==='copiar'){
+    (navigator.clipboard?navigator.clipboard.writeText(linkConvite()):Promise.reject())
+      .then(()=>toast('Link de convite copiado!'))
+      .catch(()=>toast(linkConvite()));
+    return;
+  }
+  compartilharTexto(textoConvite(),linkConvite());
+}
+function cardConvite(){
+  return '<div class="card" style="margin-top:14px"><div class="switch-row"><div><b>Convide alguém para treinar com você</b>'
+    +'<p>Estudar junto ajuda a manter a sequência. Seu link: <span class="convite-codigo">'+esc(codigoConvite())+'</span></p></div></div>'
+    +'<div class="convite-box"><button class="btn btn-primary" onclick="compartilharConvite(\'share\')">Compartilhar convite</button>'
+    +'<div class="row-btns"><button class="btn btn-ghost" onclick="compartilharConvite(\'whatsapp\')">WhatsApp</button>'
+    +'<button class="btn btn-ghost" onclick="compartilharConvite(\'copiar\')">Copiar link</button></div></div></div>';
+}
+
+/* ---------- sobre o app / desenvolvedor ---------- */
+const VERSAO_APP='2026.12';
+function abrirSobre(){
+  const m=document.getElementById('modal-sobre');
+  document.getElementById('modal-sobre-conteudo').innerHTML=
+    '<div class="medal" style="background:none;box-shadow:none;width:88px;height:88px">'+logoSVG()+'</div>'
+    +'<h2 id="modal-sobre-titulo">Sobre o app</h2>'
+    +'<p>Português em Questões · versão '+VERSAO_APP+'</p>'
+    +'<div class="sobre-lista">'
+    +'<p style="margin:0"><b>Desenvolvido por Jhon.</b> O app é criado e mantido de forma independente, com foco em uma coisa: você treinar Português de prova um pouco todo dia.</p>'
+    +'<p style="margin:0">Sugestão, problema ou dúvida sobre o acesso? <a href="'+WHATSAPP_SUPORTE+'" target="_blank" rel="noopener">Fale no WhatsApp</a> ou pelo Instagram <b>@portugues.em.questoes</b>.</p>'
+    +'<p style="margin:0"><a href="/privacidade.html">Política de privacidade</a></p></div>'
+    +'<button class="btn btn-primary" onclick="fecharSobre()">Fechar</button>';
+  focoAntesModal=document.activeElement;m.classList.add('show');
+  const b=m.querySelector('button');if(b)b.focus();
+}
+function fecharSobre(){document.getElementById('modal-sobre').classList.remove('show');if(focoAntesModal&&document.body.contains(focoAntesModal))try{focoAntesModal.focus()}catch(e){}}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.getElementById('modal-sobre').classList.contains('show'))fecharSobre()});
+function assinaturaDev(){
+  return '<button class="assinatura-dev" onclick="abrirSobre()">Desenvolvido por <b>Jhon</b> · Sobre o app</button>';
+}
+
 /* ---------- ranking ---------- */
 function ligaAtual(){
   const xpSemana=xpDaSemana();
@@ -1517,6 +1673,21 @@ function renderRanking(){
   renderConquistas('conquistas-ranking');
   const desbloqueadas=CONQUISTAS.filter(c=>estado.conquistas.includes(c.id)).length;
   document.getElementById('conquistas-resumo-2').textContent=desbloqueadas+' de '+CONQUISTAS.length;
+  /* Suas semanas: histórico real deste aparelho + recorde */
+  const hist=Array.isArray(estado.historicoLigas)?estado.historicoLigas:[];
+  const recorde=Math.max(Number(estado.recordeSemanaXP)||0,liga.xpSemana);
+  document.getElementById('semanas-resumo').textContent=recorde?'recorde: '+recorde+' XP':'';
+  document.getElementById('ranking-semanas').innerHTML=
+    '<p class="micro" style="margin:0">'+(recorde>liga.xpSemana
+      ?'Faltam <b>'+(recorde-liga.xpSemana+1)+' XP</b> para bater seu recorde semanal ('+recorde+' XP).'
+      :(liga.xpSemana?'Esta já é sua melhor semana: <b>'+liga.xpSemana+' XP</b>. Cada questão aumenta o recorde.':'Responda questões esta semana para começar seu histórico de ligas.'))+'</p>'
+    +(hist.length?'<div class="semanas">'+hist.map(h=>'<div class="semana-item"><span>Semana de '+esc(h.semana.split('-').reverse().slice(0,2).join('/'))+'</span><span>Liga <b>'+esc(h.liga)+'</b> · '+h.xp+' XP</span></div>').join('')+'</div>':'');
+  /* Ranking com outras pessoas: ainda não existe. Sem usuários falsos. */
+  document.getElementById('ranking-comunidade').innerHTML=
+    '<b>A disputa com outras pessoas ainda está chegando</b>'
+    +'<p>A turma do app ainda é pequena, então não vamos inventar um placar. Por enquanto, sua liga é medida pelo seu XP da semana. Quer alguém para disputar com você?</p>'
+    +'<div class="convite-box"><button class="btn btn-primary" onclick="compartilharConvite(\'share\')">Convidar alguém</button>'
+    +'<button class="btn btn-ghost" onclick="criarDuelo()">Desafiar no duelo de 5 questões</button></div>';
 }
 
 /* ---------- perfil ---------- */
@@ -1538,7 +1709,8 @@ function renderPerfil(){
       +formCadastro('perfil','Bem-vindo ao Português em Questões',
         'Aqui você treina um pouquinho todo dia, sobe de nível e chega na prova confiante. A gente caminha junto com você.')
       +'<div class="card" style="margin-top:14px">'+linhaSom()+'</div>'
-      +cardInstalarPerfil();
+      +cardInstalarPerfil()
+      +assinaturaDev();
     return;
   }
   const precisao=estado.respondidas?Math.round(estado.acertos/estado.respondidas*100):0;
@@ -1562,8 +1734,10 @@ function renderPerfil(){
       :'<a class="btn btn-primary" href="'+esc(linkCheckoutGabarite('perfil'))+'">Desbloquear acesso total · R$ 9,90/mês</a>'
        +'<button class="btn btn-ghost" onclick="verificarAcesso()">Já assinei · verificar meu acesso</button>')
     +'<button class="btn btn-ghost" onclick="sair()">Sair da conta neste aparelho</button></div>'
+    +cardConvite()
     +cardInstalarPerfil()
-    +'<p class="footer-note">Seu XP e suas conquistas ficam salvos neste aparelho mesmo se você sair.</p>';
+    +'<p class="footer-note">Seu XP e suas conquistas ficam salvos neste aparelho mesmo se você sair.</p>'
+    +assinaturaDev();
   renderConquistas('conquistas-perfil');
 }
 function cardMeta(){
@@ -1750,7 +1924,7 @@ function mostrarOnboarding(){
   el.innerHTML='<div class="wrap">'
     +'<div class="mascote">'+logoSVG()+'</div>'
     +'<h2 id="onb-titulo">Português de prova, <span class="hl">1 questão por vez</span></h2>'
-    +'<p class="lead">Questões de concurso comentadas, no seu ritmo. Funciona assim:</p>'
+    +'<p class="lead">'+(localStorage.getItem('peq_convite_recebido')?'Você chegou por convite de alguém que já treina aqui. ':'')+'Questões de concurso comentadas, no seu ritmo. Funciona assim:</p>'
     +'<div class="regras">'
     +'<div class="regra"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9L12 2.6Z" fill="#ffc400"/></svg></span>'
     +'<div><b>+10 XP por acerto</b><span>Errou? Ganha +2 e lê o comentário na hora.</span></div></div>'
@@ -1805,6 +1979,7 @@ irPara('inicio');
    assinante continuava vendo o banner de venda até trocar de aba). */
 (async function abrirApp(){
   try{eventosDeAbertura()}catch(e){}
+  try{registrarConviteRecebido()}catch(e){}
   let pedeAtivacao=false;
   try{pedeAtivacao=new URLSearchParams(location.search).has('acesso')}catch(e){}
   if(pedeAtivacao){iniciarAtivacao();return}
