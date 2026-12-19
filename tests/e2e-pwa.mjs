@@ -300,6 +300,9 @@ async function contextoComSW(storage = { peq_onboarding: '1' }) {
   }, null, { timeout: 10000 });
   await c.page.reload(); // passa a ser controlada pelo SW
   await c.page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  // o app pode recarregar 1x quando o SW assume (controllerchange); espera assentar
+  await c.page.waitForLoadState('load');
+  await c.page.waitForTimeout(400);
   return c;
 }
 

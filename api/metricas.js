@@ -1,0 +1,67 @@
+// GET /api/metricas  (Authorization: Bearer <METRICAS_TOKEN>)
+// Painel interno: devolve SÓ números agregados (eventos por dia/origem,
+// assinaturas por status/produto, total de contas). Nunca e-mail, nome,
+// documento ou linha individual.
+// Desligado por padrão: sem a variável METRICAS_TOKEN (>= 32 caracteres) na
+// Vercel, responde 404.
+import crypto from 'node:crypto';
+import { sql, responderJson } from './_db.js';
+import { garantirTabelaEventos } from './_metricas.js';
+
+function autorizado(req) {
+  const esperado = process.env.METRICAS_TOKEN || '';
+  if (esperado.length < 32) return null; // desligado
+  const cab = String(req.headers.authorization || '');
+  const recebido = cab.startsWith('Bearer ') ? cab.slice(7) : '';
+  const a = crypto.createHash('sha256').update(recebido).digest();
+  const b = crypto.createHash('sha256').update(esperado).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+export default async function handler(req, res) {
+  if (req.method !== 'GET') return responderJson(res, 405, { ok: false, erro: 'Use GET.' });
+  const ok = autorizado(req);
+  if (ok === null) return responderJson(res, 404, { ok: false, erro: 'Painel desativado.' });
+  if (!ok) return responderJson(res, 401, { ok: false, erro: 'Token inválido.' });
+
+  const url = new URL(req.url || '/', 'https://localhost');
+  const dias = Math.min(90, Math.max(1, parseInt(url.searchParams.get('dias'), 10) || 30));
+  try {
+    await garantirTabelaEventos(true); // painel é raro: confere sempre
+    const funil = await sql`
+      SELECT evento, SUM(contagem)::int AS total
+      FROM eventos_diarios
+      WHERE dia >= (now() AT TIME ZONE 'America/Sao_Paulo')::date - ${dias}::int
+      GROUP BY evento ORDER BY evento`;
+    const porDia = await sql`
+      SELECT to_char(dia, 'YYYY-MM-DD') AS dia, evento, SUM(contagem)::int AS total
+      FROM eventos_diarios
+      WHERE dia >= (now() AT TIME ZONE 'America/Sao_Paulo')::date - ${dias}::int
+      GROUP BY dia, evento ORDER BY dia, evento`;
+    const porOrigem = await sql`
+      SELECT origem, campanha, evento, SUM(contagem)::int AS total
+      FROM eventos_diarios
+      WHERE dia >= (now() AT TIME ZONE 'America/Sao_Paulo')::date - ${dias}::int
+      GROUP BY origem, campanha, evento ORDER BY origem, campanha, evento`;
+    const porDetalhe = await sql`
+      SELECT evento, plataforma, detalhe, SUM(contagem)::int AS total
+      FROM eventos_diarios
+      WHERE dia >= (now() AT TIME ZONE 'America/Sao_Paulo')::date - ${dias}::int
+      GROUP BY evento, plataforma, detalhe ORDER BY evento, plataforma, detalhe`;
+    // Tabelas do app podem não existir ainda num banco novo.
+    let assinaturas = [], contas = [];
+    try {
+      assinaturas = await sql`
+        SELECT produto, CASE WHEN lower(status) IN ('premium','ativo','active','paid','approved','aprovado')
+                             THEN 'ativa' ELSE 'inativa' END AS situacao,
+               COUNT(*)::int AS total
+        FROM assinaturas GROUP BY 1, 2 ORDER BY 1, 2`;
+      contas = await sql`
+        SELECT plano, COUNT(*)::int AS total FROM usuarios GROUP BY plano ORDER BY plano`;
+    } catch (e) { /* sem tabelas do app: só eventos */ }
+    return responderJson(res, 200, { ok: true, dias, funil, porDia, porOrigem, porDetalhe, assinaturas, contas });
+  } catch (erro) {
+    console.error('Erro em /api/metricas:', erro.message);
+    return responderJson(res, 500, { ok: false, erro: 'Erro ao ler métricas.' });
+  }
+}

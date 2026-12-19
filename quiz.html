@@ -289,6 +289,9 @@ h1 .hl{color:var(--yellow)}
 /* ---------- PWA: convite de instalação, onboarding, app instalado ---------- */
 html{-webkit-text-size-adjust:100%}
 button,.btn,.bottom-nav{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.metas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.meta-op{min-height:48px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-weight:900;font-size:17px}
+.meta-op.ativa{background:var(--yellow);color:var(--ink);border-color:var(--yellow)}
 .install-sheet{position:fixed;left:50%;transform:translate(-50%,24px);z-index:55;width:min(94vw,500px);
   bottom:calc(var(--nav-h) + var(--safe-b) + 12px);background:#0e2f57;border:1px solid rgba(255,196,0,.5);
   border-radius:20px;padding:14px 14px 14px 16px;box-shadow:var(--shadow);display:none;opacity:0;
@@ -387,6 +390,7 @@ button,.btn,.bottom-nav{-webkit-user-select:none;user-select:none;-webkit-touch-
     <button class="btn btn-ghost" id="btn-instalar" style="display:none;margin-top:10px" onclick="instalarApp('inicio')">Instalar o app no celular</button>
 
     <section class="card feature-card dia" id="card-dia" aria-label="Questão do dia"></section>
+    <section class="card feature-card dia" id="card-caderno" aria-label="Caderno de erros" hidden></section>
     <section class="card feature-card duelo" id="card-duelo" aria-label="Duelo relâmpago"></section>
 
     <div class="section-head"><h2>Trilhas por tema</h2><span id="trilhas-resumo"></span></div>
@@ -490,7 +494,9 @@ const CONQUISTAS=[
 ];
 const LIGAS=[{nome:'Bronze',xp:0,cor:'#e8a06a'},{nome:'Prata',xp:50,cor:'#d7e3f0'},{nome:'Ouro',xp:120,cor:'#ffc400'},{nome:'Platina',xp:220,cor:'#2dd4bf'},{nome:'Diamante',xp:350,cor:'#7dd3fc'}];
 const APP_URL='https://portugues-em-questoes-site.vercel.app/quiz.html';
-const META_DIARIA=5;
+const META_DIARIA=5; /* padrão; a pessoa pode trocar no Perfil */
+const METAS_POSSIVEIS=[3,5,10,20];
+function metaDiaria(){const m=Number(estado&&estado.metaDiaria);return METAS_POSSIVEIS.includes(m)?m:META_DIARIA}
 /* ---------- checkout do Plano Gabarite (Kiwify) + rastreio ----------
    Mesmo checkout Kiwify de sempre (Beender = Plano Gabarite R$ 9,90/mês).
    Só acrescenta a origem: UTMs/src/sck/fbclid com que a pessoa chegou ao
@@ -503,6 +509,10 @@ const PARAMS_RASTREIO=['utm_source','utm_medium','utm_campaign','utm_content','u
     const p=new URLSearchParams(location.search),o={};
     PARAMS_RASTREIO.forEach(k=>{const v=p.get(k);if(v)o[k]=v.slice(0,200)});
     if(Object.keys(o).length)sessionStorage.setItem('peq_origem',JSON.stringify(o));
+    /* 1º toque (para métricas do funil): guardado uma vez, sem fbclid */
+    if(!localStorage.getItem('peq_origem_primeira')){
+      localStorage.setItem('peq_origem_primeira',JSON.stringify({us:o.utm_source||'',uc:o.utm_campaign||'',src:o.src||''}));
+    }
   }catch(e){}
 })();
 function linkCheckoutGabarite(posicao){
@@ -526,6 +536,7 @@ function lerJSON(chave,padrao){try{const v=JSON.parse(localStorage.getItem(chave
 let estado=Object.assign({xp:0,acertos:0,respondidas:0,answeredIds:[],streak:0,lastDay:'',todayDate:'',todayCount:0,conquistas:[],
   semanaXP:{semana:'',xp:0},escudoUsadoSemana:'',diaFeito:'',diaAcertou:null,duelosFeitos:0,duelosVencidos:0},lerJSON('peq_estado',{}));
 if(!estado.semanaXP||typeof estado.semanaXP!=='object')estado.semanaXP={semana:'',xp:0};
+if(!Array.isArray(estado.erradas))estado.erradas=[]; /* caderno de erros (ids) */
 let somLigado=localStorage.getItem('peq_som')==='1';
 function salvar(){localStorage.setItem('peq_estado',JSON.stringify(estado))}
 function usuario(){return lerJSON('peq_usuario',null)}
@@ -695,14 +706,15 @@ function renderInicio(){
                 'Constância vence talento. Mais uma rodada?',
                 'Seu eu aprovado está te esperando. Bora treinar.']);
   const feitasHoje=estado.todayDate===hoje()?estado.todayCount:0;
-  const pct=Math.min(100,Math.round(feitasHoje/META_DIARIA*100));
+  const meta=metaDiaria();
+  const pct=Math.min(100,Math.round(feitasHoje/meta*100));
   document.getElementById('ring-num').textContent=pct+'%';
   document.getElementById('ring-fill').style.strokeDashoffset=String(264-264*pct/100);
   const nv=nivel();
   document.getElementById('nivel-titulo').textContent='Nível '+nv+' · '+NIVEIS[Math.min(nv-1,NIVEIS.length-1)];
-  document.getElementById('nivel-sub').textContent=feitasHoje>=META_DIARIA
+  document.getElementById('nivel-sub').textContent=feitasHoje>=meta
     ? 'Meta do dia batida! Você fez '+feitasHoje+' questões hoje. Orgulho define.'
-    : 'Meta de hoje: '+feitasHoje+' de '+META_DIARIA+' questões. Faltam '+(META_DIARIA-feitasHoje)+' pra fechar o dia.';
+    : 'Meta de hoje: '+feitasHoje+' de '+meta+' questões. Faltam '+(meta-feitasHoje)+' pra fechar o dia.';
   document.getElementById('nivel-bar').style.width=(estado.xp%100)+'%';
   document.getElementById('stat-xp').textContent=estado.xp;
   document.getElementById('stat-streak').textContent=estado.streak;
@@ -721,7 +733,7 @@ function renderInicio(){
       +'<b>'+esc(t.tema)+'</b><small>'+t.feitas+' de '+t.total+' questões'+(p===100?' · trilha completa':'')+'</small>'
       +'<span class="bar"><i style="width:'+p+'%"></i></span></button>';
   }).join('');
-  renderDia();renderDueloHome();
+  renderDia();renderCaderno();renderDueloHome();
   renderConquistas('conquistas-home');
   const desbloqueadas=CONQUISTAS.filter(c=>estado.conquistas.includes(c.id)).length;
   document.getElementById('conquistas-resumo').textContent=desbloqueadas+' de '+CONQUISTAS.length;
@@ -759,6 +771,25 @@ function renderDia(){
       ?'<div class="row-btns"><button class="btn btn-primary" onclick="compartilharResultado()">Compartilhar resultado</button>'
        +'<button class="btn btn-ghost" onclick="criarDuelo()">Desafiar um amigo</button></div>'
       :'<button class="btn btn-primary" onclick="jogarDia()">Responder a questão do dia</button>');
+}
+/* ---------- caderno de erros ---------- */
+function revisarErros(){
+  const qs=estado.erradas.map(id=>QUESTOES.find(q=>q.id===id)).filter(Boolean).slice(0,10);
+  if(!qs.length){toast('Nenhuma questão no caderno de erros agora. Bora pra próxima!');return}
+  modoJogo='revisao';
+  sessao={questoes:qs,idx:0,acertos:0,inicio:Date.now(),codigo:'',desafiante:null};
+  fila=qs;filaTitulo='Caderno de erros';
+  irPara('quiz');mostrar();
+}
+function renderCaderno(){
+  const el=document.getElementById('card-caderno');if(!el)return;
+  const n=estado.erradas.filter(id=>QUESTOES.some(q=>q.id===id)).length;
+  if(!n){el.hidden=true;el.innerHTML='';return}
+  el.hidden=false;
+  el.innerHTML='<span class="tag" style="background:#ff9f43">Caderno de erros</span>'
+    +'<h2>'+(n===1?'1 questão':n+' questões')+' pra revisar</h2>'
+    +'<p>Quem revisa o que errou para de errar igual na prova. Acertou na revisão, sai do caderno e vale <b>+5 XP</b>.</p>'
+    +'<button class="btn btn-primary" onclick="revisarErros()">Revisar '+(n>10?'10 agora':(n===1?'agora':'as '+n))+'</button>';
 }
 function jogarDia(){
   if(estado.diaFeito===hoje()){toast('Questão do dia já respondida. Amanhã tem uma nova, igual pra todo mundo!');return}
@@ -903,7 +934,7 @@ function mostrar(){
     }
   }
   respondida=false;
-  const posicao=modoJogo==='duelo'?(sessao.idx+1)+' de 5':(modoJogo==='dia'?'do dia':estado.respondidas+1);
+  const posicao=modoJogo==='duelo'?(sessao.idx+1)+' de 5':(modoJogo==='dia'?'do dia':(modoJogo==='revisao'?(sessao.idx+1)+' de '+sessao.questoes.length:estado.respondidas+1));
   area.innerHTML=cabecalhoQuiz('Questão '+posicao)
     +'<section class="card">'
     +'<div class="chips"><span class="chip">'+esc(atual.tema)+'</span><span class="chip chip-alt">'+esc(atual.dificuldade)+'</span><span class="chip chip-alt">'+esc(filaTitulo)+'</span></div>'
@@ -914,11 +945,15 @@ function mostrar(){
     +'<div class="feedback" id="feedback" aria-live="polite"></div>'
     +'</section>';
 }
-let avisoEscudo='';
+let avisoEscudo='',avisoMeta='';
 function registrarDia(){
   const h=hoje();
   if(estado.todayDate!==h){estado.todayDate=h;estado.todayCount=0}
   estado.todayCount++;
+  if(estado.todayCount===metaDiaria()){
+    avisoMeta='Meta do dia batida: '+metaDiaria()+' questões! Sua sequência agradece.';
+    registrarEvento('meta_batida',String(metaDiaria()),'dia');
+  }
   if(estado.lastDay!==h){
     if(!estado.lastDay||estado.streak===0){
       estado.streak=1;
@@ -951,11 +986,18 @@ function responder(idx,btn){
     else b.classList.add('apagada');
   });
   const ehSessao=modoJogo!=='normal'&&sessao;
+  registrarEvento('primeira_questao',faixaTempo(performance.now()),'sempre');
+  /* caderno de erros: errou entra; acertou na revisão sai */
+  if(!acertou&&!estado.erradas.includes(atual.id))estado.erradas.push(atual.id);
   if(ehSessao){
     if(acertou)sessao.acertos++;
     if(modoJogo==='dia'){
       ganharXP(acertou?15:5);
       estado.diaFeito=hoje();estado.diaAcertou=acertou;
+    }
+    if(modoJogo==='revisao'){
+      ganharXP(acertou?5:1);
+      if(acertou)estado.erradas=estado.erradas.filter(id=>id!==atual.id);
     }
   }else{
     ganharXP(acertou?10:2);
@@ -974,12 +1016,13 @@ function responder(idx,btn){
   const fb=document.getElementById('feedback');
   fb.className='feedback show '+(acertou?'ok':'no');
   fb.innerHTML='<h3>'+(acertou
-      ?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2ecc71"/><path d="m8 12.4 2.7 2.7L16.2 9.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'+escolher(FRASES_ACERTO)+(modoJogo==='dia'?' +15 XP':(modoJogo==='duelo'?'':' +10 XP'))
+      ?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#2ecc71"/><path d="m8 12.4 2.7 2.7L16.2 9.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'+escolher(FRASES_ACERTO)+(modoJogo==='dia'?' +15 XP':(modoJogo==='duelo'?'':(modoJogo==='revisao'?' +5 XP · saiu do caderno':' +10 XP')))
       :'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ff5a5a"/><path d="m9 9 6 6m0-6-6 6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>'+escolher(FRASES_ERRO)+' Gabarito: '+atual.gabarito)
     +'</h3><p>'+esc(atual.comentario)+'</p>'
     +'<button class="btn btn-primary" onclick="proxima()">'+rotuloBotao+'</button>';
   fb.scrollIntoView({behavior:'smooth',block:'nearest'});
   if(avisoEscudo){const msg=avisoEscudo;avisoEscudo='';setTimeout(()=>toast(msg),900)}
+  else if(avisoMeta){const msg=avisoMeta;avisoMeta='';setTimeout(()=>{toast(msg);confete(70)},900)}
   if(nivel()>nivelAntes){
     setTimeout(()=>{
       document.getElementById('modal-nivel-texto').textContent='Você alcançou o Nível '+nivel()+' · '+NIVEIS[Math.min(nivel()-1,NIVEIS.length-1)]+'. Seu esforço está virando resultado, continua assim!';
@@ -995,6 +1038,21 @@ function proxima(){
 }
 function telaResultado(){
   const area=document.getElementById('quiz-area');
+  if(modoJogo==='revisao'&&sessao){
+    const total=sessao.questoes.length,ok=sessao.acertos;
+    registrarEvento('revisao_erros',ok===total?'tudo_certo':'parcial','dia');
+    confete(ok?70:25);
+    area.innerHTML=cabecalhoQuiz('Revisão concluída')
+      +'<section class="card auth">'
+      +'<div class="big-logo" style="width:84px;height:84px">'+logoSVG()+'</div>'
+      +'<h2>'+(ok===total?'Caderno limpo nessa rodada!':'Revisão feita: '+ok+' de '+total)+'</h2>'
+      +'<p class="welcome">'+(ok?'As que você acertou saíram do caderno. ':'')
+      +(estado.erradas.length?'Ainda '+(estado.erradas.length===1?'resta 1 questão':'restam '+estado.erradas.length+' questões')+' para revisar.':'Nenhum erro pendente agora.')+'</p>'
+      +'<div class="stack">'+(estado.erradas.length?'<button class="btn btn-primary" onclick="revisarErros()">Revisar de novo</button>':'')
+      +'<button class="btn btn-ghost" onclick="irPara(\'inicio\')">Voltar ao início</button></div></section>';
+    modoJogo='normal';sessao=null;salvar();renderTopo();
+    return;
+  }
   if(modoJogo==='dia'&&sessao){
     confete(estado.diaAcertou?90:35);
     area.innerHTML=cabecalhoQuiz('Questão do dia')
@@ -1168,6 +1226,7 @@ async function respostaGoogle(resposta){
     const u=dados.usuario;
     localStorage.setItem('peq_usuario',JSON.stringify({nome:u.nome,email:u.email,foto:u.foto||''}));
     aplicarServidor(dados); /* plano (premium/grátis) + progresso do servidor */
+    registrarEvento('cadastro','google','sempre');
     confete(80);tocar([523,659,784]);
     if(modoAtivacao){modoAtivacao=false;mostrarStatusAcesso(premium()?'ativo':'nao-encontrado')}
     else toast('Bem-vindo, '+(u.nome||'').split(' ')[0]+'! '+(premium()?'Seu acesso total está ativo. Bora gabaritar!':'Suas 10 questões comentadas estão liberadas. Bora gabaritar!'));
@@ -1205,7 +1264,7 @@ async function cadastrar(ctx){
   if(btn){btn.disabled=true;btn.textContent='Salvando sua conta...'}
   localStorage.setItem('peq_usuario',JSON.stringify({nome:nome,email:email}));
   let dados=null;
-  try{dados=await sincronizarCadastro(nome,email)}finally{
+  try{dados=await sincronizarCadastro(nome,email);if(dados)registrarEvento('cadastro','email','sempre')}finally{
     cadastrando=false;
     if(btn&&document.body.contains(btn)){btn.disabled=false;btn.textContent=textoBtn}
   }
@@ -1223,12 +1282,14 @@ async function cadastrar(ctx){
   else renderPerfil();
 }
 function telaLogin(){
+  registrarEvento('cadastro_pedido','gate_2','dia');
   document.getElementById('quiz-area').innerHTML=cabecalhoQuiz('Quase lá')
     +formCadastro('gate','Você já fez 2 questões grátis!',
       'Sentiu o gostinho? Crie sua conta grátis e libere <b>10 questões comentadas</b>, salve seu XP e entre na liga. A gente cuida do seu progresso.'
       +'<br><br><b>Já assinou o Plano Gabarite?</b> Entre com o <b>mesmo e-mail da compra</b> e o acesso total é reconhecido automaticamente.');
 }
 function telaPremium(){
+  registrarEvento('paywall_visto','paywall_10','dia');
   const u=usuario();
   const primeiroNome=u?u.nome.split(' ')[0]:'';
   document.getElementById('quiz-area').innerHTML=cabecalhoQuiz('Plano Gabarite')
@@ -1290,6 +1351,7 @@ function mostrarStatusAcesso(estadoAcesso){
   if(estadoAcesso==='verificando'){
     html='<h2 id="modal-acesso-titulo">Conferindo sua assinatura…</h2><p>Só um instante.</p>';
   }else if(estadoAcesso==='ativo'){
+    registrarEvento('acesso_ativado','-','sempre');
     confete(110);tocar([523,659,784,1046]);
     html='<div class="medal">'+medalhaSVG()+'</div>'
       +'<h2 id="modal-acesso-titulo">Plano Gabarite ativo!</h2>'
@@ -1326,6 +1388,84 @@ function fecharModalAcesso(){
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'&&document.getElementById('modal-acesso').classList.contains('show'))fecharModalAcesso();
 });
+
+/* ---------- métricas de uso anônimas ----------
+   Só nome do evento + origem (utm/src do 1º acesso) + plataforma + um rótulo
+   curto. Sem nome, e-mail, id ou fbclid. Cada evento tem regra de repetição:
+   'sempre' = 1x por aparelho, 'dia' = 1x por dia, '' = toda vez.
+   Envio em segundo plano para /api/evento; falha nunca afeta o app.
+   Módulo genérico: reaproveitável em outro app trocando a lista no backend. */
+const EV_FILA='peq_ev_fila',EV_FEITOS='peq_ev_feitos';
+function plataformaAtual(){
+  const ua=navigator.userAgent||'';
+  try{if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)return 'app'}catch(e){}
+  if(/Instagram|FBAN|FBAV|FB_IAB|Messenger|TikTok/i.test(ua))return 'inapp';
+  if(/iPhone|iPad|iPod/i.test(ua))return 'ios';
+  if(/Android/i.test(ua))return 'android';
+  return 'desktop';
+}
+function origemPrimeira(){
+  try{return JSON.parse(localStorage.getItem('peq_origem_primeira'))||{}}catch(e){return {}}
+}
+function registrarEvento(nome,detalhe,repeticao){
+  try{
+    const feitos=lerJSON(EV_FEITOS,{});
+    const chave=nome+'|'+(repeticao==='sempre'?'':(detalhe||''));
+    if(repeticao==='sempre'&&feitos[chave])return false;
+    if(repeticao==='dia'&&feitos[chave]===hoje())return false;
+    if(repeticao){feitos[chave]=repeticao==='sempre'?'1':hoje();localStorage.setItem(EV_FEITOS,JSON.stringify(feitos))}
+    const o=origemPrimeira();
+    const fila=lerJSON(EV_FILA,[]);
+    fila.push({e:nome,o:{us:o.us||'',uc:o.uc||'',src:o.src||''},p:plataformaAtual(),x:String(detalhe||'-').slice(0,40)});
+    localStorage.setItem(EV_FILA,JSON.stringify(fila.slice(-50)));
+    agendarEnvioEventos();
+    return true;
+  }catch(e){return false}
+}
+let timerEventos=null,enviandoEventos=false;
+function agendarEnvioEventos(){clearTimeout(timerEventos);timerEventos=setTimeout(enviarEventos,1500)}
+async function enviarEventos(){
+  if(enviandoEventos||!navigator.onLine)return;
+  const fila=lerJSON(EV_FILA,[]);if(!fila.length)return;
+  const lote=fila.slice(0,20);
+  enviandoEventos=true;
+  try{
+    const r=await fetch('/api/evento',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({eventos:lote})});
+    if(r.ok){
+      const resto=lerJSON(EV_FILA,[]).slice(lote.length);
+      localStorage.setItem(EV_FILA,JSON.stringify(resto));
+      if(resto.length)agendarEnvioEventos();
+    }
+  }catch(e){}finally{enviandoEventos=false}
+}
+function faixaTempo(ms){
+  const s=ms/1000;
+  return s<30?'<30s':(s<60?'30-60s':(s<180?'1-3min':'>3min'));
+}
+function diasEntre(a,b){return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000)}
+/* Abertura do app + retorno D1/D7 (coorte 'novo' = 1º acesso já com métricas). */
+function eventosDeAbertura(){
+  const h=hoje();
+  if(!estado.primeiroDia){
+    estado.primeiroDia=h;
+    estado.coorte=(estado.respondidas>0||usuario())?'legado':'novo';
+    salvar();
+  }
+  const d=diasEntre(estado.primeiroDia,h);
+  registrarEvento('app_aberto',d===0?'dia0':'retorno','dia');
+  if(d===1)registrarEvento('retorno_d1',estado.coorte||'novo','sempre');
+  if(d>=7&&d<=13)registrarEvento('retorno_d7',estado.coorte||'novo','sempre');
+}
+/* Cliques no checkout Kiwify (qualquer link), com o ponto de clique. */
+document.addEventListener('click',function(e){
+  const a=e.target&&e.target.closest&&e.target.closest('a[href*="pay.kiwify.com.br"]');
+  if(!a)return;
+  let ponto='outro';
+  try{const u=new URL(a.href);ponto=u.searchParams.get('utm_content')||(u.pathname==='/dycCxLD'?'essencial':'outro')}catch(err){}
+  registrarEvento('checkout_clicado',ponto,'dia');
+  enviarEventos();
+},true);
+addEventListener('online',agendarEnvioEventos);
 
 /* ---------- ranking ---------- */
 function ligaAtual(){
@@ -1414,6 +1554,7 @@ function renderPerfil(){
     +'<div class="stat"><b>'+estado.streak+'</b><span>dias seguidos</span></div></div>'
     +'<div class="section-head"><h2>Conquistas</h2><span>'+estado.conquistas.length+' de '+CONQUISTAS.length+'</span></div>'
     +'<div class="ach-grid" id="conquistas-perfil"></div>'
+    +cardMeta()
     +'<div class="card" style="margin-top:18px">'+linhaSom()+'</div>'
     +'<div class="stack">'
     +(premium()
@@ -1424,6 +1565,20 @@ function renderPerfil(){
     +cardInstalarPerfil()
     +'<p class="footer-note">Seu XP e suas conquistas ficam salvos neste aparelho mesmo se você sair.</p>';
   renderConquistas('conquistas-perfil');
+}
+function cardMeta(){
+  const m=metaDiaria();
+  return '<div class="card" style="margin-top:18px"><div class="switch-row"><div><b>Meta diária</b>'
+    +'<p>Quantas questões por dia fecham sua meta. Comece leve e aumente.</p></div></div>'
+    +'<div class="metas" role="group" aria-label="Meta diária">'
+    +METAS_POSSIVEIS.map(v=>'<button class="meta-op'+(v===m?' ativa':'')+'" aria-pressed="'+(v===m)+'" onclick="definirMeta('+v+')">'+v+'</button>').join('')
+    +'</div></div>';
+}
+function definirMeta(v){
+  if(!METAS_POSSIVEIS.includes(v))return;
+  estado.metaDiaria=v;salvar();
+  toast('Meta diária: '+v+' questões. Bora!');
+  renderPerfil();
 }
 function linhaSom(){
   return '<div class="switch-row"><div><b>Sons do app</b><p>Um sonzinho gostoso ao acertar e subir de nível. Desligado por padrão.</p></div>'
@@ -1481,6 +1636,7 @@ window.addEventListener('beforeinstallprompt',function(e){
 });
 window.addEventListener('appinstalled',function(){
   promptInstalar=null;
+  registrarEvento('app_instalado','-','sempre');
   try{localStorage.setItem('peq_app_instalado','1');}catch(e){}
   esconderBotaoInstalar();esconderConvite();
   toast('App instalado! Agora ele abre direto da tela inicial, sem barra do navegador.');
@@ -1599,7 +1755,7 @@ function mostrarOnboarding(){
     +'<div class="regra"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9L12 2.6Z" fill="#ffc400"/></svg></span>'
     +'<div><b>+10 XP por acerto</b><span>Errou? Ganha +2 e lê o comentário na hora.</span></div></div>'
     +'<div class="regra"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5a7.2 7.2 0 0 1-7.2-7.2c0-2.6 1.4-4.6 2.8-6.3C9 6.3 10.4 4.5 10.7 2c3 2 4.6 4.5 4.8 7.3.7-.6 1.3-1.5 1.7-2.5 1.3 2 2.1 4.4 2.1 6.7A7.7 7.7 0 0 1 12 21.5Z" fill="#ff8a00"/></svg></span>'
-    +'<div><b>Sequência de dias</b><span>Meta de '+META_DIARIA+' questões por dia. Um escudo por semana salva sua sequência.</span></div></div>'
+    +'<div><b>Sequência de dias</b><span>Meta de '+metaDiaria()+' questões por dia (você escolhe). Um escudo por semana salva sua sequência.</span></div></div>'
     +'<div class="regra"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v2h3v3.5A5.5 5.5 0 0 1 16.6 14h-.9a6.5 6.5 0 0 1-2.7 3.4V20h3.5v2h-9v-2H11v-2.6A6.5 6.5 0 0 1 8.3 14h-.9A5.5 5.5 0 0 1 2 8.5V5h3V3Z" fill="#2dd4bf"/></svg></span>'
     +'<div><b>Ligas e conquistas</b><span>Suba de Bronze a Diamante com o XP da semana.</span></div></div>'
     +'</div>'
@@ -1648,6 +1804,7 @@ irPara('inicio');
    plano mudou, redesenha a tela atual (antes só o topo era atualizado e o
    assinante continuava vendo o banner de venda até trocar de aba). */
 (async function abrirApp(){
+  try{eventosDeAbertura()}catch(e){}
   let pedeAtivacao=false;
   try{pedeAtivacao=new URLSearchParams(location.search).has('acesso')}catch(e){}
   if(pedeAtivacao){iniciarAtivacao();return}

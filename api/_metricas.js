@@ -1,0 +1,84 @@
+// Métricas de uso ANÔNIMAS e AGREGADAS (contagem por dia/evento/origem).
+// Não guarda nome, e-mail, id de usuário, IP nem user-agent: só contadores.
+// Tabela própria, criada à parte (não mexe em usuarios/assinaturas nem no
+// garantirTabelas usado pelo webhook). Reverter: DROP TABLE eventos_diarios.
+import { sql } from './_db.js';
+
+// Eventos aceitos (lista fechada). Módulo genérico: outro app pode reusar
+// trocando só esta lista.
+export const EVENTOS = [
+  'app_aberto', 'primeira_questao', 'cadastro', 'cadastro_pedido', 'paywall_visto',
+  'checkout_clicado', 'acesso_ativado', 'meta_batida', 'retorno_d1', 'retorno_d7',
+  'app_instalado', 'revisao_erros', 'convite_compartilhado', 'convite_recebido',
+  'resultado_compartilhado',
+];
+export const PLATAFORMAS = ['app', 'android', 'ios', 'inapp', 'desktop', 'outro'];
+
+let tabelaPronta = null;
+export function garantirTabelaEventos(forcar = false) {
+  if (forcar) tabelaPronta = null;
+  if (!tabelaPronta) {
+    tabelaPronta = sql`
+      CREATE TABLE IF NOT EXISTS eventos_diarios (
+        dia DATE NOT NULL,
+        evento TEXT NOT NULL,
+        origem TEXT NOT NULL DEFAULT 'direto',
+        campanha TEXT NOT NULL DEFAULT '-',
+        plataforma TEXT NOT NULL DEFAULT 'outro',
+        detalhe TEXT NOT NULL DEFAULT '-',
+        contagem INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (dia, evento, origem, campanha, plataforma, detalhe)
+      )`.catch((e) => { tabelaPronta = null; throw e; });
+  }
+  return tabelaPronta;
+}
+
+// Rótulo curto e seguro: minúsculas, [a-z0-9_.-], até 40 caracteres.
+// Qualquer coisa com cara de dado pessoal (@, sequência longa de dígitos)
+// ou fora do padrão vira 'outro'.
+export function rotulo(valor, padrao = '-') {
+  const s = String(valor == null ? '' : valor).trim().toLowerCase();
+  if (!s) return padrao;
+  if (s.length > 40 || s.includes('@') || /\d{6,}/.test(s) || !/^[a-z0-9_.<>-]+$/.test(s)) return 'outro';
+  return s;
+}
+
+export function normalizarEvento(bruto) {
+  if (!bruto || typeof bruto !== 'object') return null;
+  const evento = String(bruto.e || '');
+  if (!EVENTOS.includes(evento)) return null;
+  const o = bruto.o && typeof bruto.o === 'object' ? bruto.o : {};
+  const plataforma = PLATAFORMAS.includes(bruto.p) ? bruto.p : 'outro';
+  return {
+    evento,
+    origem: rotulo(o.src || o.us, 'direto'),
+    campanha: rotulo(o.uc, '-'),
+    plataforma,
+    detalhe: rotulo(bruto.x, '-'),
+  };
+}
+
+export async function registrarEventos(lista) {
+  try {
+    return await inserir(lista);
+  } catch (e) {
+    // Tabela sumiu com a instância ainda viva (ex.: DROP manual): recria 1x.
+    if (e && e.code === '42P01') { tabelaPronta = null; return inserir(lista); }
+    throw e;
+  }
+}
+
+async function inserir(lista) {
+  await garantirTabelaEventos();
+  let n = 0;
+  for (const ev of lista) {
+    await sql`
+      INSERT INTO eventos_diarios (dia, evento, origem, campanha, plataforma, detalhe, contagem)
+      VALUES ((now() AT TIME ZONE 'America/Sao_Paulo')::date, ${ev.evento}, ${ev.origem},
+              ${ev.campanha}, ${ev.plataforma}, ${ev.detalhe}, 1)
+      ON CONFLICT (dia, evento, origem, campanha, plataforma, detalhe)
+      DO UPDATE SET contagem = eventos_diarios.contagem + 1`;
+    n++;
+  }
+  return n;
+}
