@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Português em Questões</string>
+    <string name="host" translatable="false">portugues-em-questoes-site.vercel.app</string>
+    <string name="launch_url" translatable="false">https://portugues-em-questoes-site.vercel.app/quiz.html</string>
+    <string name="provider_authority" translatable="false">br.com.portuguesemquestoes.app.fileprovider</string>
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://portugues-em-questoes-site.vercel.app\"}}]</string>
+    <string name="atalho_treino_curto">Treinar</string>
+    <string name="atalho_treino">Continuar treinando</string>
+    <string name="atalho_dia_curto">Do dia</string>
+    <string name="atalho_dia">Questão do dia</string>
+    <string name="atalho_acesso_curto">Ativar plano</string>
+    <string name="atalho_acesso">Ativar Plano Gabarite</string>
+</resources>

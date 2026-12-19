@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "br.com.portuguesemquestoes.app",
+      "sha256_cert_fingerprints": [
+        "4E:25:A8:CB:E1:4A:53:1C:D2:82:C2:93:0E:1C:3A:8E:00:DD:AC:0A:93:8C:90:3D:B7:CB:F1:BA:8E:85:F7:7B"
+      ]
+    }
+  }
+]

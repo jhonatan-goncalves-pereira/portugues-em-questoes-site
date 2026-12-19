@@ -19,11 +19,62 @@ a.alt{background:#334155}
 li{margin:8px 0;word-break:break-word}
 .ok{color:#4ade80}.no{color:#fbbf24}
 code{background:#0f172a;padding:2px 6px;border-radius:6px}
+.apk{margin:8px 0 26px;padding:20px 18px;border-radius:18px;background:linear-gradient(160deg,#0b2a52,#061a33 70%);border:1px solid rgba(255,196,0,.45);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.apk-topo{display:flex;align-items:center;gap:14px}
+.apk-topo img{width:64px;height:64px;border-radius:16px;flex:none}
+.apk h2{margin:0;font-size:20px;line-height:1.25}
+.apk .meta{margin:2px 0 0;color:#cbd5e1;font-size:14px}
+a.btn-apk{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;margin:18px 0 8px;padding:17px 16px;min-height:56px;border-radius:14px;background:#ffc400;color:#061a33;font-weight:800;font-size:18px;text-decoration:none}
+a.btn-apk svg{width:24px;height:24px;flex:none}
+.apk .nota{margin:8px 0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);font-size:14.5px;color:#e2e8f0}
+.apk ol{margin:12px 0 4px;padding-left:22px;font-size:15px}
+.apk details{margin-top:10px;font-size:13.5px;color:#cbd5e1}
+.apk details code{font-size:12px;word-break:break-all;display:inline-block;margin-top:4px}
+.apk .aviso{color:#fbbf24}
+.apk [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
 <h1>Instalar o app</h1>
+
+<!-- App Android (APK). Ao publicar versão nova: trocar versão, tamanho e SHA-256 aqui (ver android/README.md). -->
+<section class="apk" id="apk-android" aria-labelledby="apk-titulo">
+  <div class="apk-topo">
+    <img src="/icons/maskable-192.png" alt="" width="64" height="64">
+    <div>
+      <h2 id="apk-titulo">App para Android</h2>
+      <p class="meta">Versão <b id="apk-versao">1.0.0</b> · <span id="apk-tamanho">1,0 MB</span> · Android 7.0 ou mais novo</p>
+    </div>
+  </div>
+  <a class="btn-apk" id="btn-apk" href="/downloads/portugues-em-questoes.apk" download="portugues-em-questoes.apk" type="application/vnd.android.package-archive">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0-4.5-4.5M12 14l4.5-4.5M5 17v2.5h14V17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Baixar app Android
+  </a>
+  <p class="nota"><b>Ainda não está na Play Store.</b> É o mesmo app do site, em tela cheia, com o mesmo login e progresso. Arquivo oficial publicado por este site.</p>
+  <p class="nota aviso" id="apk-inapp" hidden>Você está dentro do Instagram/Facebook, que pode bloquear downloads. Toque em ⋮ e escolha <b>Abrir no navegador</b> (Chrome) para baixar.</p>
+  <p class="nota" id="apk-ios" hidden>No iPhone não existe APK. Use <b>Instalar app</b> abaixo: no Safari, toque em Compartilhar e depois em <b>Adicionar à Tela de Início</b>.</p>
+  <ol>
+    <li>Toque em <b>Baixar app Android</b> e, quando terminar, toque em <b>Abrir</b> (ou abra o arquivo em <b>Downloads</b>).</li>
+    <li>Se o Android pedir, permita <b>Instalar apps desconhecidos</b> só para o navegador que você usou (ex.: Chrome). Você pode desligar de novo depois.</li>
+    <li>Toque em <b>Instalar</b> e depois em <b>Abrir</b>. O ícone aparece na tela inicial.</li>
+  </ol>
+  <p class="nota">O Android ou o Play Protect podem avisar que o app não veio da Play Store. Isso é normal para apps baixados fora da loja. Se preferir não instalar arquivo, use a versão web em <b>Instalar app</b> abaixo: funciona igual.</p>
+  <details>
+    <summary>Conferir o arquivo (avançado)</summary>
+    <p>Pacote: <code>br.com.portuguesemquestoes.app</code><br>
+    SHA-256 do APK: <code id="apk-sha">2e8946e698f70f49b7aa2494783c4f20bd0a91953a07e6f4f91f685ebec8f5b4</code><br>
+    Certificado (SHA-256): <code>4E:25:A8:CB:E1:4A:53:1C:D2:82:C2:93:0E:1C:3A:8E:00:DD:AC:0A:93:8C:90:3D:B7:CB:F1:BA:8E:85:F7:7B</code></p>
+  </details>
+</section>
+<script>
+(function(){var ua=navigator.userAgent||'';
+if(/Instagram|FBAN|FBAV|FB_IAB|Messenger/i.test(ua))document.getElementById('apk-inapp').hidden=false;
+if(/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)){document.getElementById('apk-ios').hidden=false;document.getElementById('btn-apk').hidden=true;}
+})();
+</script>
+
+<h2>Versão web (PWA)</h2>
 <p id="resumo">Verificando neste aparelho… fique nesta página por até 35 segundos e toque na tela uma vez. O Chrome só libera a instalação depois desse engajamento e se o app ainda não estiver instalado.</p>
 <button id="instalar" type="button">📲 Instalar app</button>
 <a class="btn alt" href="intent://portugues-em-questoes-site.vercel.app/quiz.html#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=https%3A%2F%2Fportugues-em-questoes-site.vercel.app%2Fquiz.html;end">Abrir o app já instalado</a>

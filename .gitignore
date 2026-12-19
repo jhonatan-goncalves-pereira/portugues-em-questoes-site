@@ -1,1 +1,11 @@
 node_modules/
+
+# Android: chave de assinatura e senhas NUNCA entram no repo
+*.keystore
+*.jks
+*.p12
+keystore.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties

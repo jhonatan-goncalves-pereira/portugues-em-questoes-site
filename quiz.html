@@ -1510,6 +1510,7 @@ const EV_FILA='peq_ev_fila',EV_FEITOS='peq_ev_feitos';
 function plataformaAtual(){
   const ua=navigator.userAgent||'';
   try{if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)return 'app'}catch(e){}
+  if(String(document.referrer||'').indexOf('android-app://')===0)return 'app'; /* app Android (TWA) */
   if(/Instagram|FBAN|FBAV|FB_IAB|Messenger|TikTok/i.test(ua))return 'inapp';
   if(/iPhone|iPad|iPod/i.test(ua))return 'ios';
   if(/Android/i.test(ua))return 'android';

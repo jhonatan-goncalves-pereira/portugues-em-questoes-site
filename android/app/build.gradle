@@ -1,0 +1,53 @@
+// App Android do Português em Questões: Trusted Web Activity (TWA) que abre
+// o PWA https://portugues-em-questoes-site.vercel.app/quiz.html em tela cheia.
+// A verificação (sem barra de navegador) depende de /.well-known/assetlinks.json
+// no site ter o SHA-256 da MESMA chave que assina o APK.
+plugins { id 'com.android.application' }
+
+def env = System.getenv()
+
+android {
+    namespace 'br.com.portuguesemquestoes.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'br.com.portuguesemquestoes.app'   // NUNCA mudar: vira outro app
+        minSdk 24          // Android 7.0+ (exigência da android-browser-helper 2.8)
+        targetSdk 36
+        versionCode 1          // +1 a cada APK publicado
+        versionName '1.0.0'
+    }
+
+    signingConfigs {
+        release {
+            // A chave fica FORA do repo. Ver android/README.md.
+            if (env.PEQ_KEYSTORE) {
+                storeFile file(env.PEQ_KEYSTORE)
+                storePassword env.PEQ_KEYSTORE_PASSWORD
+                keyAlias env.PEQ_KEY_ALIAS ?: 'peq'
+                keyPassword env.PEQ_KEY_PASSWORD ?: env.PEQ_KEYSTORE_PASSWORD
+                enableV2Signing true
+                enableV3Signing true   // permite rotação de chave no futuro
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (env.PEQ_KEYSTORE) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    dependenciesInfo { includeInApk false; includeInBundle false }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}
