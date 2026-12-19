@@ -28,6 +28,7 @@ Requer o Playwright instalado globalmente. Defina `SHOTS=/pasta` para salvar cap
 ```bash
 NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-metricas.mjs
 NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-comunidade.mjs   # convite, ligas, compartilhar, marca
+NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-abrir.mjs        # abrir.html: redirect https com UTMs, sem intent://
 ```
 
 Confere que cada evento do funil sai 1x, com a origem do 1º acesso e sem e-mail/fbclid; que caderno de erros e meta diária persistem; e que o painel só mostra agregados.
@@ -36,3 +37,7 @@ Confere que cada evento do funil sai 1x, com a origem do 1º acesso e sem e-mail
 
 - `tests/indicacao.test.mjs` (node:test, sem banco): regras anti-fraude de `api/_indicacao.js`.
 - `tests/e2e-comunidade.mjs` (Playwright): código de convite, atribuição de origem, autoindicação, card de resultado sem dados pessoais, ligas sem usuários falsos, assinatura "Desenvolvido por Jhon".
+
+## abrir.html
+
+`tests/e2e-abrir.mjs` simula Instagram in-app Android/iOS, Chrome Android e Safari iOS (UA) e captura toda navegação pedida via CDP `Page.frameRequestedNavigation` (pega `intent://`, que hooks em `location` não pegam). Controle: `ABRIR_ANTIGO=<arquivo>` serve a versão antiga, que deve falhar.
