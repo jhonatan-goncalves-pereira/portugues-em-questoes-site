@@ -20,3 +20,5 @@ NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-acesso.mj
 ```
 
 Requer o Playwright instalado globalmente. Defina `SHOTS=/pasta` para salvar capturas.
+
+

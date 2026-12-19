@@ -2,7 +2,7 @@
   "id": "/quiz.html",
   "name": "Português em Questões",
   "short_name": "Português em Questões",
-  "description": "Questão comentada todo dia. Cursos, e-books, flashcards e mapas mentais de Português para concursos, ENEM e vestibular.",
+  "description": "Questões comentadas de Português para concursos, ENEM e vestibular, com XP, sequência de dias, ligas e conquistas.",
   "lang": "pt-BR",
   "dir": "ltr",
   "start_url": "/quiz.html",
@@ -11,7 +11,7 @@
   "orientation": "portrait",
   "background_color": "#061a33",
   "theme_color": "#061a33",
-  "categories": ["education"],
+  "categories": ["education", "books"],
   "handle_links": "preferred",
   "related_applications": [
     {
@@ -21,8 +21,37 @@
   ],
   "prefer_related_applications": false,
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Continuar treinando",
+      "short_name": "Treinar",
+      "description": "Abre direto na próxima questão",
+      "url": "/quiz.html?atalho=treino",
+      "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "Questão do dia",
+      "short_name": "Do dia",
+      "description": "A mesma questão para todo mundo hoje",
+      "url": "/quiz.html?atalho=dia",
+      "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "Ativar Plano Gabarite",
+      "short_name": "Ativar plano",
+      "description": "Já assinou? Libere o acesso com o e-mail da compra",
+      "url": "/quiz.html?acesso=1",
+      "icons": [{ "src": "/icons/icon-96.png", "sizes": "96x96", "type": "image/png" }]
+    }
+  ],
+  "screenshots": [
+    { "src": "/screenshots/inicio.png", "sizes": "1080x2340", "type": "image/png", "form_factor": "narrow", "label": "Início com XP, sequência e trilhas" },
+    { "src": "/screenshots/questao.png", "sizes": "1080x2340", "type": "image/png", "form_factor": "narrow", "label": "Questão comentada com feedback na hora" },
+    { "src": "/screenshots/liga.png", "sizes": "1080x2340", "type": "image/png", "form_factor": "narrow", "label": "Liga semanal e conquistas" }
   ]
 }
