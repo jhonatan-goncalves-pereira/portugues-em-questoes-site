@@ -122,3 +122,16 @@ SELECT origem = 'teste' AS teste, SUM(contagem) AS eventos FROM eventos_diarios 
 -- ("sem_registro"): a UTM delas nunca foi guardada e não será inventada.
 -- Reverter a coluna: ALTER TABLE usuarios DROP COLUMN utm_origem,
 --   DROP COLUMN utm_campanha, DROP COLUMN teste;
+
+-- Oferta do e-book (Plano Essencial) após a 5ª questão: vistas, cliques e CTR
+-- (por aparelho-dia), sem tráfego de teste. A venda acontece na página do
+-- e-book (utm_campaign=peq_app_ebook; utm_content = origem do 1º acesso).
+SELECT origem, campanha,
+       SUM(contagem) FILTER (WHERE evento = 'oferta_ebook_vista')  AS vistas,
+       SUM(contagem) FILTER (WHERE evento = 'oferta_ebook_clique') AS cliques,
+       ROUND(100.0 * SUM(contagem) FILTER (WHERE evento = 'oferta_ebook_clique')
+             / NULLIF(SUM(contagem) FILTER (WHERE evento = 'oferta_ebook_vista'), 0), 1) AS ctr_pct
+FROM eventos_diarios
+WHERE evento IN ('oferta_ebook_vista','oferta_ebook_clique') AND origem <> 'teste'
+  AND dia >= current_date - 30
+GROUP BY ROLLUP ((origem, campanha)) ORDER BY vistas DESC NULLS FIRST;

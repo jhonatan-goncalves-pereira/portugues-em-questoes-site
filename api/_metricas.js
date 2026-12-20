@@ -20,6 +20,9 @@ export const EVENTOS = [
   // Oferta honesta (sem bloqueio) mostrada a quem não assina. detalhe = ponto
   // (ex.: revisao_fim). 1x por dia por aparelho.
   'oferta_vista',
+  // Oferta do e-book (Plano Essencial) depois da 5ª questão. 1x/dia/aparelho.
+  // CTR = oferta_ebook_clique ÷ oferta_ebook_vista (ambos por aparelho-dia).
+  'oferta_ebook_vista', 'oferta_ebook_clique',
 ];
 export const PLATAFORMAS = ['app', 'android', 'ios', 'inapp', 'desktop', 'outro'];
 

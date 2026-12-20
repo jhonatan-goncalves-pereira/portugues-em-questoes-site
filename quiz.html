@@ -281,6 +281,15 @@ h1 .hl{color:var(--yellow)}
 .rev-agenda{list-style:none;padding:0;margin:14px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .rev-agenda li{background:rgba(6,26,51,.45);border:1px solid var(--line);border-radius:12px;padding:8px 2px;text-align:center;min-width:0}
 .rev-agenda b{display:block;font-size:18px}.rev-agenda span{display:block;font-size:11px;color:var(--muted);line-height:1.2}
+.oferta-ebook{margin-top:16px;padding:18px;border-radius:18px;text-align:left;position:relative;
+  background:linear-gradient(150deg,#123a6b,#0b2a52 60%,#071f3d);border:1px solid rgba(255,196,0,.55);box-shadow:0 12px 28px rgba(0,0,0,.25)}
+.oferta-ebook .tag{display:inline-block;background:var(--yellow);color:var(--ink);font-weight:900;font-size:11px;letter-spacing:.7px;text-transform:uppercase;padding:5px 10px;border-radius:999px;margin-bottom:8px;margin-right:40px}
+.oferta-ebook h4{margin:0 0 6px;font-size:17px;line-height:1.3;color:#fff}
+.oferta-ebook ul{margin:0 0 8px;padding-left:18px;color:var(--muted);font-size:14px;line-height:1.5}
+.oferta-ebook .preco{margin:0 0 4px;font-size:15px;color:#fff}.oferta-ebook .preco b{color:var(--yellow2)}
+.oferta-ebook .aviso{margin:0 0 12px;font-size:13px;color:var(--muted2);line-height:1.45}
+.oferta-ebook .btn{margin-top:8px}
+.oferta-ebook .fechar{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:22px;cursor:pointer}
 .oferta-rev{margin-top:18px;padding:16px;border-radius:16px;text-align:left;background:rgba(255,196,0,.08);border:1px solid rgba(255,196,0,.4)}
 .oferta-rev b{display:block;color:var(--yellow2);font-size:15.5px}.oferta-rev p{margin:6px 0 12px;color:var(--muted);font-size:14px;line-height:1.5}
 .oferta-rev .btn{margin:0}
@@ -962,14 +971,76 @@ function quandoTexto(d){
    uma oferta honesta, sem bloqueio, no fim da revisão (só para quem não é
    assinante). Métricas: oferta_vista/revisao_fim, checkout_clicado/revisao_fim,
    retorno_d1. Reavaliar em 20/01/2027 (skill projeto-decisoes-e-limites). */
+/* ---------- convivência das ofertas: no máximo 1 oferta por dia/aparelho ----------
+   Duas ofertas existem: (a) Plano Gabarite no fim do "Revisar hoje" e
+   (b) e-book do Plano Essencial depois da 5ª questão. A primeira que aparecer
+   no dia "ganha" o dia; a outra não aparece até amanhã. Nenhuma para quem já
+   é Gabarite. Chave local: peq_oferta_dia = {d:'AAAA-MM-DD', o:'revisao'|'ebook'}. */
+function ofertaDeHoje(){const x=lerJSON('peq_oferta_dia',null);return x&&x.d===hoje()?x.o:''}
+function marcarOfertaDeHoje(o){try{localStorage.setItem('peq_oferta_dia',JSON.stringify({d:hoje(),o:o}))}catch(e){}}
 function ofertaFimRevisao(){
   if(premium())return '';
+  if(ofertaDeHoje()==='ebook')return ''; /* hoje já teve a oferta do e-book */
+  marcarOfertaDeHoje('revisao');
   registrarEvento('oferta_vista','revisao_fim','dia');
   return '<div class="oferta-rev">'
     +'<b>Seu caderno só cresce com questões novas</b>'
     +'<p>'+(usuario()?'No grátis você treina com até '+LIMITE_CONTA_GRATIS+' questões':'Sem conta você treina com '+LIMITE_SEM_CADASTRO+' questões (com conta grátis, '+LIMITE_CONTA_GRATIS+')')+', então a revisão só recebe erros delas. No Plano Gabarite são as '+QUESTOES.length+' questões comentadas, e cada erro entra nesta mesma revisão 1/3/7. R$ 9,90/mês.</p>'
     +'<a class="btn btn-ghost" data-ponto="revisao_fim" href="'+esc(linkCheckoutGabarite('revisao_fim'))+'">Conhecer o Plano Gabarite</a>'
     +'</div>';
+}
+/* ---------- oferta do e-book (Plano Essencial) depois da 5ª questão ----------
+   Card dispensável dentro do feedback, sem travar: o botão de seguir do quiz
+   continua visível e o card tem "Continuar treinando". Só no fluxo normal,
+   para quem NÃO é Gabarite, com 5+ questões respondidas e antes do limite
+   grátis (na questão que leva ao paywall do Gabarite, não aparece).
+   Copy: produto real (PDF 51 págs, 100 questões, mapas mentais, flashcards,
+   R$ 19,90 único, sem acesso ao app). Destino: página de vendas com UTM. */
+const PAGINA_EBOOK='https://questoes-portugues.vercel.app/';
+const QUESTAO_OFERTA_EBOOK=5;
+function podeOfertarEbook(){
+  if(premium()||modoJogo!=='normal')return false;
+  if(estado.respondidas<QUESTAO_OFERTA_EBOOK||estado.respondidas>=limite())return false;
+  return !ofertaDeHoje();
+}
+/* UTM do destino: source/medium/campaign FIXOS (app/quiz/peq_app_ebook), para a
+   página de vendas atribuir a venda a esta oferta; a origem do 1º acesso
+   (anúncio que trouxe a pessoa ao app) vai em utm_content, sem se perder. */
+function linkEbook(){
+  try{
+    const u=new URL(PAGINA_EBOOK),o=origemPrimeira();
+    const limpa=v=>String(v||'').toLowerCase().replace(/[^a-z0-9_.-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,40);
+    let conteudo=[limpa(o.src||o.us)||'direto',limpa(o.uc)].filter(Boolean).join('.');
+    if(aparelhoDeTeste()&&!ehTesteUtm(conteudo))conteudo+='.teste';
+    u.searchParams.set('utm_source','app');
+    u.searchParams.set('utm_medium','quiz');
+    u.searchParams.set('utm_campaign','peq_app_ebook');
+    u.searchParams.set('utm_content',conteudo.slice(0,90));
+    return u.toString();
+  }catch(e){return PAGINA_EBOOK}
+}
+function htmlOfertaEbook(){
+  return '<aside class="oferta-ebook" id="oferta-ebook" aria-label="Oferta do e-book Plano Essencial">'
+    +'<button class="fechar" type="button" aria-label="Dispensar oferta" onclick="dispensarOfertaEbook()">×</button>'
+    +'<span class="tag">Plano Essencial · e-book</span>'
+    +'<h4>Quer revisar também no papel ou no PDF?</h4>'
+    +'<ul><li>100 questões comentadas em PDF (51 páginas)</li><li>Mapas mentais</li><li>Flashcards</li></ul>'
+    +'<p class="preco"><b>R$ 19,90</b> · pagamento único</p>'
+    +'<p class="aviso">É um material à parte: o Plano Essencial não inclui o acesso completo a este app.</p>'
+    +'<a class="btn btn-primary" id="oferta-ebook-link" href="'+esc(linkEbook())+'" target="_blank" rel="noopener" onclick="cliqueOfertaEbook()">Ver o e-book</a>'
+    +'<button class="btn btn-ghost" type="button" onclick="dispensarOfertaEbook(true)">Continuar treinando</button>'
+    +'</aside>';
+}
+function mostrarOfertaEbook(fb){
+  if(!fb||!podeOfertarEbook())return;
+  marcarOfertaDeHoje('ebook');
+  registrarEvento('oferta_ebook_vista','quiz','dia');
+  fb.insertAdjacentHTML('beforeend',htmlOfertaEbook());
+}
+function cliqueOfertaEbook(){registrarEvento('oferta_ebook_clique','quiz','dia');enviarEventos()}
+function dispensarOfertaEbook(seguir){
+  const el=document.getElementById('oferta-ebook');if(el)el.remove();
+  if(seguir)proxima();
 }
 function revisarErros(){
   const qs=revisoesDeHoje().map(id=>QUESTOES.find(q=>q.id===id)).filter(Boolean).slice(0,10);
@@ -1313,6 +1384,7 @@ function responder(idx,btn){
       :'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ff5a5a"/><path d="m9 9 6 6m0-6-6 6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>'+escolher(FRASES_ERRO)+' Gabarito: '+atual.gabarito)
     +'</h3>'+(!acertou&&modoJogo!=='duelo'?'<p class="fb-rev">Foi pro caderno: você revisa essa amanhã.</p>':'')+'<p>'+esc(atual.comentario)+'</p>'
     +'<button class="btn btn-primary" onclick="proxima()">'+rotuloBotao+'</button>';
+  mostrarOfertaEbook(fb);
   fb.scrollIntoView({behavior:'smooth',block:'nearest'});
   if(avisoEscudo){const msg=avisoEscudo;avisoEscudo='';setTimeout(()=>toast(msg),900)}
   else if(avisoMeta){avisoMeta='';setTimeout(celebrarMeta,900)}
@@ -1407,9 +1479,8 @@ function telaResultado(){
     +'<div class="big-logo" style="width:84px;height:84px">'+logoSVG()+'</div>'
     +'<h2>'+(tudo?'Você zerou o app!':'Rodada completa!')+'</h2>'
     +'<p class="welcome">Você acertou <b>'+estado.acertos+' de '+estado.respondidas+'</b> questões e acumulou <b>'+estado.xp+' XP</b>. '
-    +(tudo?'Agora é revisar, manter a sequência e treinar com 100 questões comentadas, mapas mentais, flashcards e quiz no Plano Essencial.'
+    +(tudo?'Agora é revisar o caderno de erros e manter a sequência.'
            :'Escolha outra trilha e continue subindo de nível.')+'</p>'
-    +(tudo?'<a class="btn btn-primary" href="https://pay.kiwify.com.br/dycCxLD">Quero o Plano Essencial · R$ 19,90</a>':'')
     +'<div class="stack"><button class="btn btn-primary" onclick="compartilharResultado()">Compartilhar meu resultado</button>'
     +'<button class="btn btn-ghost" onclick="irPara(\'inicio\')">Escolher outra trilha</button>'
     +'<button class="btn btn-ghost" onclick="irPara(\'ranking\')">Ver minha liga</button></div>'
