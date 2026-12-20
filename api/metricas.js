@@ -5,7 +5,7 @@
 // Desligado por padrão: sem a variável METRICAS_TOKEN (>= 32 caracteres) na
 // Vercel, responde 404.
 import crypto from 'node:crypto';
-import { sql, responderJson } from './_db.js';
+import { sql, responderJson, garantirTabelas } from './_db.js';
 import { garantirTabelaEventos } from './_metricas.js';
 
 function autorizado(req) {
@@ -26,17 +26,22 @@ export default async function handler(req, res) {
 
   const url = new URL(req.url || '/', 'https://localhost');
   const dias = Math.min(90, Math.max(1, parseInt(url.searchParams.get('dias'), 10) || 30));
+  // Tráfego de teste do dono (origem 'teste' / contas teste=true) fica FORA
+  // por padrão; ?incluir_teste=1 mostra tudo junto.
+  const incluir = url.searchParams.get('incluir_teste') === '1';
   try {
     await garantirTabelaEventos(true); // painel é raro: confere sempre
     const funil = await sql`
       SELECT evento, SUM(contagem)::int AS total
       FROM eventos_diarios
       WHERE dia >= (now() AT TIME ZONE 'America/Sao_Paulo')::date - ${dias}::int
+        AND (${incluir} OR origem <> 'teste')
       GROUP BY evento ORDER BY evento`;
     const porDia = await sql`
       SELECT to_char(dia, 'YYYY-MM-DD') AS dia, evento, SUM(contagem)::int AS total
       FROM eventos_diarios
       WHERE dia >= (now() AT TIME ZONE 'America/Sao_Paulo')::date - ${dias}::int
+        AND (${incluir} OR origem <> 'teste')
       GROUP BY dia, evento ORDER BY dia, evento`;
     const porOrigem = await sql`
       SELECT origem, campanha, evento, SUM(contagem)::int AS total
@@ -47,19 +52,34 @@ export default async function handler(req, res) {
       SELECT evento, plataforma, detalhe, SUM(contagem)::int AS total
       FROM eventos_diarios
       WHERE dia >= (now() AT TIME ZONE 'America/Sao_Paulo')::date - ${dias}::int
+        AND (${incluir} OR origem <> 'teste')
       GROUP BY evento, plataforma, detalhe ORDER BY evento, plataforma, detalhe`;
     // Tabelas do app podem não existir ainda num banco novo.
-    let assinaturas = [], contas = [];
+    let assinaturas = [], contas = [], cadastrosPorOrigem = [];
+    const teste = { eventos: 0, contas: 0 };
+    const [ev] = await sql`
+      SELECT COALESCE(SUM(contagem), 0)::int AS n FROM eventos_diarios
+      WHERE dia >= (now() AT TIME ZONE 'America/Sao_Paulo')::date - ${dias}::int AND origem = 'teste'`;
+    teste.eventos = ev.n;
     try {
+      await garantirTabelas(); // garante as colunas utm_* e teste (idempotente)
       assinaturas = await sql`
         SELECT produto, CASE WHEN lower(status) IN ('premium','ativo','active','paid','approved','aprovado')
                              THEN 'ativa' ELSE 'inativa' END AS situacao,
                COUNT(*)::int AS total
         FROM assinaturas GROUP BY 1, 2 ORDER BY 1, 2`;
       contas = await sql`
-        SELECT plano, COUNT(*)::int AS total FROM usuarios GROUP BY plano ORDER BY plano`;
+        SELECT plano, COUNT(*)::int AS total FROM usuarios
+        WHERE ${incluir} OR NOT teste GROUP BY plano ORDER BY plano`;
+      // Atribuição do cadastro (UTM do 1º acesso). NULL = conta anterior à medição.
+      cadastrosPorOrigem = await sql`
+        SELECT COALESCE(utm_origem, 'sem_registro') AS utm_origem, COALESCE(utm_campanha, '-') AS utm_campanha, COUNT(*)::int AS total
+        FROM usuarios WHERE ${incluir} OR NOT teste
+        GROUP BY 1, 2 ORDER BY total DESC, 1, 2`;
+      const [c] = await sql`SELECT COUNT(*)::int AS n FROM usuarios WHERE teste`;
+      teste.contas = c.n;
     } catch (e) { /* sem tabelas do app: só eventos */ }
-    return responderJson(res, 200, { ok: true, dias, funil, porDia, porOrigem, porDetalhe, assinaturas, contas });
+    return responderJson(res, 200, { ok: true, dias, incluirTeste: incluir, funil, porDia, porOrigem, porDetalhe, assinaturas, contas, cadastrosPorOrigem, teste });
   } catch (erro) {
     console.error('Erro em /api/metricas:', erro.message);
     return responderJson(res, 500, { ok: false, erro: 'Erro ao ler métricas.' });

@@ -65,3 +65,60 @@ SELECT
   SUM(contagem) FILTER (WHERE evento = 'retorno_d1'       AND detalhe = 'novo')        AS voltaram_d1,
   SUM(contagem) FILTER (WHERE evento = 'acesso_ativado')                               AS ativacoes
 FROM eventos_diarios WHERE dia >= DATE '2026-12-20';
+
+-- =====================================================================
+-- TRÁFEGO DE TESTE (ex.: utm_campaign=peq_app_teste) — correção de dados
+-- já gravados ANTES do PR "UTM no cadastro + teste separado".
+-- Antes desse PR: (1) eventos de teste entravam como origem real
+-- (ex.: origem 'instagram', campanha 'peq_app_teste') e contavam no funil;
+-- (2) o cadastro não guardava UTM nenhuma (usuarios.origem é só o canal:
+-- isca/quiz/google/webhook). Rode no SQL Editor do Neon, nesta ordem.
+-- Nenhuma consulta mostra e-mail; nada de cliente é apagado.
+-- =====================================================================
+
+-- 0) Colunas novas (o app cria sozinho no 1º cadastro após o deploy; rodar
+--    aqui também é seguro, é idempotente).
+ALTER TABLE usuarios
+  ADD COLUMN IF NOT EXISTS utm_origem TEXT,
+  ADD COLUMN IF NOT EXISTS utm_campanha TEXT,
+  ADD COLUMN IF NOT EXISTS teste BOOLEAN NOT NULL DEFAULT false;
+
+-- 1) PRÉVIA (só leitura): quanto do funil é teste hoje.
+SELECT origem, campanha, evento, SUM(contagem) AS total
+FROM eventos_diarios
+WHERE origem <> 'teste'
+  AND (campanha ~ '(^|[_.-])(teste|test)([_.-]|$)' OR origem ~ '(^|[_.-])(teste|test)([_.-]|$)')
+GROUP BY 1,2,3 ORDER BY 1,2,3;
+
+-- 2) MOVER eventos de teste para origem 'teste' (soma nas linhas que já
+--    existirem; contagem total não muda). Transação: se der erro, nada muda.
+BEGIN;
+INSERT INTO eventos_diarios (dia, evento, origem, campanha, plataforma, detalhe, contagem)
+SELECT dia, evento, 'teste', campanha, plataforma, detalhe, SUM(contagem)
+FROM eventos_diarios
+WHERE origem <> 'teste'
+  AND (campanha ~ '(^|[_.-])(teste|test)([_.-]|$)' OR origem ~ '(^|[_.-])(teste|test)([_.-]|$)')
+GROUP BY dia, evento, campanha, plataforma, detalhe
+ON CONFLICT (dia, evento, origem, campanha, plataforma, detalhe)
+DO UPDATE SET contagem = eventos_diarios.contagem + EXCLUDED.contagem;
+DELETE FROM eventos_diarios
+WHERE origem <> 'teste'
+  AND (campanha ~ '(^|[_.-])(teste|test)([_.-]|$)' OR origem ~ '(^|[_.-])(teste|test)([_.-]|$)');
+COMMIT;
+
+-- 3) MARCAR suas contas de teste (troque pelos SEUS e-mails de teste; não
+--    commite e-mail no repo). Não apaga a conta nem o progresso.
+-- UPDATE usuarios SET teste = true
+-- WHERE email IN (lower('SEU_EMAIL_DE_TESTE_AQUI'));
+
+-- 4) CONFERIR (agregado, sem e-mail).
+SELECT teste, COALESCE(utm_origem, 'sem_registro') AS utm_origem, COALESCE(utm_campanha, '-') AS utm_campanha, COUNT(*) AS contas
+FROM usuarios GROUP BY 1,2,3 ORDER BY 1,2,3;
+SELECT origem = 'teste' AS teste, SUM(contagem) AS eventos FROM eventos_diarios GROUP BY 1;
+
+-- Limite honesto: eventos do seu aparelho ANTES de abrir com a UTM de teste
+-- foram gravados como 'direto' e não dá para separá-los (não há id de
+-- pessoa nos eventos, por desenho). Contas antigas ficam com utm_origem NULL
+-- ("sem_registro"): a UTM delas nunca foi guardada e não será inventada.
+-- Reverter a coluna: ALTER TABLE usuarios DROP COLUMN utm_origem,
+--   DROP COLUMN utm_campanha, DROP COLUMN teste;

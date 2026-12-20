@@ -3,6 +3,8 @@
 // Tabela própria, criada à parte (não mexe em usuarios/assinaturas nem no
 // garantirTabelas usado pelo webhook). Reverter: DROP TABLE eventos_diarios.
 import { sql } from './_db.js';
+import { rotulo, rotuloUtm, ehTeste } from './_utm.js';
+export { rotulo };
 
 // Eventos aceitos (lista fechada). Módulo genérico: outro app pode reusar
 // trocando só esta lista.
@@ -43,12 +45,6 @@ export function garantirTabelaEventos(forcar = false) {
 // Rótulo curto e seguro: minúsculas, [a-z0-9_.-], até 40 caracteres.
 // Qualquer coisa com cara de dado pessoal (@, sequência longa de dígitos)
 // ou fora do padrão vira 'outro'.
-export function rotulo(valor, padrao = '-') {
-  const s = String(valor == null ? '' : valor).trim().toLowerCase();
-  if (!s) return padrao;
-  if (s.length > 40 || s.includes('@') || /\d{6,}/.test(s) || !/^[a-z0-9_.<>-]+$/.test(s)) return 'outro';
-  return s;
-}
 
 export function normalizarEvento(bruto) {
   if (!bruto || typeof bruto !== 'object') return null;
@@ -56,10 +52,13 @@ export function normalizarEvento(bruto) {
   if (!EVENTOS.includes(evento)) return null;
   const o = bruto.o && typeof bruto.o === 'object' ? bruto.o : {};
   const plataforma = PLATAFORMAS.includes(bruto.p) ? bruto.p : 'outro';
+  // Tráfego de teste do dono (aparelho marcado t:1 ou campanha "..._teste")
+  // fica na origem 'teste': identificável e fora das métricas reais.
+  const teste = bruto.t === 1 || ehTeste(o.src) || ehTeste(o.us) || ehTeste(o.uc);
   return {
     evento,
-    origem: rotulo(o.src || o.us, 'direto'),
-    campanha: rotulo(o.uc, '-'),
+    origem: teste ? 'teste' : rotuloUtm(o.src || o.us, 'direto'),
+    campanha: rotuloUtm(o.uc, '-'),
     plataforma,
     detalhe: rotulo(bruto.x, '-'),
   };

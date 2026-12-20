@@ -14,6 +14,7 @@
 //   GOOGLE_CLIENT_ID no topo do script do quiz.html).
 // - Só aceita e-mail verificado pelo Google (email_verified).
 // - Nenhum token, segredo ou connection string é devolvido na resposta.
+import { utmDoCorpo } from './_utm.js';
 import {
   sql,
   garantirTabelas,
@@ -116,13 +117,17 @@ export default async function handler(req, res) {
     const acertos = inteiroNaoNegativo(corpo.acertos);
     const respondidas = inteiroNaoNegativo(corpo.respondidas);
     const streak = inteiroNaoNegativo(corpo.streak);
+    const { utmOrigem, utmCampanha, teste } = utmDoCorpo(corpo.utm);
 
     await sql`
-      INSERT INTO usuarios (nome, email, xp, acertos, respondidas, streak, ultimo_dia, origem)
-      VALUES (${nome}, ${email}, ${xp}, ${acertos}, ${respondidas}, ${streak}, CURRENT_DATE, 'google')
+      INSERT INTO usuarios (nome, email, xp, acertos, respondidas, streak, ultimo_dia, origem, utm_origem, utm_campanha, teste)
+      VALUES (${nome}, ${email}, ${xp}, ${acertos}, ${respondidas}, ${streak}, CURRENT_DATE, 'google', ${utmOrigem}, ${utmCampanha}, ${teste})
       ON CONFLICT (email) DO UPDATE SET
         nome = CASE WHEN EXCLUDED.nome <> '' THEN EXCLUDED.nome ELSE usuarios.nome END,
         origem = COALESCE(usuarios.origem, EXCLUDED.origem),
+        utm_origem = COALESCE(usuarios.utm_origem, EXCLUDED.utm_origem),
+        utm_campanha = COALESCE(usuarios.utm_campanha, EXCLUDED.utm_campanha),
+        teste = usuarios.teste OR EXCLUDED.teste,
         xp = GREATEST(usuarios.xp, EXCLUDED.xp),
         acertos = GREATEST(usuarios.acertos, EXCLUDED.acertos),
         respondidas = GREATEST(usuarios.respondidas, EXCLUDED.respondidas),

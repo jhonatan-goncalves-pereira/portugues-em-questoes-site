@@ -38,6 +38,15 @@ export function garantirTabelas() {
       // NULL = origem antiga não comprovada (nunca tratar como consentimento).
       await sql`
         ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS origem TEXT`;
+      // UTM do 1º acesso no cadastro (atribuição, separada de 'origem', que
+      // é prova de consentimento) e marca de conta de teste do dono.
+      // Idempotente; reverter: ALTER TABLE usuarios DROP COLUMN utm_origem,
+      // DROP COLUMN utm_campanha, DROP COLUMN teste;
+      await sql`
+        ALTER TABLE usuarios
+          ADD COLUMN IF NOT EXISTS utm_origem TEXT,
+          ADD COLUMN IF NOT EXISTS utm_campanha TEXT,
+          ADD COLUMN IF NOT EXISTS teste BOOLEAN NOT NULL DEFAULT false`;
       await sql`
         CREATE TABLE IF NOT EXISTS assinaturas (
           email TEXT NOT NULL,
@@ -59,6 +68,9 @@ export function validarOrigem(valor) {
   const origem = String(valor || '').trim().toLowerCase();
   return ORIGENS_VALIDAS.includes(origem) ? origem : null;
 }
+
+// Só para testes locais que recriam as tabelas: força rodar o DDL de novo.
+export function reiniciarTabelasParaTeste() { tabelasProntas = null; }
 
 export function normalizarEmail(email) {
   return String(email || '').trim().toLowerCase();

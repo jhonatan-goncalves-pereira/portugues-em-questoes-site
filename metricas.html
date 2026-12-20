@@ -19,12 +19,15 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .etapa{display:grid;grid-template-columns:200px 1fr 120px;gap:10px;align-items:center;font-size:14px}
 .barra{height:14px;background:rgba(255,255,255,.1);border-radius:8px;overflow:hidden}.barra i{display:block;height:100%;background:#ffc400}
 #erro{color:#ffb4b4}
+label.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:#b9cee6}label.chk input{min-height:auto;min-width:0;flex:0 0 auto;width:20px;height:20px}
+.aviso-teste{background:rgba(255,196,0,.1);border:1px solid rgba(255,196,0,.4);border-radius:12px;padding:10px 12px}
 @media(max-width:560px){.etapa{grid-template-columns:1fr 90px}.etapa .barra{grid-column:1/-1;order:3}}
 </style></head><body><main>
 <h1>Painel interno · métricas agregadas</h1>
 <p>Só contagens anônimas por dia (eventos do app) e totais de assinaturas/contas. Nenhum nome, e-mail ou linha individual sai da API. O token fica só nesta aba.</p>
 <form id="f"><input id="token" type="password" autocomplete="off" placeholder="Token do painel (METRICAS_TOKEN)" aria-label="Token do painel">
 <select id="dias" aria-label="Período"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select>
+<label class="chk"><input id="teste" type="checkbox"> incluir tráfego de teste</label>
 <button type="submit">Carregar</button></form>
 <p id="erro" role="alert"></p>
 <div id="saida"></div>
@@ -37,7 +40,10 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function tabela(cab,linhas){return '<table><tr>'+cab.map(function(c){return '<th>'+esc(c)+'</th>'}).join('')+'</tr>'+(linhas.length?linhas.map(function(l){return '<tr>'+l.map(function(v,i){return '<td'+(typeof v==='number'?' class="n"':'')+'>'+esc(v)+'</td>'}).join('')+'</tr>'}).join(''):'<tr><td colspan="'+cab.length+'">Sem dados no período.</td></tr>')+'</table>'}
 function render(d){
   var tot={};(d.funil||[]).forEach(function(r){tot[r.evento]=r.total});
-  var base=tot.app_aberto||0,h='<h2>Funil ('+d.dias+' dias)</h2><div class="funil">';
+  var base=tot.app_aberto||0,h='';
+  var te=d.teste||{eventos:0,contas:0};
+  h+='<p class="nota aviso-teste">'+(d.incluirTeste?'Incluindo tráfego de teste: ':'Tráfego de teste fora dos números: ')+te.eventos+' eventos e '+te.contas+' conta(s) marcados como teste (campanha com “teste”, ex.: peq_app_teste).</p>';
+  h+='<h2>Funil ('+d.dias+' dias)</h2><div class="funil">';
   ETAPAS.forEach(function(e,i){var v=tot[e[0]]||0;var ant=i?(tot[ETAPAS[i-1][0]]||0):v;
     h+='<div class="etapa"><span>'+esc(e[1])+'</span><span class="barra"><i style="width:'+(base?Math.min(100,v/base*100):0)+'%"></i></span><span>'+v+(i&&ant?' · '+Math.round(v/ant*100)+'% da anterior':'')+'</span></div>'});
   h+='</div><p class="nota">Eventos contam no máximo 1x por aparelho (ou 1x por dia, no caso de abertura, paywall e checkout). São aproximações de pessoas, não identificações.</p>';
@@ -65,6 +71,8 @@ function render(d){
   h+='<h2>Por origem / campanha</h2>'+tabela(['Origem','Campanha','Evento','Total'],(d.porOrigem||[]).map(function(r){return [r.origem,r.campanha,r.evento,r.total]}));
   h+='<h2>Detalhes (plataforma, ponto de clique, tempo até a 1ª questão)</h2>'+tabela(['Evento','Plataforma','Detalhe','Total'],(d.porDetalhe||[]).map(function(r){return [r.evento,r.plataforma,r.detalhe,r.total]}));
   h+='<h2>Assinaturas (status atual)</h2>'+tabela(['Produto','Situação','Total'],(d.assinaturas||[]).map(function(r){return [r.produto,r.situacao,r.total]}));
+  h+='<h2>Cadastros por origem (UTM do 1º acesso)</h2><p class="nota">Todas as contas, sem e-mail. “sem_registro” = conta criada antes desta medição; “direto” = chegou sem UTM.</p>'
+    +tabela(['Origem','Campanha','Contas'],(d.cadastrosPorOrigem||[]).map(function(r){return [r.utm_origem,r.utm_campanha,r.total]}));
   h+='<h2>Contas no app</h2>'+tabela(['Plano','Total'],(d.contas||[]).map(function(r){return [r.plano,r.total]}));
   h+='<h2>Por dia</h2>'+tabela(['Dia','Evento','Total'],(d.porDia||[]).map(function(r){return [r.dia,r.evento,r.total]}));
   document.getElementById('saida').innerHTML=h;
@@ -72,7 +80,7 @@ function render(d){
 document.getElementById('f').addEventListener('submit',function(ev){
   ev.preventDefault();var t=document.getElementById('token').value.trim();var erro=document.getElementById('erro');erro.textContent='';
   try{sessionStorage.setItem('peq_metricas_token',t)}catch(e){}
-  fetch('/api/metricas?dias='+document.getElementById('dias').value,{headers:{Authorization:'Bearer '+t},cache:'no-store'})
+  fetch('/api/metricas?dias='+document.getElementById('dias').value+(document.getElementById('teste').checked?'&incluir_teste=1':''),{headers:{Authorization:'Bearer '+t},cache:'no-store'})
     .then(function(r){return r.json().then(function(j){return [r.status,j]})})
     .then(function(x){if(x[0]!==200){erro.textContent=x[0]===404?'Painel desativado: defina METRICAS_TOKEN (32+ caracteres) na Vercel.':(x[1].erro||'Erro '+x[0]);return}render(x[1])})
     .catch(function(){erro.textContent='Sem conexão com a API.'});
