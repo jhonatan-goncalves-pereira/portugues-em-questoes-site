@@ -57,6 +57,11 @@ function render(d){
     +tabela(['Tema','Respostas','Acertos','Erros','% acerto'],linhasTema);
   h+='<h2>Sessões por modo</h2><p class="nota">Iniciada = abriu uma rodada; completa = chegou à tela de resultado. Quiz geral raramente “completa” (são 150 questões): compare trilha, revisão, dia e duelo.</p>'
     +tabela(['Modo','Iniciadas','Completas','% completa'],Object.keys(ses).sort().map(function(k){var x=ses[k];return [k,x.i,x.c,x.i?Math.round(x.c/x.i*100)+'%':'-']}));
+  /* oferta sem bloqueio no fim da revisão (grátis): vistas x cliques no checkout */
+  var of={};(d.porDetalhe||[]).forEach(function(r){if(r.evento==='oferta_vista'||r.evento==='checkout_clicado'){var o=of[r.detalhe]||(of[r.detalhe]={v:0,c:0});o[r.evento==='oferta_vista'?'v':'c']+=r.total}});
+  var linhasOf=Object.keys(of).filter(function(k){return of[k].v>0}).map(function(k){var o=of[k];return [k,o.v,o.c,o.v?Math.round(o.c/o.v*100)+'%':'-']});
+  h+='<h2>Ofertas sem bloqueio</h2><p class="nota">revisao_fim = card no fim do “Revisar hoje” para quem não assina. Vista conta 1x por aparelho por dia.</p>'
+    +tabela(['Ponto','Vistas','Cliques no checkout','% clique'],linhasOf);
   h+='<h2>Por origem / campanha</h2>'+tabela(['Origem','Campanha','Evento','Total'],(d.porOrigem||[]).map(function(r){return [r.origem,r.campanha,r.evento,r.total]}));
   h+='<h2>Detalhes (plataforma, ponto de clique, tempo até a 1ª questão)</h2>'+tabela(['Evento','Plataforma','Detalhe','Total'],(d.porDetalhe||[]).map(function(r){return [r.evento,r.plataforma,r.detalhe,r.total]}));
   h+='<h2>Assinaturas (status atual)</h2>'+tabela(['Produto','Situação','Total'],(d.assinaturas||[]).map(function(r){return [r.produto,r.situacao,r.total]}));
