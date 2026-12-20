@@ -32,6 +32,7 @@ NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-abrir.mjs
 NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-trilhas.mjs      # card "Comece pelo que mais te trava"
 NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-apk.mjs          # página de download do APK Android
 NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-visual-mobile.mjs # 1º viewport 360–430px no Instagram
+NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-duet.mjs         # medição, Revisar hoje 1/3/7, meta + celebração, painel por tema
 ```
 
 Confere que cada evento do funil sai 1x, com a origem do 1º acesso e sem e-mail/fbclid; que caderno de erros e meta diária persistem; e que o painel só mostra agregados.
@@ -52,3 +53,9 @@ Confere que cada evento do funil sai 1x, com a origem do 1º acesso e sem e-mail
 ## App Android (APK)
 
 `tests/apk.test.mjs` confere que `downloads/portugues-em-questoes.apk`, `instalar.html` (versão, tamanho, SHA-256), `.well-known/assetlinks.json` e `android/app/build.gradle` estão coerentes e que nenhuma chave está versionada. Com `ANDROID_HOME` apontando para um SDK com build-tools 36.0.0, também verifica a assinatura (`apksigner`) e o manifesto (`aapt2`). Ver `android/README.md`.
+
+### Banco de questões e "Duet premium"
+
+- `tests/questoes.test.mjs` (node --test): as 150 questões têm id único, 5 alternativas distintas, gabarito A–E, comentário com 90+ caracteres e nenhuma banca/ano inventado. Também falha se as correções de gabarito único da auditoria (#7, #14, #16, #23, #24, #25, #29) forem revertidas. O tamanho mínimo é só um piso: a qualidade didática (regra + por que as outras erram) foi revisada à mão.
+- `tests/e2e-duet.mjs` (Playwright): eventos `questao_respondida` (`a_<tema>`/`e_<tema>`), `sessao_iniciada`/`sessao_completa` (modo) com origem de 1º toque e sem dado pessoal; revisão espaçada 1/3/7 (errou → amanhã, acerto avança, erro reseta, 3º acerto fixa e sai), migração do caderno antigo, "Revisar hoje" só com as do dia e sem consumir o limite grátis; meta 5 com anel/chama/escudo e celebração 1x por dia; painel por tema; início em 360/390/430px e Instagram in-app sem estouro.
+

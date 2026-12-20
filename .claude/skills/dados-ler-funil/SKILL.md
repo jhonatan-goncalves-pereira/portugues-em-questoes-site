@@ -15,7 +15,8 @@ Departamento: **Automação e dados** · Índice: [docs/skills.md](../../../docs
 2. Calcule as taxas passo a passo e por origem (`utm_source`/`utm_campaign`).
 3. Ache o passo com a maior queda relativa. Esse é o gargalo da semana.
 4. Escolha a skill do departamento do gargalo (ver [projeto-comecar-pelo-gargalo](../projeto-comecar-pelo-gargalo/SKILL.md)).
-5. Para análises fora do painel, use as consultas de `docs/metricas.sql`.
+5. Veja "Questões respondidas por tema" (tema com % de acerto baixo = conteúdo a reforçar) e "Sessões por modo" (revisão iniciada vs. completa).
+6. Para análises fora do painel, use as consultas de `docs/metricas.sql`.
 
 ## Limites
 - Não alterar lógica de webhook, login/cadastro, liberação premium ou checkout sem teste que prove o bug antes e o conserto depois.

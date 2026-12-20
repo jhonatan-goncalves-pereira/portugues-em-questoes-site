@@ -25,4 +25,5 @@ Departamento: **Questões e conteúdo** · Índice: [docs/skills.md](../../../do
 ## Como testar
 - Validador rápido:
   `node -e "const h=require('fs').readFileSync('quiz.html','utf8');const Q=JSON.parse(h.match(/const QUESTOES=(\[.*?\]);/s)[1]);const ids=new Set(Q.map(q=>q.id));if(ids.size!==Q.length)throw 'id repetido';Q.forEach(q=>{if(q.alternativas.length!==5||!'ABCDE'.includes(q.gabarito))throw q.id});console.log(Q.length,'ok')"`
+- Teste do banco: `node --test tests/questoes.test.mjs` (comentário ≥ 90 caracteres, 5 alternativas distintas, gabarito A–E, sem banca/ano).
 - Regressão: `e2e-acesso.mjs` e `e2e-metricas.mjs` (ver [testes-rodar-regressao](../testes-rodar-regressao/SKILL.md)).

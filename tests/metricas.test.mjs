@@ -115,3 +115,21 @@ test('painel funciona em banco sem as tabelas do app', async () => {
     assert.equal(r.status, 200); assert.deepEqual(r.corpo.assinaturas, []);
   } finally { delete process.env.METRICAS_TOKEN; }
 });
+
+test('medição por questão e sessão: acerto/erro por tema e modo viram contadores agregados', async () => {
+  const r = await chamar(evento, { corpo: { eventos: [
+    ev('questao_respondida', { x: 'a_crase' }), ev('questao_respondida', { x: 'a_crase' }),
+    ev('questao_respondida', { x: 'e_concordancia_verbal' }),
+    ev('sessao_iniciada', { x: 'revisao' }), ev('sessao_completa', { x: 'revisao' }),
+    ev('questao_respondida', { x: 'e_Concordância verbal' }), // tema cru (com acento/espaço) não passa
+  ] } });
+  assert.equal(r.status, 200);
+  const l = await linhas();
+  const de = (e, d) => (l.find((x) => x.evento === e && x.detalhe === d) || {}).contagem;
+  assert.equal(de('questao_respondida', 'a_crase'), 2);
+  assert.equal(de('questao_respondida', 'e_concordancia_verbal'), 1);
+  assert.equal(de('questao_respondida', 'outro'), 1);
+  assert.equal(de('sessao_iniciada', 'revisao'), 1);
+  assert.equal(de('sessao_completa', 'revisao'), 1);
+  assert.ok(l.every((x) => x.origem === 'instagram' && x.campanha === 'dez_stories'), 'origem/UTM em todos');
+});

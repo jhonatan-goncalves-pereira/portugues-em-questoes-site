@@ -32,7 +32,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 <script>
 var ETAPAS=[['app_aberto','Abriu o app'],['primeira_questao','Respondeu a 1ª questão'],['cadastro_pedido','Viu pedido de cadastro'],
 ['cadastro','Criou conta'],['paywall_visto','Viu o paywall (10 questões)'],['checkout_clicado','Clicou no checkout'],['acesso_ativado','Ativou o Plano Gabarite']];
-var RET=[['meta_batida','Bateu a meta do dia'],['retorno_d1','Voltou no D1'],['retorno_d7','Voltou no D7 (dias 7–13)'],['revisao_erros','Revisou erros'],['app_instalado','Instalou o app']];
+var RET=[['meta_batida','Bateu a meta do dia'],['retorno_d1','Voltou no D1'],['retorno_d7','Voltou no D7 (dias 7–13)'],['revisao_erros','Fez a revisão do dia'],['app_instalado','Instalou o app']];
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function tabela(cab,linhas){return '<table><tr>'+cab.map(function(c){return '<th>'+esc(c)+'</th>'}).join('')+'</tr>'+(linhas.length?linhas.map(function(l){return '<tr>'+l.map(function(v,i){return '<td'+(typeof v==='number'?' class="n"':'')+'>'+esc(v)+'</td>'}).join('')+'</tr>'}).join(''):'<tr><td colspan="'+cab.length+'">Sem dados no período.</td></tr>')+'</table>'}
 function render(d){
@@ -42,6 +42,21 @@ function render(d){
     h+='<div class="etapa"><span>'+esc(e[1])+'</span><span class="barra"><i style="width:'+(base?Math.min(100,v/base*100):0)+'%"></i></span><span>'+v+(i&&ant?' · '+Math.round(v/ant*100)+'% da anterior':'')+'</span></div>'});
   h+='</div><p class="nota">Eventos contam no máximo 1x por aparelho (ou 1x por dia, no caso de abertura, paywall e checkout). São aproximações de pessoas, não identificações.</p>';
   h+='<h2>Retenção e hábito</h2>'+tabela(['Evento','Total'],RET.map(function(e){return [e[1],tot[e[0]]||0]}));
+  /* questões por tema (acerto/erro) e sessões por modo: lidos de porDetalhe */
+  var temas={},ses={};
+  (d.porDetalhe||[]).forEach(function(r){
+    if(r.evento==='questao_respondida'){var m=/^([ae])_(.+)$/.exec(r.detalhe||'');if(!m)return;
+      var t=temas[m[2]]||(temas[m[2]]={a:0,e:0});t[m[1]]+=r.total}
+    if(r.evento==='sessao_iniciada'||r.evento==='sessao_completa'){var s=ses[r.detalhe]||(ses[r.detalhe]={i:0,c:0});
+      s[r.evento==='sessao_iniciada'?'i':'c']+=r.total}
+  });
+  var linhasTema=Object.keys(temas).map(function(k){var t=temas[k],n=t.a+t.e;return [k.replace(/_/g,' '),n,t.a,t.e,n?Math.round(t.a/n*100)+'%':'-']})
+    .sort(function(x,y){return y[1]-x[1]});
+  var totQ=linhasTema.reduce(function(a,l){return a+l[1]},0),totA=linhasTema.reduce(function(a,l){return a+l[2]},0);
+  h+='<h2>Questões respondidas por tema</h2><p class="nota">'+totQ+' respostas no período · '+(totQ?Math.round(totA/totQ*100):0)+'% de acerto. Conta cada resposta (não é 1x por aparelho). Tema com % baixo = candidato a conteúdo novo.</p>'
+    +tabela(['Tema','Respostas','Acertos','Erros','% acerto'],linhasTema);
+  h+='<h2>Sessões por modo</h2><p class="nota">Iniciada = abriu uma rodada; completa = chegou à tela de resultado. Quiz geral raramente “completa” (são 150 questões): compare trilha, revisão, dia e duelo.</p>'
+    +tabela(['Modo','Iniciadas','Completas','% completa'],Object.keys(ses).sort().map(function(k){var x=ses[k];return [k,x.i,x.c,x.i?Math.round(x.c/x.i*100)+'%':'-']}));
   h+='<h2>Por origem / campanha</h2>'+tabela(['Origem','Campanha','Evento','Total'],(d.porOrigem||[]).map(function(r){return [r.origem,r.campanha,r.evento,r.total]}));
   h+='<h2>Detalhes (plataforma, ponto de clique, tempo até a 1ª questão)</h2>'+tabela(['Evento','Plataforma','Detalhe','Total'],(d.porDetalhe||[]).map(function(r){return [r.evento,r.plataforma,r.detalhe,r.total]}));
   h+='<h2>Assinaturas (status atual)</h2>'+tabela(['Produto','Situação','Total'],(d.assinaturas||[]).map(function(r){return [r.produto,r.situacao,r.total]}));

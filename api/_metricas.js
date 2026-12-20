@@ -11,6 +11,10 @@ export const EVENTOS = [
   'checkout_clicado', 'acesso_ativado', 'meta_batida', 'retorno_d1', 'retorno_d7',
   'app_instalado', 'revisao_erros', 'convite_compartilhado', 'convite_recebido',
   'resultado_compartilhado', 'gargalo_treino',
+  // Medição por questão e por sessão (dez/2026). detalhe:
+  //   questao_respondida → a_<tema> (acerto) | e_<tema> (erro), tema em slug
+  //   sessao_iniciada / sessao_completa → modo: quiz|trilha|revisao|dia|duelo
+  'questao_respondida', 'sessao_iniciada', 'sessao_completa',
 ];
 export const PLATAFORMAS = ['app', 'android', 'ios', 'inapp', 'desktop', 'outro'];
 
