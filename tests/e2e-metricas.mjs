@@ -146,29 +146,36 @@ await caso('quem já usava o app antes das métricas entra como coorte "legado"'
   await t.ctx.close();
 });
 
-await caso('caderno de erros: errou → card no início → revisão → acertou sai; persiste', async () => {
+await caso('caderno de erros: errou → agenda amanhã → revisar hoje → acertou avança (3 dias); persiste', async () => {
   const t = await pagina({ storage: { peq_onboarding: '1' } });
   await t.page.goto(BASE + '/quiz.html');
   assert.equal(await t.page.locator('#card-caderno').isVisible(), false, 'vazio não aparece');
   await t.page.locator('#btn-jogar').click();
   await responder(t.page, false);
+  assert.match(await t.page.locator('#feedback').innerText(), /revisa essa amanhã/);
   const idErrada = await t.page.evaluate(() => atual.id);
   await t.page.locator('.quiz-head .icon-btn').click();
   await t.page.locator('#card-caderno').waitFor();
-  assert.match(await t.page.locator('#card-caderno').innerText(), /1 questão pra revisar/);
+  // revisão espaçada: o erro de hoje só volta amanhã
+  assert.match(await t.page.locator('#card-caderno').innerText(), /Revisão de hoje em dia/);
+  assert.match(await t.page.locator('#card-caderno').innerText(), /Próxima revisão amanhã/);
+  // simula a chegada de amanhã
+  await t.page.evaluate((id) => { estado.revisao[id].p = hoje(); salvar(); }, idErrada);
   await t.page.reload();
   await t.page.locator('#card-caderno').waitFor();
-  await t.page.getByRole('button', { name: 'Revisar agora' }).click();
+  assert.match(await t.page.locator('#card-caderno').innerText(), /1 questão pra revisar hoje/);
+  await t.page.getByRole('button', { name: /Revisar hoje/ }).click();
   assert.equal(await t.page.evaluate(() => atual.id), idErrada);
   const xpAntes = await t.page.evaluate(() => estado.xp);
   await responder(t.page, true);
-  assert.match(await t.page.locator('#feedback').innerText(), /saiu do caderno/);
+  assert.match(await t.page.locator('#feedback').innerText(), /volta em 3 dias/);
   assert.equal(await t.page.evaluate(() => estado.xp), xpAntes + 5);
   await t.page.getByRole('button', { name: 'Ver resultado' }).click();
-  await t.page.getByRole('heading', { name: /Caderno limpo/ }).waitFor();
+  await t.page.getByRole('heading', { name: /Revisão de hoje: 1 de 1/ }).waitFor();
   await t.page.reload();
-  assert.deepEqual(await t.page.evaluate(() => estado.erradas), []);
-  assert.equal(await t.page.locator('#card-caderno').isVisible(), false);
+  assert.deepEqual(await t.page.evaluate(() => estado.erradas), [idErrada], 'continua no caderno até fixar');
+  assert.equal(await t.page.evaluate((id) => estado.revisao[id].n, idErrada), 1);
+  assert.match(await t.page.locator('#card-caderno').innerText(), /Próxima revisão em 3 dias/);
   // revisão não consome o limite grátis
   assert.equal(await t.page.evaluate(() => estado.respondidas), 1);
   await t.esperarEnvio();
@@ -188,8 +195,13 @@ await caso('meta diária: escolher 3 no Perfil persiste, aparece no início e di
   await t.page.locator('#btn-jogar').click();
   for (let i = 0; i < 4; i++) {
     await responder(t.page, i % 2 === 0);
+    if (i === 2) { // 3ª questão fecha a meta: celebração aparece 1x e fecha sem travar
+      await t.page.locator('#modal-meta.show').waitFor();
+      await t.page.getByRole('button', { name: 'Continuar', exact: true }).click();
+    }
     await t.page.locator('#feedback .btn').click();
   }
+  assert.equal(await t.page.locator('#modal-meta.show').count(), 0, 'celebra só 1x por dia');
   await t.esperarEnvio();
   assert.equal(t.de('meta_batida').length, 1);
   assert.equal(t.de('meta_batida')[0].x, '3');

@@ -26,4 +26,5 @@ Departamento: **Questões e conteúdo** · Índice: [docs/skills.md](../../../do
 
 ## Como testar
 - `node -e` que carrega o array e confere: ids únicos, `gabarito` em A–E, 5 alternativas, `tema` não vazio (ver [questoes-adicionar-lote](../questoes-adicionar-lote/SKILL.md)).
+- `node --test tests/questoes.test.mjs` precisa passar (comentário curto ou alternativa repetida reprova).
 - Abra `/quiz.html`, jogue a trilha do tema e veja a questão e o comentário no celular.

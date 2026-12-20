@@ -32,3 +32,25 @@ SELECT produto,
   CASE WHEN lower(status) IN ('premium','ativo','active','paid','approved','aprovado') THEN 'ativa' ELSE 'inativa' END AS situacao,
   COUNT(*) AS total
 FROM assinaturas GROUP BY 1,2;
+
+-- Acerto por tema (questao_respondida: detalhe a_<tema> = acerto, e_<tema> = erro)
+SELECT substr(detalhe, 3) AS tema,
+       SUM(contagem) AS respostas,
+       SUM(contagem) FILTER (WHERE detalhe LIKE 'a\_%') AS acertos,
+       ROUND(100.0 * SUM(contagem) FILTER (WHERE detalhe LIKE 'a\_%') / NULLIF(SUM(contagem), 0)) AS pct_acerto
+FROM eventos_diarios
+WHERE evento = 'questao_respondida' AND dia >= current_date - 30 AND detalhe <> 'outro'
+GROUP BY 1 ORDER BY respostas DESC;
+
+-- Respostas por origem/campanha (qual anúncio traz gente que estuda)
+SELECT origem, campanha, SUM(contagem) AS respostas
+FROM eventos_diarios WHERE evento = 'questao_respondida' AND dia >= current_date - 30
+GROUP BY 1,2 ORDER BY respostas DESC;
+
+-- Sessões por modo (quiz, trilha, revisao, dia, duelo): iniciadas x completas
+SELECT detalhe AS modo,
+       SUM(contagem) FILTER (WHERE evento = 'sessao_iniciada') AS iniciadas,
+       SUM(contagem) FILTER (WHERE evento = 'sessao_completa') AS completas
+FROM eventos_diarios
+WHERE evento IN ('sessao_iniciada','sessao_completa') AND dia >= current_date - 30
+GROUP BY 1 ORDER BY 1;
