@@ -66,3 +66,8 @@ Confere que cada evento do funil sai 1x, com a origem do 1º acesso e sem e-mail
 - `tests/e2e-utm-teste.mjs` (Playwright + APIs REAIS + Postgres local, sobe o próprio servidor): chegada com `utm_campaign=peq_app_teste` → 2 questões → cadastro → linha no banco → eventos → `/metricas.html`. Também o aluno real, o aluno sem UTM e a isca (`gratis.html`).
   `TEST_DATABASE_URL=postgres://postgres@localhost:54329/postgres NODE_PATH=$(npm root -g) node --import ./tests/registrar-loader.mjs tests/e2e-utm-teste.mjs`
 
+### Oferta do e-book (Plano Essencial)
+
+- `tests/e2e-ebook.mjs` (Playwright + APIs REAIS + Postgres local; página de vendas simulada por `route`): 5 questões → card aparece (não antes) → "Ver o e-book" abre `questoes-portugues.vercel.app` com `utm_source=app&utm_medium=quiz&utm_campaign=peq_app_ebook&utm_content=<origem>.<campanha>` → `oferta_ebook_vista`/`oferta_ebook_clique` gravados no banco com origem/campanha; dispensar não repete no dia (nem recarregando) e volta no dia seguinte; assinante nunca vê; na 10ª (paywall do Gabarite) não aparece e o paywall segue intacto; convivência 1 oferta/dia com o card do fim da revisão; tráfego de teste em origem `teste` e fora do painel por padrão; 360px Instagram/430px/iPhone sem estouro e toque ≥ 44px. Helper do servidor local: `tests/servidor-local.mjs`.
+  `TEST_DATABASE_URL=postgres://postgres@localhost:54329/postgres NODE_PATH=$(npm root -g) node --import ./tests/registrar-loader.mjs tests/e2e-ebook.mjs`
+
