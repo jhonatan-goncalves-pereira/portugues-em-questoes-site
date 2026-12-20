@@ -565,14 +565,34 @@ function metaDiaria(){const m=Number(estado&&estado.metaDiaria);return METAS_POS
 const CHECKOUT_GABARITE='https://pay.kiwify.com.br/Beender';
 const WHATSAPP_SUPORTE='https://wa.me/5588992909975';
 const PARAMS_RASTREIO=['utm_source','utm_medium','utm_campaign','utm_content','utm_term','src','sck','fbclid'];
+/* mesma regra do servidor (api/_utm.js): "teste"/"test" como palavra */
+function ehTesteUtm(v){return /(^|[_.-])(teste|test)([_.-]|$)/.test(String(v||'').toLowerCase())}
+function aparelhoDeTeste(){try{return localStorage.getItem('peq_teste')==='1'}catch(e){return false}}
+/* UTM do 1º acesso que vai junto no cadastro (atribuição; sem fbclid) */
+function utmCadastro(){
+  let o={};try{o=JSON.parse(localStorage.getItem('peq_origem_primeira'))||{}}catch(e){}
+  const u={us:String(o.us||'').slice(0,60),uc:String(o.uc||'').slice(0,60),src:String(o.src||'').slice(0,60)};
+  if(aparelhoDeTeste())u.t=1;
+  return u;
+}
 (function guardarOrigem(){
   try{
     const p=new URLSearchParams(location.search),o={};
     PARAMS_RASTREIO.forEach(k=>{const v=p.get(k);if(v)o[k]=v.slice(0,200)});
     if(Object.keys(o).length)sessionStorage.setItem('peq_origem',JSON.stringify(o));
-    /* 1º toque (para métricas do funil): guardado uma vez, sem fbclid */
+    const toque={us:o.utm_source||'',uc:o.utm_campaign||'',src:o.src||''};
+    /* Teste do dono (ex.: utm_campaign=peq_app_teste): marca ESTE aparelho como
+       teste para sempre (eventos e cadastro saem das métricas reais) e grava
+       esse toque, mesmo que o aparelho já tivesse um 1º acesso. Desfazer:
+       abrir com ?peq_teste=0. */
+    if(p.get('peq_teste')==='0'){localStorage.removeItem('peq_teste');localStorage.removeItem('peq_origem_primeira')}
+    else if(ehTesteUtm(toque.us)||ehTesteUtm(toque.uc)||ehTesteUtm(toque.src)||p.get('peq_teste')==='1'){
+      localStorage.setItem('peq_teste','1');
+      localStorage.setItem('peq_origem_primeira',JSON.stringify(toque));
+    }
+    /* 1º toque (para métricas do funil e cadastro): guardado uma vez, sem fbclid */
     if(!localStorage.getItem('peq_origem_primeira')){
-      localStorage.setItem('peq_origem_primeira',JSON.stringify({us:o.utm_source||'',uc:o.utm_campaign||'',src:o.src||''}));
+      localStorage.setItem('peq_origem_primeira',JSON.stringify(toque));
     }
   }catch(e){}
 })();
@@ -632,11 +652,11 @@ function aplicarServidor(dados){
   return dados;
 }
 async function sincronizarCadastro(nome,email){
-  return aplicarServidor(await apiPost('/api/cadastro',{nome:nome,email:email,origem:'quiz',xp:estado.xp,acertos:estado.acertos,respondidas:estado.respondidas,streak:estado.streak}));
+  return aplicarServidor(await apiPost('/api/cadastro',{nome:nome,email:email,origem:'quiz',utm:utmCadastro(),xp:estado.xp,acertos:estado.acertos,respondidas:estado.respondidas,streak:estado.streak}));
 }
 async function sincronizarProgresso(){
   const u=usuario();if(!u||!u.email)return null;
-  return aplicarServidor(await apiPost('/api/progresso',{email:u.email,xp:estado.xp,acertos:estado.acertos,respondidas:estado.respondidas,streak:estado.streak}));
+  return aplicarServidor(await apiPost('/api/progresso',{email:u.email,utm:utmCadastro(),xp:estado.xp,acertos:estado.acertos,respondidas:estado.respondidas,streak:estado.streak}));
 }
 
 function nivel(){return Math.floor(estado.xp/100)+1}
@@ -1497,7 +1517,7 @@ async function respostaGoogle(resposta){
   try{
     const r=await fetch('/api/google-login',{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({credential:credential,xp:estado.xp,acertos:estado.acertos,respondidas:estado.respondidas,streak:estado.streak})
+      body:JSON.stringify({credential:credential,utm:utmCadastro(),xp:estado.xp,acertos:estado.acertos,respondidas:estado.respondidas,streak:estado.streak})
     });
     const dados=await r.json().catch(()=>null);
     if(!r.ok||!dados||!dados.ok||!dados.usuario){
@@ -1698,7 +1718,9 @@ function registrarEvento(nome,detalhe,repeticao){
     if(repeticao){feitos[chave]=repeticao==='sempre'?'1':hoje();localStorage.setItem(EV_FEITOS,JSON.stringify(feitos))}
     const o=origemPrimeira();
     const fila=lerJSON(EV_FILA,[]);
-    fila.push({e:nome,o:{us:o.us||'',uc:o.uc||'',src:o.src||''},p:plataformaAtual(),x:String(detalhe||'-').slice(0,40)});
+    const ev={e:nome,o:{us:o.us||'',uc:o.uc||'',src:o.src||''},p:plataformaAtual(),x:String(detalhe||'-').slice(0,40)};
+    if(aparelhoDeTeste())ev.t=1; /* servidor grava em origem 'teste' */
+    fila.push(ev);
     localStorage.setItem(EV_FILA,JSON.stringify(fila.slice(-50)));
     agendarEnvioEventos();
     return true;

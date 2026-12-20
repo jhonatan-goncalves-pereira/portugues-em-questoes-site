@@ -82,6 +82,9 @@ before(async () => {
 });
 
 beforeEach(async () => {
+  // As tabelas são recriadas aqui: o próximo garantirTabelas() roda o DDL de
+  // novo (ALTERs idempotentes, ex.: colunas utm_* e teste).
+  (await import('../api/_db.js')).reiniciarTabelasParaTeste();
   await consultar('DROP TABLE IF EXISTS usuarios');
   await consultar('DROP TABLE IF EXISTS assinaturas');
   // Recria com o DDL do _db.js (mesmo texto) para cada teste começar limpo.

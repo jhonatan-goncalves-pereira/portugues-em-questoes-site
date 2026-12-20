@@ -541,6 +541,23 @@
 </div>
 
 <script>
+  /* UTM do 1º acesso (mesma chave do app, quiz.html): guardada na chegada e
+     enviada no cadastro da isca, para a origem do lead não se perder.
+     Campanha com "teste" (ex.: peq_app_teste) marca o aparelho como teste. */
+  function ehTesteUtm(v){return /(^|[_.-])(teste|test)([_.-]|$)/.test(String(v||'').toLowerCase())}
+  (function(){try{
+    var p=new URLSearchParams(location.search),t={us:p.get('utm_source')||'',uc:p.get('utm_campaign')||'',src:p.get('src')||''};
+    if(p.get('peq_teste')==='0'){localStorage.removeItem('peq_teste');localStorage.removeItem('peq_origem_primeira')}
+    else if(ehTesteUtm(t.us)||ehTesteUtm(t.uc)||ehTesteUtm(t.src)||p.get('peq_teste')==='1'){localStorage.setItem('peq_teste','1');localStorage.setItem('peq_origem_primeira',JSON.stringify(t))}
+    if(!localStorage.getItem('peq_origem_primeira'))localStorage.setItem('peq_origem_primeira',JSON.stringify(t));
+  }catch(e){}})();
+  function utmPrimeiroAcesso(){
+    var o={};try{o=JSON.parse(localStorage.getItem('peq_origem_primeira'))||{}}catch(e){}
+    var u={us:String(o.us||'').slice(0,60),uc:String(o.uc||'').slice(0,60),src:String(o.src||'').slice(0,60)};
+    try{if(localStorage.getItem('peq_teste')==='1')u.t=1}catch(e){}
+    return u;
+  }
+
 (function(){
   var form=document.getElementById('captura-form');
   if(!form)return;
@@ -581,7 +598,7 @@
       var r=await fetch('/api/cadastro',{
         method:'POST',
         headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({nome:nome,email:email,origem:'isca'})
+        body:JSON.stringify({nome:nome,email:email,origem:'isca',utm:utmPrimeiroAcesso()})
       });
       var dados=null;
       try{dados=await r.json();}catch(e){}

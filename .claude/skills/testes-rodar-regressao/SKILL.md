@@ -16,7 +16,9 @@ Departamento: **Sites e testes** · Índice: [docs/skills.md](../../../docs/skil
    `TEST_DATABASE_URL=postgres://postgres@localhost:54329/postgres node --import ./tests/registrar-loader.mjs --test --test-concurrency=1 tests/*.test.mjs`
 3. E2E (Playwright global):
    `for t in acesso pwa metricas comunidade abrir trilhas apk visual-mobile duet; do NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-$t.mjs; done`
-4. Se um teste falhar, não pule nem desative: investigue ou reporte com a saída.
+4. Ponta a ponta com APIs reais + Postgres local (UTM de teste → cadastro → painel):
+   `TEST_DATABASE_URL=postgres://postgres@localhost:54329/postgres NODE_PATH=$(npm root -g) node --import ./tests/registrar-loader.mjs tests/e2e-utm-teste.mjs`
+5. Se um teste falhar, não pule nem desative: investigue ou reporte com a saída.
 
 ## Limites
 - Não alterar lógica de webhook, login/cadastro, liberação premium ou checkout sem teste que prove o bug antes e o conserto depois.

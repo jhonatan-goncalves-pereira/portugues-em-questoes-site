@@ -2,6 +2,7 @@
 // Atualiza o progresso do aluno (vale sempre o maior valor, para nunca
 // regredir XP ao trocar de aparelho) e devolve estado + plano atuais.
 // É também por aqui que o app descobre que a assinatura virou premium.
+import { utmDoCorpo } from './_utm.js';
 import {
   sql,
   garantirTabelas,
@@ -40,12 +41,15 @@ export default async function handler(req, res) {
     const acertos = inteiroNaoNegativo(corpo.acertos);
     const respondidas = inteiroNaoNegativo(corpo.respondidas);
     const streak = inteiroNaoNegativo(corpo.streak);
+    const { utmOrigem, utmCampanha, teste } = utmDoCorpo(corpo.utm);
 
     await sql`
-      INSERT INTO usuarios (nome, email, xp, acertos, respondidas, streak, ultimo_dia, origem)
-      VALUES ('', ${email}, ${xp}, ${acertos}, ${respondidas}, ${streak}, CURRENT_DATE, 'quiz')
+      INSERT INTO usuarios (nome, email, xp, acertos, respondidas, streak, ultimo_dia, origem, utm_origem, utm_campanha, teste)
+      VALUES ('', ${email}, ${xp}, ${acertos}, ${respondidas}, ${streak}, CURRENT_DATE, 'quiz', ${utmOrigem}, ${utmCampanha}, ${teste})
       ON CONFLICT (email) DO UPDATE SET
         origem = COALESCE(usuarios.origem, EXCLUDED.origem),
+        -- conta que já existe: a UTM fica a do cadastro (sincronizar não reatribui)
+        teste = usuarios.teste OR EXCLUDED.teste,
         xp = GREATEST(usuarios.xp, EXCLUDED.xp),
         acertos = GREATEST(usuarios.acertos, EXCLUDED.acertos),
         respondidas = GREATEST(usuarios.respondidas, EXCLUDED.respondidas),

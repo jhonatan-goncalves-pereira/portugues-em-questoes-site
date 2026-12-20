@@ -19,7 +19,8 @@ Departamento: **Foco e memória do projeto** · Índice: [docs/skills.md](../../
 6. Recompensa por indicação: desligada (`INDICACAO_RECOMPENSAS_ATIVAS`).
 7. App Android: TWA em `android/` (pacote `br.com.portuguesemquestoes.app`), APK em `/downloads/portugues-em-questoes.apk`, verificação por `/.well-known/assetlinks.json`. A chave de assinatura fica com o dono, fora do repo: ver `android/README.md`.
 8. "Revisar hoje" (caderno de erros 1/3/7) é **aberto para todos**, inclusive grátis (decisão de dez/2026). No fim da revisão, quem não assina vê uma oferta sem bloqueio (`oferta_vista`/`revisao_fim`, clique em `checkout_clicado`/`revisao_fim`). Reavaliar em 20/01/2027 com a regra do PR "Revisar hoje aberto": só trancar se houver dado novo que mostre ganho.
-9. Arquitetura de comunidade: `docs/comunidade.md`. Isca por palavra-chave: `docs/isca-palavra-chave.md`.
+9. Atribuição: `usuarios.origem` é só o canal de consentimento (isca/quiz/google/webhook). A UTM do 1º acesso vai em `usuarios.utm_origem`/`utm_campanha` (NULL = conta anterior à medição; `direto` = sem UTM). Campanha com a palavra "teste" (ex.: `peq_app_teste`) marca o aparelho e a conta como teste (`teste=true`, eventos em origem `teste`), fora das métricas reais. Desmarcar o aparelho: `?peq_teste=0`.
+10. Arquitetura de comunidade: `docs/comunidade.md`. Isca por palavra-chave: `docs/isca-palavra-chave.md`.
 
 ## Limites
 - Não alterar lógica de webhook, login/cadastro, liberação premium ou checkout sem teste que prove o bug antes e o conserto depois.
