@@ -54,3 +54,14 @@ SELECT detalhe AS modo,
 FROM eventos_diarios
 WHERE evento IN ('sessao_iniciada','sessao_completa') AND dia >= current_date - 30
 GROUP BY 1 ORDER BY 1;
+
+-- Decisão "Revisar hoje aberto" (reavaliar em 20/01/2027):
+-- oferta vista x clique no checkout (revisao_fim) e retorno D1 no período.
+SELECT
+  SUM(contagem) FILTER (WHERE evento = 'oferta_vista'     AND detalhe = 'revisao_fim') AS oferta_vista,
+  SUM(contagem) FILTER (WHERE evento = 'checkout_clicado' AND detalhe = 'revisao_fim') AS clique_oferta,
+  SUM(contagem) FILTER (WHERE evento = 'revisao_erros')                                AS revisoes_feitas,
+  SUM(contagem) FILTER (WHERE evento = 'app_aberto'       AND detalhe = 'dia0')        AS aparelhos_novos,
+  SUM(contagem) FILTER (WHERE evento = 'retorno_d1'       AND detalhe = 'novo')        AS voltaram_d1,
+  SUM(contagem) FILTER (WHERE evento = 'acesso_ativado')                               AS ativacoes
+FROM eventos_diarios WHERE dia >= DATE '2026-12-20';

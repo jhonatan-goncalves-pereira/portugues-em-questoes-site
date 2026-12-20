@@ -186,6 +186,69 @@ await caso('"Revisar hoje": só as do dia, contagem certa, acerto/erro reagendam
   await t.ctx.close();
 });
 
+// ---------------- DECISÃO: "Revisar hoje" aberto + oferta sem bloqueio ----------------
+const estadoNoLimite = { respondidas: 10, answeredIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], erradas: [3, 7], revisao: { 3: { n: 0, p: dia(0) }, 7: { n: 1, p: dia(0) } } };
+await caso('grátis no limite (10/10) ainda revisa; no fim vê oferta honesta com UTM e ponto revisao_fim', async () => {
+  const t = await pagina({ storage: { peq_onboarding: '1', peq_usuario: { nome: 'Aluno', email: 'aluno.teste@example.com' }, peq_estado: estadoNoLimite } });
+  await t.page.goto(BASE + '/quiz.html?utm_source=instagram&utm_campaign=dez&utm_content=reels1');
+  await t.page.getByRole('button', { name: /Revisar hoje · 2/ }).click();
+  await responder(t.page, true);
+  await t.page.locator('#feedback .btn').click();
+  await responder(t.page, false);
+  await t.page.getByRole('button', { name: 'Ver resultado' }).click();
+  const oferta = t.page.locator('.oferta-rev');
+  await oferta.waitFor();
+  const txt = await oferta.innerText();
+  assert.match(txt, /até 10 questões/);
+  assert.match(txt, /150 questões comentadas/);
+  assert.match(txt, /R\$ 9,90\/mês/);
+  // não bloqueia: "Voltar ao início" continua disponível e é o caminho principal
+  assert.ok(await t.page.locator('.stack .btn', { hasText: 'Voltar ao início' }).isVisible());
+  assert.equal(await t.page.locator('#modal-meta.show, .modal.show').count(), 0, 'oferta não é modal');
+  const href = await oferta.locator('a').getAttribute('href');
+  assert.match(href, /^https:\/\/pay\.kiwify\.com\.br\/Beender\?/, 'checkout do Plano Gabarite (não o Essencial)');
+  assert.match(href, /utm_source=instagram/); assert.match(href, /utm_campaign=dez/);
+  assert.equal(await t.page.evaluate(() => estado.respondidas), 10, 'revisão não consome limite');
+  await t.page.evaluate(() => { document.addEventListener('click', (e) => e.preventDefault(), { once: true }); document.querySelector('.oferta-rev a').click(); });
+  await t.esperarEnvio();
+  assert.equal(t.de('oferta_vista').length, 1); assert.equal(t.de('oferta_vista')[0].x, 'revisao_fim');
+  const ck = t.de('checkout_clicado');
+  assert.equal(ck.length, 1); assert.equal(ck[0].x, 'revisao_fim', 'ponto de clique não é apagado pelo utm_content do anúncio');
+  assert.deepEqual(t.erros, []);
+  await t.ctx.close();
+});
+
+await caso('assinante não vê oferta no fim da revisão', async () => {
+  const t = await pagina({ storage: { peq_onboarding: '1', peq_plano: 'premium', peq_usuario: { nome: 'Aluno', email: 'aluno.teste@example.com' }, peq_estado: estadoNoLimite } });
+  await t.page.goto(BASE + '/quiz.html');
+  await t.page.getByRole('button', { name: /Revisar hoje · 2/ }).click();
+  await responder(t.page, true);
+  await t.page.locator('#feedback .btn').click();
+  await responder(t.page, true);
+  await t.page.getByRole('button', { name: 'Ver resultado' }).click();
+  await t.page.getByRole('heading', { name: /Revisão de hoje: 2 de 2/ }).waitFor();
+  assert.equal(await t.page.locator('.oferta-rev').count(), 0);
+  await t.esperarEnvio();
+  assert.equal(t.de('oferta_vista').length, 0);
+  await t.ctx.close();
+});
+
+await caso('oferta cabe em 360px no Instagram sem estouro', async () => {
+  const t = await pagina({ device: { ...devices['Pixel 7'], viewport: { width: 360, height: 640 }, userAgent: UA_INSTAGRAM }, storage: { peq_onboarding: '1', peq_estado: { ...estadoNoLimite, respondidas: 2, answeredIds: [3, 7] } } });
+  await t.page.goto(BASE + '/quiz.html');
+  await t.page.getByRole('button', { name: /Revisar hoje · 2/ }).click();
+  await responder(t.page, true); await t.page.locator('#feedback .btn').click(); await responder(t.page, true);
+  await t.page.getByRole('button', { name: 'Ver resultado' }).click();
+  await t.page.locator('.oferta-rev').waitFor();
+  assert.match(await t.page.locator('.oferta-rev').innerText(), /Sem conta você treina com 2 questões \(com conta grátis, 10\)/, 'limite real sem conta');
+  const w = await t.page.evaluate(() => document.documentElement.scrollWidth);
+  assert.ok(w <= 360, 'estouro horizontal: ' + w);
+  const b = await t.page.locator('.oferta-rev a').boundingBox();
+  assert.ok(b.height >= 44 && b.x >= 0 && b.x + b.width <= 360);
+  await t.page.screenshot({ path: `${process.env.SHOTS || '/tmp'}/duet-oferta-360.png`, fullPage: true }).catch(() => {});
+  await t.ctx.close();
+});
+
 // ---------------- 4) META DIÁRIA + SEQUÊNCIA ----------------
 await caso('meta 5 padrão: anel, chama, escudo e celebração 1x ao fechar (fecha com Esc, não bloqueia)', async () => {
   const t = await pagina({ storage: { peq_onboarding: '1', peq_estado: { respondidas: 0, answeredIds: [], todayDate: dia(0), todayCount: 4, streak: 3, lastDay: dia(0) } } });
@@ -237,6 +300,8 @@ await caso('painel: questões por tema (% acerto) e sessões por modo, a partir 
       { evento: 'questao_respondida', plataforma: 'android', detalhe: 'e_concordancia_verbal', total: 3 },
       { evento: 'sessao_iniciada', plataforma: 'android', detalhe: 'revisao', total: 4 },
       { evento: 'sessao_completa', plataforma: 'android', detalhe: 'revisao', total: 3 },
+      { evento: 'oferta_vista', plataforma: 'android', detalhe: 'revisao_fim', total: 8 },
+      { evento: 'checkout_clicado', plataforma: 'android', detalhe: 'revisao_fim', total: 2 },
     ] } }));
   await page.goto(BASE + '/metricas.html');
   await page.getByLabel('Token do painel').fill('tok-teste');
@@ -247,6 +312,7 @@ await caso('painel: questões por tema (% acerto) e sessões por modo, a partir 
   assert.match(texto, /crase 10 6 4 60%/);
   assert.match(texto, /concordancia verbal 3 0 3 0%/);
   assert.match(texto, /revisao 4 3 75%/);
+  assert.match(texto, /revisao_fim 8 2 25%/);
   await ctx.close();
 });
 

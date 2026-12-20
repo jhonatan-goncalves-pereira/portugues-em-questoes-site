@@ -281,6 +281,9 @@ h1 .hl{color:var(--yellow)}
 .rev-agenda{list-style:none;padding:0;margin:14px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .rev-agenda li{background:rgba(6,26,51,.45);border:1px solid var(--line);border-radius:12px;padding:8px 2px;text-align:center;min-width:0}
 .rev-agenda b{display:block;font-size:18px}.rev-agenda span{display:block;font-size:11px;color:var(--muted);line-height:1.2}
+.oferta-rev{margin-top:18px;padding:16px;border-radius:16px;text-align:left;background:rgba(255,196,0,.08);border:1px solid rgba(255,196,0,.4)}
+.oferta-rev b{display:block;color:var(--yellow2);font-size:15.5px}.oferta-rev p{margin:6px 0 12px;color:var(--muted);font-size:14px;line-height:1.5}
+.oferta-rev .btn{margin:0}
 .fb-rev{font-size:13.5px;font-weight:700;color:var(--yellow2);margin:0 0 6px}
 .modal h2{margin:0 0 8px;font-size:26px}.modal p{color:var(--muted);line-height:1.55;margin:0 0 20px}
 #confetti{position:fixed;inset:0;z-index:65;pointer-events:none;overflow:hidden}
@@ -932,6 +935,22 @@ function quandoTexto(d){
   const n=diasEntre(hoje(),d);
   return n<=0?'hoje':(n===1?'amanhã':'em '+n+' dias');
 }
+/* DECISÃO (dez/2026): "Revisar hoje" é ABERTO para todos, inclusive grátis.
+   Motivo: é o motivo de voltar amanhã (D1) e o grátis tem no máximo 10
+   questões, então o caderno grátis é pequeno por natureza: trancar a revisão
+   tiraria o gancho de retorno de quem mais precisa voltar. A conversão vem de
+   uma oferta honesta, sem bloqueio, no fim da revisão (só para quem não é
+   assinante). Métricas: oferta_vista/revisao_fim, checkout_clicado/revisao_fim,
+   retorno_d1. Reavaliar em 20/01/2027 (skill projeto-decisoes-e-limites). */
+function ofertaFimRevisao(){
+  if(premium())return '';
+  registrarEvento('oferta_vista','revisao_fim','dia');
+  return '<div class="oferta-rev">'
+    +'<b>Seu caderno só cresce com questões novas</b>'
+    +'<p>'+(usuario()?'No grátis você treina com até '+LIMITE_CONTA_GRATIS+' questões':'Sem conta você treina com '+LIMITE_SEM_CADASTRO+' questões (com conta grátis, '+LIMITE_CONTA_GRATIS+')')+', então a revisão só recebe erros delas. No Plano Gabarite são as '+QUESTOES.length+' questões comentadas, e cada erro entra nesta mesma revisão 1/3/7. R$ 9,90/mês.</p>'
+    +'<a class="btn btn-ghost" data-ponto="revisao_fim" href="'+esc(linkCheckoutGabarite('revisao_fim'))+'">Conhecer o Plano Gabarite</a>'
+    +'</div>';
+}
 function revisarErros(){
   const qs=revisoesDeHoje().map(id=>QUESTOES.find(q=>q.id===id)).filter(Boolean).slice(0,10);
   if(!qs.length){
@@ -1307,7 +1326,8 @@ function telaResultado(){
       +(a.hoje?'Ainda '+(a.hoje===1?'resta 1 questão':'restam '+a.hoje+' questões')+' para hoje.'
               :(a.total?'Próxima revisão '+quandoTexto(a.proxima)+'.':'Caderno limpo: nenhum erro pendente.'))+'</p>'
       +'<div class="stack">'+(a.hoje?'<button class="btn btn-primary" onclick="revisarErros()">Continuar revisando</button>':'')
-      +'<button class="btn btn-ghost" onclick="irPara(\'inicio\')">Voltar ao início</button></div></section>';
+      +'<button class="btn btn-ghost" onclick="irPara(\'inicio\')">Voltar ao início</button></div>'
+      +ofertaFimRevisao()+'</section>';
     modoJogo='normal';sessao=null;salvar();renderTopo();
     return;
   }
@@ -1723,7 +1743,7 @@ document.addEventListener('click',function(e){
   const a=e.target&&e.target.closest&&e.target.closest('a[href*="pay.kiwify.com.br"]');
   if(!a)return;
   let ponto='outro';
-  try{const u=new URL(a.href);ponto=u.searchParams.get('utm_content')||(u.pathname==='/dycCxLD'?'essencial':'outro')}catch(err){}
+  try{const u=new URL(a.href);ponto=a.getAttribute('data-ponto')||u.searchParams.get('utm_content')||(u.pathname==='/dycCxLD'?'essencial':'outro')}catch(err){}
   registrarEvento('checkout_clicado',ponto,'dia');
   enviarEventos();
 },true);

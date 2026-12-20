@@ -15,6 +15,9 @@ export const EVENTOS = [
   //   questao_respondida → a_<tema> (acerto) | e_<tema> (erro), tema em slug
   //   sessao_iniciada / sessao_completa → modo: quiz|trilha|revisao|dia|duelo
   'questao_respondida', 'sessao_iniciada', 'sessao_completa',
+  // Oferta honesta (sem bloqueio) mostrada a quem não assina. detalhe = ponto
+  // (ex.: revisao_fim). 1x por dia por aparelho.
+  'oferta_vista',
 ];
 export const PLATAFORMAS = ['app', 'android', 'ios', 'inapp', 'desktop', 'outro'];
 
