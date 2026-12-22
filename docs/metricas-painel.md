@@ -88,7 +88,7 @@ Histórico: token rotacionado na Vercel em 22/12/2026 (valor antigo invalidado; 
 
 ## Qual banca você estuda?
 - O card aparece na tela inicial depois da 1ª questão respondida. Nunca aparece na primeira tela do anúncio (modo rápido).
-- Opções: Cebraspe, FGV, FCC ou Outra. "Agora não" pergunta de novo em 7 dias.
+- Opções: Cebraspe, FGV, FCC ou Outra. "Prefiro não responder" pergunta de novo em 7 dias.
 - A resposta fica só no aparelho (`peq_banca`). Vai ao servidor como contagem anônima `banca_escolhida`, 1x por aparelho, sem conta, e-mail ou nome.
 - O painel mostra a tabela "Qual banca você estuda?" com respostas e %. Use 90 dias para ver o acumulado.
 - Limite [Certeza]: quem troca de aparelho ou limpa o navegador pode responder de novo. Leia como amostra de preferência, não como contagem de pessoas.

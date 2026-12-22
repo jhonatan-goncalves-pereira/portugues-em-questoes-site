@@ -149,10 +149,10 @@ await caso('banca: não aparece para quem nunca respondeu; depois da 1ª aparece
   await t.ctx.close();
 });
 
-await caso('banca: "Agora não" esconde por 7 dias e volta depois; nunca aparece no modo rápido do anúncio', async () => {
+await caso('banca: "Prefiro não responder" esconde por 7 dias e volta depois; nunca aparece no modo rápido do anúncio', async () => {
   const t = await pagina({ storage: { peq_onboarding: '1', peq_estado: { respondidas: 3, answeredIds: [1, 2, 3] } }, relogio: '2026-12-23T10:00:00' });
   await t.page.goto(BASE + '/quiz.html');
-  await t.page.locator('#card-banca').getByRole('button', { name: 'Agora não' }).click();
+  await t.page.locator('#card-banca').getByRole('button', { name: 'Prefiro não responder' }).click();
   assert.equal(await t.page.locator('#card-banca').isHidden(), true);
   await t.page.clock.setFixedTime(new Date('2026-12-29T10:00:00')); await t.page.reload(); await t.page.locator('#btn-jogar').waitFor();
   assert.equal(await t.page.locator('#card-banca').isHidden(), true, '6 dias depois: ainda não');

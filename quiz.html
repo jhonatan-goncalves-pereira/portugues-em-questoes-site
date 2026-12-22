@@ -1074,7 +1074,7 @@ function iniciarMissao(){
   registrarEvento('sessao_iniciada','missao_crase','');
   irPara('quiz');mostrar();
 }
-/* "Qual banca você estuda?" — pergunta única, opcional ("Agora não" volta em
+/* "Qual banca você estuda?" — pergunta única, opcional ("Prefiro não responder" volta em
    7 dias). Fica só neste aparelho (localStorage) e vai para a métrica como
    contagem anônima (banca_escolhida, 1x por aparelho). Não muda as questões:
    o banco não é separado por banca. Aparece depois da 1ª questão respondida,
@@ -1091,7 +1091,7 @@ function renderBanca(){
     +'<p>Resposta anônima: ajuda a decidir as próximas questões do app.</p>'
     +'<div class="banca-ops" role="group" aria-labelledby="banca-titulo">'
     +BANCAS.map(b=>'<button class="btn btn-ghost" onclick="escolherBanca(\''+b[0]+'\')">'+b[1]+'</button>').join('')+'</div>'
-    +'<button class="agora-nao" onclick="adiarBanca()">Agora não</button>';
+    +'<button class="agora-nao" onclick="adiarBanca()">Prefiro não responder</button>';
 }
 function escolherBanca(v){
   if(!BANCAS.some(b=>b[0]===v))return;
