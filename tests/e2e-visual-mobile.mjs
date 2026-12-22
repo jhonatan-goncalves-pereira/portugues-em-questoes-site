@@ -70,7 +70,7 @@ function medir() {
     const b = e.getBoundingClientRect();
     if (b.width && (b.right > W + 0.5 || b.left < -0.5)) r.vaza.push(nome(e));
     const s = getComputedStyle(e);
-    if (!e.children.length && e.textContent.trim() && (s.overflow === 'hidden' || s.textOverflow === 'ellipsis') && e.scrollWidth > e.clientWidth + 1) r.cortado.push(nome(e) + ': ' + e.textContent.trim());
+    if (!e.children.length && e.textContent.trim() && e.clientWidth > 1 /* texto só para leitor de tela (.sr) não é corte */ && (s.overflow === 'hidden' || s.textOverflow === 'ellipsis') && e.scrollWidth > e.clientWidth + 1) r.cortado.push(nome(e) + ': ' + e.textContent.trim());
   });
   const topo = [...document.querySelectorAll('.topbar > *')].filter(vis).map((e) => e.getBoundingClientRect());
   for (let i = 0; i < topo.length; i++) for (let j = i + 1; j < topo.length; j++) {

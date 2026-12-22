@@ -181,6 +181,64 @@ await caso('painel: distribuição "Qual banca você estuda?" com respostas e %'
   await ctx.close();
 });
 
+// ---------------- 3) Contador de dias seguidos no topo ----------------
+const HOJE = '2026-12-23T10:00:00'; // quarta-feira
+async function topo(storage, relogio = HOJE) {
+  const t = await pagina({ storage: { peq_onboarding: '1', ...storage }, relogio });
+  await t.page.goto(BASE + '/quiz.html');
+  await t.page.locator('#btn-jogar').waitFor();
+  const r = await t.page.evaluate(() => {
+    const p = document.getElementById('pill-streak');
+    return { num: document.getElementById('streak-num').textContent, txt: document.getElementById('streak-txt').textContent,
+      hoje: p.classList.contains('hoje'), pend: p.classList.contains('pendente'), leitor: p.innerText + '|' + document.getElementById('streak-sr').textContent, tile: document.getElementById('stat-streak').textContent };
+  });
+  return { t, r };
+}
+await caso('dias seguidos: novo = 0 dias; jogou hoje = destaque; jogou ontem = mantém e pede 1 questão hoje', async () => {
+  let { t, r } = await topo({});
+  assert.deepEqual([r.num, r.txt, r.hoje, r.pend], ['0', 'dias', false, false]);
+  assert.match(r.leitor, /Responda 1 questão hoje para começar/);
+  await t.ctx.close();
+  ({ t, r } = await topo({ peq_estado: { streak: 4, lastDay: '2026-12-23', respondidas: 9, answeredIds: [1] } }));
+  assert.deepEqual([r.num, r.txt, r.hoje, r.pend, r.tile], ['4', 'dias', true, false, '4']);
+  assert.match(r.leitor, /dias seguidos\. Você já jogou hoje/);
+  await t.ctx.close();
+  ({ t, r } = await topo({ peq_estado: { streak: 1, lastDay: '2026-12-22', respondidas: 2, answeredIds: [1] } }));
+  assert.deepEqual([r.num, r.txt, r.hoje, r.pend], ['1', 'dia', false, true]);
+  assert.match(r.leitor, /1 questão hoje para manter/);
+  await t.ctx.close();
+});
+await caso('dias seguidos: parou há 3+ dias mostra 0 (antes mostrava o número velho); pulou 1 dia com escudo mantém; sem escudo zera', async () => {
+  let { t, r } = await topo({ peq_estado: { streak: 7, lastDay: '2026-12-19', respondidas: 20, answeredIds: [1] } });
+  assert.deepEqual([r.num, r.tile], ['0', '0'], 'sequência quebrada não aparece como viva');
+  assert.equal(await t.page.evaluate(() => estado.streak), 7, 'só exibição: estado e sincronização intactos');
+  // ao responder hoje, recomeça em 1
+  await t.page.evaluate(() => { registrarDia(); renderTopo(); });
+  assert.equal(await t.page.locator('#streak-num').innerText(), '1');
+  await t.ctx.close();
+  ({ t, r } = await topo({ peq_estado: { streak: 5, lastDay: '2026-12-21', respondidas: 20, answeredIds: [1] } }));
+  assert.equal(r.num, '5', 'pulou ontem, escudo da semana disponível: ainda salva');
+  await t.ctx.close();
+  const semana = await (async () => { const p = await pagina({ relogio: HOJE }); await p.page.goto(BASE + '/quiz.html'); const k = await p.page.evaluate(() => chaveSemana()); await p.ctx.close(); return k; })();
+  ({ t, r } = await topo({ peq_estado: { streak: 5, lastDay: '2026-12-21', escudoUsadoSemana: semana, respondidas: 20, answeredIds: [1] } }));
+  assert.equal(r.num, '0', 'escudo já usado: zera');
+  await t.ctx.close();
+});
+await caso('dias seguidos: cabe no topo em 360px (nada cortado nem sobreposto)', async () => {
+  const t = await pagina({ device: { ...devices['Pixel 7'], viewport: { width: 360, height: 640 } }, storage: { peq_onboarding: '1', peq_estado: { streak: 12, lastDay: '2026-12-23', xp: 1240, respondidas: 40, answeredIds: [1] } }, relogio: HOJE });
+  await t.page.goto(BASE + '/quiz.html');
+  await t.page.locator('#btn-jogar').waitFor();
+  const g = await t.page.evaluate(() => {
+    const b = (id) => document.getElementById(id).getBoundingClientRect();
+    const pill = document.getElementById('pill-streak').getBoundingClientRect(), xp = document.querySelector('.pill.xp').getBoundingClientRect(), logo = document.querySelector('.logo').getBoundingClientRect();
+    return { pillR: pill.right, xpL: xp.left, xpR: xp.right, logoR: logo.right, pillL: pill.left, w: innerWidth, txt: document.getElementById('streak-num').innerText + ' ' + document.getElementById('streak-txt').innerText, alturaPill: pill.height };
+  });
+  assert.equal(g.txt, '12 dias');
+  assert.ok(g.pillR <= g.xpL && g.logoR <= g.pillL + 1 && g.xpR <= g.w, JSON.stringify(g));
+  await t.page.screenshot({ path: `${SHOTS}/topo-dias.png`, clip: { x: 0, y: 0, width: 360, height: 90 } }).catch(() => {});
+  await t.ctx.close();
+});
+
 await browser.close();
 for (const r of resultados) console.log(r[0].padEnd(7), r[1], `(${r[2]} ms)`, r[3] ? '\n        ' + r[3] : '');
 const falhas = resultados.filter((r) => r[0] !== 'ok').length;

@@ -112,7 +112,7 @@ await caso('compartilhar convite: WhatsApp e copiar levam o link; texto honesto,
 });
 
 await caso('compartilhar resultado: texto e card sem nome/e-mail, com link de convite; card PNG 1080x1350', async () => {
-  const t = await pagina({ storage: { ...LOGADO, peq_estado: { xp: 120, acertos: 9, respondidas: 12, streak: 4, answeredIds: [] } } });
+  const t = await pagina({ storage: { ...LOGADO, peq_estado: { xp: 120, acertos: 9, respondidas: 12, streak: 4, lastDay: (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(), answeredIds: [] } } });
   await t.page.goto(BASE + '/quiz.html');
   const textos = await t.page.evaluate(async () => {
     const escritos = [];
