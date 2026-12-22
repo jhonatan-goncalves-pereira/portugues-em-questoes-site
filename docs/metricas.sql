@@ -67,7 +67,7 @@ SELECT
 FROM eventos_diarios WHERE dia >= DATE '2026-12-20';
 
 -- =====================================================================
--- TRÁFEGO DE TESTE (ex.: utm_campaign=peq_app_teste) — correção de dados
+-- [HISTÓRICO, SUPERADO EM 22/12/2026] TRÁFEGO DE TESTE — correção de dados
 -- já gravados ANTES do PR "UTM no cadastro + teste separado".
 -- Antes desse PR: (1) eventos de teste entravam como origem real
 -- (ex.: origem 'instagram', campanha 'peq_app_teste') e contavam no funil;
@@ -83,28 +83,31 @@ ALTER TABLE usuarios
   ADD COLUMN IF NOT EXISTS utm_campanha TEXT,
   ADD COLUMN IF NOT EXISTS teste BOOLEAN NOT NULL DEFAULT false;
 
+-- !!! PASSOS 1 e 2 ABAIXO ESTÃO OBSOLETOS (regra de 22/12/2026): NÃO RODE.
+-- Eles tratavam qualquer campanha com "teste" no nome como teste. Ver a
+-- seção "RECLASSIFICAÇÃO peq_app_teste" no fim deste arquivo.
 -- 1) PRÉVIA (só leitura): quanto do funil é teste hoje.
-SELECT origem, campanha, evento, SUM(contagem) AS total
-FROM eventos_diarios
-WHERE origem <> 'teste'
-  AND (campanha ~ '(^|[_.-])(teste|test)([_.-]|$)' OR origem ~ '(^|[_.-])(teste|test)([_.-]|$)')
-GROUP BY 1,2,3 ORDER BY 1,2,3;
+-- SELECT origem, campanha, evento, SUM(contagem) AS total
+-- FROM eventos_diarios
+-- WHERE origem <> 'teste'
+--   AND (campanha ~ '(^|[_.-])(teste|test)([_.-]|$)' OR origem ~ '(^|[_.-])(teste|test)([_.-]|$)')
+-- GROUP BY 1,2,3 ORDER BY 1,2,3;
 
 -- 2) MOVER eventos de teste para origem 'teste' (soma nas linhas que já
 --    existirem; contagem total não muda). Transação: se der erro, nada muda.
-BEGIN;
-INSERT INTO eventos_diarios (dia, evento, origem, campanha, plataforma, detalhe, contagem)
-SELECT dia, evento, 'teste', campanha, plataforma, detalhe, SUM(contagem)
-FROM eventos_diarios
-WHERE origem <> 'teste'
-  AND (campanha ~ '(^|[_.-])(teste|test)([_.-]|$)' OR origem ~ '(^|[_.-])(teste|test)([_.-]|$)')
-GROUP BY dia, evento, campanha, plataforma, detalhe
-ON CONFLICT (dia, evento, origem, campanha, plataforma, detalhe)
-DO UPDATE SET contagem = eventos_diarios.contagem + EXCLUDED.contagem;
-DELETE FROM eventos_diarios
-WHERE origem <> 'teste'
-  AND (campanha ~ '(^|[_.-])(teste|test)([_.-]|$)' OR origem ~ '(^|[_.-])(teste|test)([_.-]|$)');
-COMMIT;
+-- BEGIN;
+-- INSERT INTO eventos_diarios (dia, evento, origem, campanha, plataforma, detalhe, contagem)
+-- SELECT dia, evento, 'teste', campanha, plataforma, detalhe, SUM(contagem)
+-- FROM eventos_diarios
+-- WHERE origem <> 'teste'
+--   AND (campanha ~ '(^|[_.-])(teste|test)([_.-]|$)' OR origem ~ '(^|[_.-])(teste|test)([_.-]|$)')
+-- GROUP BY dia, evento, campanha, plataforma, detalhe
+-- ON CONFLICT (dia, evento, origem, campanha, plataforma, detalhe)
+-- DO UPDATE SET contagem = eventos_diarios.contagem + EXCLUDED.contagem;
+-- DELETE FROM eventos_diarios
+-- WHERE origem <> 'teste'
+--   AND (campanha ~ '(^|[_.-])(teste|test)([_.-]|$)' OR origem ~ '(^|[_.-])(teste|test)([_.-]|$)');
+-- COMMIT;
 
 -- 3) MARCAR suas contas de teste (troque pelos SEUS e-mails de teste; não
 --    commite e-mail no repo). Não apaga a conta nem o progresso.
@@ -153,3 +156,70 @@ SELECT 'viu e-book' AS grupo, paywall_viu AS paywall, checkout_viu AS checkout,
 UNION ALL
 SELECT 'não viu', paywall_total - paywall_viu, checkout_total - checkout_viu,
        ROUND(100.0 * (checkout_total - checkout_viu) / NULLIF(paywall_total - paywall_viu, 0), 1) FROM t;
+
+-- =====================================================================
+-- RECLASSIFICAÇÃO peq_app_teste (regra de 22/12/2026) — rodar UMA vez no
+-- SQL Editor do Neon, na ordem. Só agregados; nenhum e-mail; nada apagado
+-- sem backup. Idempotente: rodar de novo não move nada.
+--
+-- Regra nova: teste é SÓ explícito (?peq_teste=1 ou utm_source=teste).
+-- utm_campaign=peq_app_teste é anúncio REAL. Pela regra antiga, os eventos
+-- dessa campanha foram gravados com origem 'teste' — a origem verdadeira
+-- (instagram etc.) foi SOBRESCRITA e não dá para recuperar. Por isso eles
+-- voltam como origem 'reclassificado', campanha 'peq_app_teste': entram nas
+-- métricas reais e o painel mostra a linha "reclassificado / peq_app_teste".
+--
+-- O que continua fora (teste): eventos com campanha diferente de
+-- peq_app_teste (ex.: utm_source=teste) e o evento 'cadastro' de
+-- peq_app_teste, que é a conta de teste conhecida (domingo, 20/12/2026).
+-- Os demais eventos do aparelho de teste (abertura, 1ª questão) NÃO são
+-- separáveis sem dado pessoal: o erro residual é de ~1 por evento por dia
+-- em que o teste rodou, desprezível perto de ~400 aberturas.
+-- =====================================================================
+
+-- R0) PRÉVIA (só leitura): o que será movido, por dia e evento.
+SELECT dia, evento, SUM(contagem) AS total
+FROM eventos_diarios
+WHERE origem = 'teste' AND campanha = 'peq_app_teste' AND evento <> 'cadastro'
+GROUP BY 1, 2 ORDER BY 1, 2;
+
+-- R1) BACKUP de todas as linhas de teste (para desfazer).
+CREATE TABLE IF NOT EXISTS eventos_teste_backup_20261222 AS
+  SELECT * FROM eventos_diarios WHERE origem = 'teste';
+
+-- R2) RECLASSIFICAR (transação: se der erro, nada muda).
+BEGIN;
+INSERT INTO eventos_diarios (dia, evento, origem, campanha, plataforma, detalhe, contagem)
+SELECT dia, evento, 'reclassificado', campanha, plataforma, detalhe, contagem
+FROM eventos_diarios
+WHERE origem = 'teste' AND campanha = 'peq_app_teste' AND evento <> 'cadastro'
+ON CONFLICT (dia, evento, origem, campanha, plataforma, detalhe)
+DO UPDATE SET contagem = eventos_diarios.contagem + EXCLUDED.contagem;
+DELETE FROM eventos_diarios
+WHERE origem = 'teste' AND campanha = 'peq_app_teste' AND evento <> 'cadastro';
+COMMIT;
+
+-- R3) CONTAS (opcional; ids não são dado pessoal). Pela regra antiga, quem
+-- se cadastrou vindo de peq_app_teste ficou com teste=true. A conta de
+-- teste conhecida é a de domingo (20/12/2026) e continua teste. Prévia:
+SELECT (criado_em AT TIME ZONE 'America/Sao_Paulo')::date AS dia, teste, COUNT(*) AS contas
+FROM usuarios WHERE utm_campanha = 'peq_app_teste' GROUP BY 1, 2 ORDER BY 1, 2;
+-- Se houver contas fora de 20/12/2026, desmarque só elas (com backup):
+-- CREATE TABLE IF NOT EXISTS usuarios_teste_backup_20261222 AS SELECT id FROM usuarios WHERE teste;
+-- UPDATE usuarios SET teste = false
+-- WHERE teste AND utm_campanha = 'peq_app_teste' AND utm_origem IS DISTINCT FROM 'teste'
+--   AND (criado_em AT TIME ZONE 'America/Sao_Paulo')::date <> DATE '2026-12-20';
+
+-- R4) CONFERIR (agregado).
+SELECT origem, campanha, evento, SUM(contagem) AS total
+FROM eventos_diarios WHERE campanha = 'peq_app_teste'
+GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;
+
+-- DESFAZER R2 (volta ao estado do backup):
+-- BEGIN;
+-- DELETE FROM eventos_diarios WHERE origem = 'reclassificado' AND campanha = 'peq_app_teste';
+-- INSERT INTO eventos_diarios SELECT * FROM eventos_teste_backup_20261222
+--   ON CONFLICT (dia, evento, origem, campanha, plataforma, detalhe) DO UPDATE SET contagem = EXCLUDED.contagem;
+-- COMMIT;
+-- DESFAZER R3: UPDATE usuarios SET teste = true WHERE id IN (SELECT id FROM usuarios_teste_backup_20261222);
+-- Limpar backups depois de conferir: DROP TABLE eventos_teste_backup_20261222; DROP TABLE usuarios_teste_backup_20261222;

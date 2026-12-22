@@ -179,20 +179,22 @@ await caso('assinante já logado: ao abrir, banner de venda vira "Plano Gabarite
   await ctx.close();
 });
 
-await caso('fluxo grátis intacto: 2 questões → gate com dica do e-mail da compra → cadastro libera 10', async () => {
+await caso('fluxo grátis no Instagram: direto na questão, 3 questões → "Salve seu progresso" com dica do e-mail da compra → cadastro libera 10', async () => {
   const { page, ctx, erros } = await novaPagina(browser, {
     userAgent: UA_INSTAGRAM,
     device: devices['Pixel 7'],
     api: { '/api/cadastro': { json: respostaUsuario('gratis') }, '/api/progresso': { json: respostaUsuario('gratis') } },
   });
   await page.goto(BASE + '/quiz.html');
-  // 1º uso: o onboarding (pulável) leva direto à 1ª questão.
-  await page.getByRole('button', { name: 'Responder a 1ª questão' }).click();
-  for (let i = 0; i < 2; i++) {
+  // Navegador do Instagram = tráfego de anúncio: sem boas-vindas, direto na questão;
+  // pedido de cadastro só depois da 3ª resposta.
+  await page.locator('.question').waitFor();
+  assert.equal(await page.locator('#onboarding.show').count(), 0);
+  for (let i = 0; i < 3; i++) {
     await page.locator('.alts .alt').first().click();
     await page.locator('#feedback .btn').click();
   }
-  await page.getByRole('heading', { name: 'Você já fez 2 questões grátis!' }).waitFor();
+  await page.getByRole('heading', { name: 'Salve seu progresso' }).waitFor();
   assert.ok(/mesmo e-mail da compra/.test(await page.locator('#quiz-area').innerText()));
   // erro compreensível
   await page.getByRole('button', { name: 'Criar conta grátis e continuar' }).click();

@@ -67,9 +67,14 @@ for (const [nome, opts] of CENARIOS) {
     assert.equal(final.pathname, '/quiz.html', 'parou em ' + r.page.url());
     assert.equal(final.search, QS, 'query preservada');
     assert.ok(r.ms < 2000, 'redirect lento: ' + r.ms + ' ms');
-    assert.deepEqual(r.navs.map((u) => new URL(u).pathname), ['/abrir.html', '/quiz.html'], 'cadeia: ' + r.navs.join(' → '));
+    // pushState do app (entrar no quiz direto, vindo de anúncio) aparece como
+    // "navegação" para a mesma URL, sem recarregar: não conta como salto.
+    const cadeia = r.navs.filter((u, i) => i === 0 || u !== r.navs[i - 1]);
+    assert.deepEqual(cadeia.map((u) => new URL(u).pathname), ['/abrir.html', '/quiz.html'], 'cadeia: ' + r.navs.join(' → '));
     // O quiz recebeu a origem (mesma lógica que leva as UTMs até o checkout Kiwify).
-    await r.page.locator('#onboarding, .question, #view-inicio').first().waitFor({ timeout: 5000 });
+    // link com UTM (bio/story/anúncio) cai direto na questão, sem boas-vindas
+    await r.page.locator('.question').waitFor({ timeout: 5000 });
+    assert.equal(await r.page.locator('#onboarding.show').count(), 0, 'sem boas-vindas antes da questão');
     const checkout = new URL(await r.page.evaluate(() => linkCheckoutGabarite('teste')));
     assert.equal(checkout.hostname, 'pay.kiwify.com.br');
     assert.equal(checkout.pathname, '/Beender');

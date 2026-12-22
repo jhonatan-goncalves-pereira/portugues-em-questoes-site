@@ -70,6 +70,9 @@ async function semEstouroHorizontal(page) {
 await caso('medição: questao_respondida (a_/e_ + tema), sessao_iniciada/completa com origem; sem dado pessoal', async () => {
   const t = await pagina({ storage: { peq_onboarding: '1' } });
   await t.page.goto(BASE + '/quiz.html?utm_source=instagram&utm_campaign=duet_dez&fbclid=XYZ');
+  // link de anúncio cai direto na questão; volta ao início para escolher a trilha
+  await t.page.locator('.question').waitFor();
+  await t.page.evaluate(() => irPara('inicio'));
   // trilha de Crase: sessão "trilha"
   await t.page.locator('.trail', { hasText: 'Crase' }).first().click();
   await responder(t.page, true);
@@ -200,7 +203,7 @@ await caso('grátis no limite (10/10) ainda revisa; no fim vê oferta honesta co
   await oferta.waitFor();
   const txt = await oferta.innerText();
   assert.match(txt, /até 10 questões/);
-  assert.match(txt, /150 questões comentadas/);
+  assert.match(txt, /151 questões comentadas/);
   assert.match(txt, /R\$ 9,90\/mês/);
   // não bloqueia: "Voltar ao início" continua disponível e é o caminho principal
   assert.ok(await t.page.locator('.stack .btn', { hasText: 'Voltar ao início' }).isVisible());
@@ -236,11 +239,14 @@ await caso('assinante não vê oferta no fim da revisão', async () => {
 await caso('oferta cabe em 360px no Instagram sem estouro', async () => {
   const t = await pagina({ device: { ...devices['Pixel 7'], viewport: { width: 360, height: 640 }, userAgent: UA_INSTAGRAM }, storage: { peq_onboarding: '1', peq_estado: { ...estadoNoLimite, respondidas: 2, answeredIds: [3, 7] } } });
   await t.page.goto(BASE + '/quiz.html');
+  // Instagram com questão grátis sobrando cai direto na questão; volta ao início
+  await t.page.locator('.question').waitFor();
+  await t.page.evaluate(() => irPara('inicio'));
   await t.page.getByRole('button', { name: /Revisar hoje · 2/ }).click();
   await responder(t.page, true); await t.page.locator('#feedback .btn').click(); await responder(t.page, true);
   await t.page.getByRole('button', { name: 'Ver resultado' }).click();
   await t.page.locator('.oferta-rev').waitFor();
-  assert.match(await t.page.locator('.oferta-rev').innerText(), /Sem conta você treina com 2 questões \(com conta grátis, 10\)/, 'limite real sem conta');
+  assert.match(await t.page.locator('.oferta-rev').innerText(), /Sem conta você treina com 3 questões \(com conta grátis, 10\)/, 'limite real sem conta (Instagram/anúncio: 3)');
   const w = await t.page.evaluate(() => document.documentElement.scrollWidth);
   assert.ok(w <= 360, 'estouro horizontal: ' + w);
   const b = await t.page.locator('.oferta-rev a').boundingBox();

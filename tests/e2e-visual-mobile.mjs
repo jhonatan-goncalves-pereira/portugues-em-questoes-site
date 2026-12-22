@@ -15,6 +15,8 @@ const LARGURAS = [360, 375, 390, 412, 430];
 const ESTADOS = {
   novo: () => {},
   dois: () => localStorage.setItem('peq_estado', JSON.stringify({ respondidas: 2, acertos: 1, xp: 12, answeredIds: QUESTOES.slice(0, 2).map((q) => q.id), conquistas: ['primeiro'] })),
+  // navegador do Instagram = tráfego de anúncio: 3 sem cadastro (fora dele, 2)
+  tres: () => localStorage.setItem('peq_estado', JSON.stringify({ respondidas: 3, acertos: 2, xp: 18, answeredIds: QUESTOES.slice(0, 3).map((q) => q.id), conquistas: ['primeiro'] })),
   conta10: () => {
     localStorage.setItem('peq_usuario', JSON.stringify({ nome: 'Teste', email: 'teste@example.com' }));
     localStorage.setItem('peq_estado', JSON.stringify({ respondidas: 10, acertos: 7, xp: 74, answeredIds: QUESTOES.slice(0, 10).map((q) => q.id), conquistas: CONQUISTAS.map((c) => c.id) }));
@@ -104,11 +106,12 @@ for (const [uaNome, ua] of Object.entries(UAS)) {
 
 await caso('texto sob "Jogar": sempre a verdade do limite (nunca "0 questões liberadas")', async () => {
   const esperado = {
-    novo: '2 questões grátis pra começar, sem cadastro',
-    dois: 'Você usou as 2 questões grátis · crie sua conta grátis e libere 10 no total',
-    conta4: '4 de 150 questões · 6 questões liberadas na sua conta grátis',
+    novo: '3 questões grátis pra começar, sem cadastro',
+    dois: '2 de 151 questões · falta 1 questão grátis, sem cadastro',
+    tres: 'Você usou as 3 questões grátis · crie sua conta grátis e libere 10 no total',
+    conta4: '4 de 151 questões · 6 questões liberadas na sua conta grátis',
     conta10: 'Você usou as 10 questões da conta grátis · o Plano Gabarite libera todas',
-    premium: '30 de 150 questões · acesso total liberado',
+    premium: '30 de 151 questões · acesso total liberado',
   };
   for (const [est, txt] of Object.entries(esperado)) {
     const { ctx, page } = await abrir(UAS['Instagram Android'], 360, est);
@@ -120,12 +123,12 @@ await caso('texto sob "Jogar": sempre a verdade do limite (nunca "0 questões li
   // 1 questão feita sem conta
   const { ctx, page } = await abrir(UAS['Instagram Android'], 360, 'novo');
   await page.evaluate(() => { estado.respondidas = 1; renderInicio(); });
-  assert.equal(await page.locator('#play-sub').textContent(), '1 de 150 questões · falta 1 questão grátis, sem cadastro');
+  assert.equal(await page.locator('#play-sub').textContent(), '1 de 151 questões · faltam 2 questões grátis, sem cadastro');
   await ctx.close();
 });
 
 await caso('texto bate com o que o app libera de fato (limite grátis → tela de cadastro)', async () => {
-  const { ctx, page } = await abrir(UAS['Instagram Android'], 360, 'dois');
+  const { ctx, page } = await abrir(UAS['Instagram Android'], 360, 'tres');
   await page.locator('#btn-jogar').click();
   await page.waitForTimeout(300);
   assert.equal(await page.locator('.question').count(), 0);

@@ -178,12 +178,12 @@ await caso('convivência: 1 oferta por dia — revisão viu Gabarite hoje → se
   await b.ctx.close();
 });
 
-await caso('tráfego de teste (peq_app_teste): evento vai para origem "teste", UTM do destino marca o teste; painel exclui por padrão', async () => {
+await caso('tráfego de teste EXPLÍCITO (?peq_teste=1): evento vai para origem "teste", UTM do destino marca o teste; painel exclui por padrão', async () => {
   const t = await aparelho({ storage: { ...contaGratisFn(), peq_estado: { respondidas: 4, answeredIds: [1, 2, 3, 4] } } });
-  await t.page.goto(BASE + '/quiz.html?utm_source=instagram&utm_campaign=peq_app_teste');
+  await t.page.goto(BASE + '/quiz.html?peq_teste=1&utm_source=instagram&utm_campaign=peq_app_teste');
   await t.page.locator('#btn-jogar').click(); await responder(t.page);
   const href = await t.page.locator('#oferta-ebook-link').getAttribute('href');
-  assert.equal(new URL(href).searchParams.get('utm_content'), 'instagram.peq_app_teste');
+  assert.equal(new URL(href).searchParams.get('utm_content'), 'instagram.peq_app_teste.teste');
   await flush(t.page);
   assert.ok((await eventosNoBanco('oferta_ebook_vista')).some((r) => r.origem === 'teste' && r.campanha === 'peq_app_teste'));
   await t.ctx.close();

@@ -543,12 +543,14 @@
 <script>
   /* UTM do 1º acesso (mesma chave do app, quiz.html): guardada na chegada e
      enviada no cadastro da isca, para a origem do lead não se perder.
-     Campanha com "teste" (ex.: peq_app_teste) marca o aparelho como teste. */
-  function ehTesteUtm(v){return /(^|[_.-])(teste|test)([_.-]|$)/.test(String(v||'').toLowerCase())}
+     Teste é SÓ explícito (?peq_teste=1 ou utm_source=teste); campanha com
+     "teste" no nome (ex.: peq_app_teste) é tráfego real. Mesma regra do app. */
   (function(){try{
     var p=new URLSearchParams(location.search),t={us:p.get('utm_source')||'',uc:p.get('utm_campaign')||'',src:p.get('src')||''};
-    if(p.get('peq_teste')==='0'){localStorage.removeItem('peq_teste');localStorage.removeItem('peq_origem_primeira')}
-    else if(ehTesteUtm(t.us)||ehTesteUtm(t.uc)||ehTesteUtm(t.src)||p.get('peq_teste')==='1'){localStorage.setItem('peq_teste','1');localStorage.setItem('peq_origem_primeira',JSON.stringify(t))}
+    /* migração: marca de teste da regra antiga (sem 'explicito') é desfeita */
+    if(localStorage.getItem('peq_teste')==='1'&&localStorage.getItem('peq_teste_regra')!=='explicito')localStorage.removeItem('peq_teste');
+    if(p.get('peq_teste')==='0'){localStorage.removeItem('peq_teste');localStorage.removeItem('peq_teste_regra');localStorage.removeItem('peq_origem_primeira')}
+    else if(p.get('peq_teste')==='1'||String(t.us).trim().toLowerCase()==='teste'){localStorage.setItem('peq_teste','1');localStorage.setItem('peq_teste_regra','explicito');localStorage.setItem('peq_origem_primeira',JSON.stringify(t))}
     if(!localStorage.getItem('peq_origem_primeira'))localStorage.setItem('peq_origem_primeira',JSON.stringify(t));
   }catch(e){}})();
   function utmPrimeiroAcesso(){

@@ -18,7 +18,7 @@ Histórico: token rotacionado na Vercel em 22/12/2026 (valor antigo invalidado; 
 ## Filtros
 
 - **Período:** 7, 30 ou 90 dias.
-- **Incluir tráfego de teste:** desmarcado por padrão. O tráfego de teste (campanha com "teste", ex.: `peq_app_teste`) fica fora de todos os números e aparece só no aviso e na tabela "Cadastros de teste".
+- **Incluir tráfego de teste:** desmarcado por padrão. O tráfego de teste (só explícito: aparelho aberto com `?peq_teste=1` ou `utm_source=teste`; desde 22/12/2026 a campanha `peq_app_teste` é tráfego REAL) fica fora de todos os números e aparece só no aviso e na tabela "Cadastros de teste".
 
 ## Como ler
 
@@ -51,3 +51,9 @@ Histórico: token rotacionado na Vercel em 22/12/2026 (valor antigo invalidado; 
 - Os eventos contam no máximo 1x por aparelho, ou 1x por dia, conforme o evento. São aproximações de pessoas, não identificações.
 - Sem pixel, sem id de pessoa, sem IP. Não dá para seguir uma pessoa no funil, só contar etapas.
 - Consultas equivalentes para rodar direto no banco: `docs/metricas.sql`.
+
+## 1ª questão (desde 22/12/2026)
+
+- "Viu a 1ª questão na tela" (`primeira_questao_vista`, 1x por aparelho, com faixa de tempo `<1s`/`1-3s`/`3-5s`/`>5s`) e "Respondeu a 1ª questão" (`primeira_questao`, enviado na hora).
+- Meta: abriu → respondeu ≥ 15%; questão na tela em até 3s.
+- Linhas com origem `reclassificado` = eventos de `peq_app_teste` gravados como teste pela regra antiga e devolvidos ao real pelo bloco R2 de `docs/metricas.sql`.
