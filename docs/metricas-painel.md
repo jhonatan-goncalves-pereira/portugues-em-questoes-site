@@ -13,6 +13,8 @@ Painel interno do PEQ. Mostra **só números agregados** (contagens por dia, eve
 
 Sem o token, `/api/metricas` responde 401 (ou 404 se o painel estiver desligado) e não devolve nenhum número.
 
+Histórico: token rotacionado na Vercel em 22/12/2026 (valor antigo invalidado; o valor nunca vai para o repositório).
+
 ## Filtros
 
 - **Período:** 7, 30 ou 90 dias.
