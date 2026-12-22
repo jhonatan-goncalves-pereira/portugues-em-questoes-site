@@ -177,17 +177,64 @@ await caso('app_aberto 1x por aparelho por dia: recarregar, nova aba e volta da 
   await t.ctx.close();
 });
 
-await caso('página pré-carregada/oculta (prefetch) não conta abertura até ficar visível', async () => {
-  await consultar("DELETE FROM eventos_diarios WHERE evento = 'app_aberto'");
-  const oculto = "window.__vis='hidden';Object.defineProperty(Document.prototype,'visibilityState',{configurable:true,get(){return window.__vis}});";
+const V2 = '/quiz.html?utm_source=instagram&utm_medium=paid&utm_campaign=peq_app_v2&fbclid=IwAR0v2';
+await caso('peq_app_v2 pré-carregado/oculto (preload do Instagram): nem abertura nem "viu a 1ª" até ficar visível; aí conta 1x, com tempo desde que ficou visível', async () => {
+  await consultar("DELETE FROM eventos_diarios WHERE evento IN ('app_aberto','primeira_questao_vista')");
+  const oculto = "window.__vis='hidden';Object.defineProperty(Document.prototype,'visibilityState',{configurable:true,get(){return window.__vis}});Object.defineProperty(Document.prototype,'hidden',{configurable:true,get(){return window.__vis!=='visible'}});";
   const t = await aparelho({ device: TELAS[0][1], init: oculto });
-  await t.page.goto(BASE + ANUNCIO);
+  await t.page.goto(BASE + V2);
   await t.page.waitForTimeout(2200);
   await t.page.evaluate(() => enviarEventos()); await t.page.waitForTimeout(300);
-  assert.equal(await total('app_aberto'), 0, 'oculta: não conta');
+  assert.equal(await total('app_aberto'), 0, 'oculta: não conta abertura');
+  assert.equal(await total('primeira_questao_vista'), 0, 'oculta: não conta "viu"');
+  await t.page.waitForTimeout(3500); // ficou >5s oculta: o tempo não pode contar isso
   await t.page.evaluate(() => { window.__vis = 'visible'; document.dispatchEvent(new Event('visibilitychange')); });
   await esperarEventos(t.page);
   assert.equal(await total('app_aberto'), 1, 'visível: conta 1');
+  assert.deepEqual((await linhas('primeira_questao_vista')).map((x) => [x.campanha, x.detalhe, x.contagem]), [['peq_app_v2', '<1s', 1]]);
+  // reload e volta da aba não duplicam
+  await t.page.reload(); await t.page.locator('.question').waitFor();
+  await t.page.evaluate(() => { window.__vis = 'visible'; document.dispatchEvent(new Event('visibilitychange')); });
+  await esperarEventos(t.page);
+  assert.equal(await total('primeira_questao_vista'), 1, 'reload não duplica');
+  await t.ctx.close();
+});
+
+await caso('"viu a 1ª" só com as alternativas tocáveis: coberta por algo não conta; descoberta conta', async () => {
+  await consultar("DELETE FROM eventos_diarios WHERE evento = 'primeira_questao_vista'");
+  const capa = "document.addEventListener('DOMContentLoaded',()=>{const d=document.createElement('div');d.id='capa-teste';d.style.cssText='position:fixed;inset:0;z-index:999;background:#000';document.body.appendChild(d)});";
+  const t = await aparelho({ device: TELAS[0][1], init: capa });
+  await t.page.goto(BASE + V2);
+  await t.page.locator('.question').waitFor();
+  await t.page.waitForTimeout(1200);
+  await t.page.evaluate(() => enviarEventos()); await t.page.waitForTimeout(300);
+  assert.equal(await total('primeira_questao_vista'), 0, 'coberta: não conta');
+  await t.page.evaluate(() => document.getElementById('capa-teste').remove());
+  await t.page.waitForTimeout(600);
+  await esperarEventos(t.page);
+  assert.equal(await total('primeira_questao_vista'), 1);
+  await t.ctx.close();
+});
+
+await caso('peq_app_v2 a 360x560 no Instagram: alternativas ≥ 56px, tela da questão sem rolagem e sem barra/banner por cima; 1 toque grava "respondeu"', async () => {
+  await consultar("DELETE FROM eventos_diarios WHERE evento IN ('primeira_questao','primeira_questao_vista')");
+  const t = await aparelho({ device: TELAS[0][1] });
+  const t0 = Date.now();
+  await t.page.goto(BASE + V2, { waitUntil: 'commit' });
+  await t.page.waitForFunction(() => questaoTocavel(), null, { timeout: 3000, polling: 16 });
+  const ms = Date.now() - t0;
+  const g = await t.page.evaluate(() => ({ alts: [...document.querySelectorAll('.alts .alt')].map((a) => a.getBoundingClientRect().height), sh: document.documentElement.scrollHeight, vh: innerHeight,
+    fixos: [...document.querySelectorAll('body *')].filter((e) => getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none' && getComputedStyle(e).pointerEvents !== 'none' && e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().bottom > 0).map((e) => e.id || e.className) }));
+  assert.ok(ms < 3000, ms + ' ms');
+  assert.ok(g.alts.every((h) => h >= 56), 'alternativas ≥ 56px: ' + g.alts);
+  assert.equal(g.sh, g.vh, 'sem rolagem');
+  assert.deepEqual(g.fixos, [], 'nada fixo competindo com a questão');
+  await t.page.screenshot({ path: `${SHOTS}/v2-instagram-360x560.png` }).catch(() => {});
+  await t.page.locator('.alts .alt').nth(2).tap();
+  await t.page.locator('#feedback.show').waitFor();
+  await esperarEventos(t.page);
+  assert.equal(await total('primeira_questao'), 1);
+  assert.equal(await total('primeira_questao_vista'), 1);
   await t.ctx.close();
 });
 
