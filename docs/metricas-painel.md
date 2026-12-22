@@ -10,7 +10,7 @@ Painel interno do PEQ. Mostra **só números agregados** (contagens por dia, eve
    - "Status: painel ligado" → cole o token e toque em **Carregar**.
    - "Status: painel desligado" → o deploy ainda não pegou a variável, ou ela não está em Production. O próprio painel mostra o passo a passo.
 4. O token fica só na aba (`sessionStorage`). Guarde-o num gerenciador de senhas. Se vazar, troque o valor na Vercel e faça um novo deploy.
-
+4. Por padrão o token fica só na aba (`sessionStorage`). Para a rotina ou para não colar toda vez, veja "Lembrar token" abaixo. Guarde-o num gerenciador de senhas. Se vazar, troque o valor na Vercel e faça um novo deploy.
 Sem o token, `/api/metricas` responde 401 (ou 404 se o painel estiver desligado) e não devolve nenhum número.
 
 Histórico: token rotacionado na Vercel em 22/12/2026 (valor antigo invalidado; o valor nunca vai para o repositório).
@@ -45,6 +45,31 @@ Histórico: token rotacionado na Vercel em 22/12/2026 (valor antigo invalidado; 
 **Cadastros por origem**: UTM do 1º acesso de cada conta.
 - `sem_registro` = conta anterior a essa medição.
 - `direto` = a pessoa chegou sem UTM.
+
+## Lembrar token e leitura pela rotina (desde 22/12/2026)
+
+**No painel:**
+- **Lembrar token neste navegador** vem desmarcado (opt-in).
+  - Se você marcar, o token é salvo no `localStorage` deste navegador, e **só depois** de um carregamento com sucesso (HTTP 200). Token errado nunca é salvo.
+- Ao abrir o painel com token lembrado, ele preenche o campo e **carrega sozinho**.
+- Se a API responder 401 (token rotacionado na Vercel), o token lembrado é **apagado** e o painel pede o atual.
+- **Esquecer token** apaga o lembrado e o da aba, e limpa a tela. Use em computador compartilhado ou ao rotacionar.
+- Token **nunca** vai em URL:
+  - se alguém abrir `/metricas.html?token=...`, o painel ignora o valor e o tira da barra;
+  - mesmo assim o servidor registra essa URL no log, então **não faça isso**.
+  - O token também não vai para console, código nem arquivo.
+
+**Instrução operacional da rotina (leitura do funil):**
+1. Uma vez, por uma pessoa: abra `/metricas.html` **no mesmo perfil de navegador que a rotina usa**. Cole o `METRICAS_TOKEN` da Vercel, marque **Lembrar token neste navegador** e toque em **Carregar**.
+2. A rotina abre `/metricas.html` nesse mesmo perfil e espera alguns segundos. Depois lê o atributo `data-estado` do `<body>`:
+   - `ok`: dados carregados; ler "De relance" e o funil;
+   - `sem-token`: **campo vazio, não há token salvo neste perfil**. A rotina **não inventa, não procura e não pede token em chat ou arquivo**: registra "painel sem token neste navegador" e avisa o dono para repetir o passo 1;
+   - `token-invalido`: o token foi rotacionado e já foi esquecido; avisar o dono para repetir o passo 1;
+   - `desligado`: `METRICAS_TOKEN` não está configurado na Vercel;
+   - `erro`: falha de rede ou da API; tentar de novo mais tarde.
+3. Ao rotacionar o token na Vercel: no navegador da rotina, a próxima abertura dá 401 e esquece o token sozinha. Repita o passo 1 com o token novo.
+
+**Risco aceito:** o token lembrado fica legível por qualquer script deste domínio nesse navegador. Por isso o lembrar é opt-in e deve ser usado só num perfil de navegador dedicado e de confiança. O token só dá leitura de números agregados, sem nome nem e-mail.
 
 ## Limites (de propósito)
 

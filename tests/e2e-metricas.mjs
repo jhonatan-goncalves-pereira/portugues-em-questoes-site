@@ -257,6 +257,90 @@ await caso('painel interno: mostra funil a partir de agregados e não contém @;
   await ctx.close();
 });
 
+await caso('painel: "Lembrar token" é opt-in, só salva após 200, auto-carrega ao reabrir, 401 esquece, "Esquecer token" apaga; token nunca na URL', async () => {
+  const ctx = await browser.newContext({ ...devices['Pixel 7'] });
+  const urls = [];
+  let valido = 'tok-lembrar-ficticio-0001';
+  const consoleMsgs = [];
+  const abrir = async (sufixo = '') => {
+    const page = await ctx.newPage();
+    page.on('console', (m) => consoleMsgs.push(m.text()));
+    page.on('request', (r) => urls.push(r.url()));
+    await page.route('**/api/metricas**', (r) => {
+      if (r.request().headers().authorization !== 'Bearer ' + valido) return r.fulfill({ status: 401, json: { ok: false } });
+      return r.fulfill({ json: { ok: true, dias: 30, funil: [{ evento: 'app_aberto', total: 5 }], porDia: [], porOrigem: [], porDetalhe: [], assinaturas: [], contas: [] } });
+    });
+    await page.goto(BASE + '/metricas.html' + sufixo);
+    return page;
+  };
+  const salvo = (page) => page.evaluate(() => localStorage.getItem('peq_metricas_token_lembrado'));
+  const estado = (page) => page.evaluate(() => document.body.dataset.estado);
+
+  // 1) sem token salvo: campo vazio, não carrega nada, estado sem-token
+  let p = await abrir();
+  assert.equal(await p.locator('#token').inputValue(), '');
+  assert.equal(await p.locator('#lembrar').isChecked(), false, 'opt-in: desmarcado por padrão');
+  await p.waitForTimeout(300);
+  assert.equal(await estado(p), 'sem-token');
+  await p.getByRole('button', { name: 'Carregar' }).click();
+  assert.match(await p.locator('#erro').innerText(), /Sem token/);
+  // 2) token errado + lembrar marcado: NÃO salva
+  await p.getByLabel('Token do painel').fill('tok-errado');
+  await p.getByLabel('Lembrar token neste navegador').check();
+  await p.getByRole('button', { name: 'Carregar' }).click();
+  await p.getByText(/Token inválido/).waitFor();
+  assert.equal(await salvo(p), null, 'não salva token que falhou');
+  // 3) token certo sem lembrar: carrega e não salva
+  await p.getByLabel('Lembrar token neste navegador').uncheck();
+  await p.getByLabel('Token do painel').fill(valido);
+  await p.getByRole('button', { name: 'Carregar' }).click();
+  await p.getByRole('heading', { name: /^Funil \(/ }).waitFor();
+  assert.equal(await salvo(p), null, 'sem opt-in, nada no localStorage');
+  // 4) com lembrar: salva só depois do 200
+  await p.getByLabel('Lembrar token neste navegador').check();
+  await p.getByRole('button', { name: 'Carregar' }).click();
+  await p.waitForFunction(() => document.body.dataset.estado === 'ok');
+  assert.equal(await salvo(p), valido);
+  await p.close();
+  // 5) reabrir (aba nova, mesmo perfil): auto-carrega sem digitar
+  p = await abrir();
+  await p.getByRole('heading', { name: /^Funil \(/ }).waitFor();
+  assert.equal(await estado(p), 'ok');
+  assert.equal(await p.locator('#lembrar').isChecked(), true);
+  assert.match(await p.locator('#status').innerText(), /dados carregados/);
+  await p.close();
+  // 6) token rotacionado na Vercel: 401 apaga o lembrado
+  valido = 'tok-lembrar-ficticio-0002';
+  p = await abrir();
+  await p.getByText(/token lembrado não vale mais/).waitFor();
+  assert.equal(await estado(p), 'token-invalido');
+  assert.equal(await salvo(p), null);
+  // 7) "Esquecer token" apaga tudo
+  await p.getByLabel('Token do painel').fill(valido);
+  await p.getByLabel('Lembrar token neste navegador').check();
+  await p.getByRole('button', { name: 'Carregar' }).click();
+  await p.waitForFunction(() => document.body.dataset.estado === 'ok');
+  await p.getByRole('button', { name: 'Esquecer token' }).click();
+  assert.equal(await salvo(p), null);
+  assert.equal(await p.evaluate(() => sessionStorage.getItem('peq_metricas_token')), null);
+  assert.equal(await p.locator('#token').inputValue(), '');
+  assert.equal(await estado(p), 'sem-token');
+  await p.close();
+  p = await abrir();
+  await p.waitForTimeout(300);
+  assert.equal(await estado(p), 'sem-token', 'depois de esquecer, não auto-carrega');
+  // 8) token na URL é ignorado e some da barra
+  await p.close();
+  p = await abrir('?token=' + valido);
+  await p.waitForTimeout(300);
+  assert.equal(new URL(p.url()).search, '', 'token tirado da URL');
+  assert.equal(await p.locator('#token').inputValue(), '', 'token da URL não é usado');
+  // nenhum pedido levou token na URL; nada no console
+  assert.ok(urls.filter((u) => u.includes('/api/')).every((u) => !u.includes('tok-')), 'token nunca vai na URL da API');
+  assert.ok(consoleMsgs.every((m) => !m.includes('tok-')), 'token nunca no console');
+  await ctx.close();
+});
+
 await browser.close();
 for (const r of resultados) console.log(r[0].padEnd(7), r[1], `(${r[2]} ms)`, r[3] ? '\n        ' + r[3] : '');
 const falhas = resultados.filter((r) => r[0] !== 'ok').length;
