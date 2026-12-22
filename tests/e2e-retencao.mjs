@@ -120,6 +120,67 @@ await caso('missão: quem já fez todas as de crase revisa começando pelas que 
   await t.ctx.close();
 });
 
+// ---------------- 2) "Qual banca você estuda?" ----------------
+await caso('banca: não aparece para quem nunca respondeu; depois da 1ª aparece com Cebraspe/FGV/FCC/Outra; escolha some, fica no aparelho e vai como contagem anônima 1x', async () => {
+  const novo = await pagina({ storage: { peq_onboarding: '1' } });
+  await novo.page.goto(BASE + '/quiz.html');
+  await novo.page.locator('#btn-jogar').waitFor();
+  assert.equal(await novo.page.locator('#card-banca').isHidden(), true, '0 respondidas: não pergunta');
+  await novo.ctx.close();
+  const t = await pagina({ storage: { peq_onboarding: '1', peq_estado: { respondidas: 1, answeredIds: [1] } } });
+  await t.page.goto(BASE + '/quiz.html');
+  const card = t.page.locator('#card-banca');
+  await card.getByRole('heading', { name: 'Qual banca você estuda?' }).waitFor();
+  assert.deepEqual(await card.locator('.banca-ops .btn').allInnerTexts(), ['Cebraspe', 'FGV', 'FCC', 'Outra']);
+  for (const b of await card.locator('.banca-ops .btn').all()) assert.ok((await b.boundingBox()).height >= 48, 'botão grande');
+  assert.doesNotMatch(await card.innerText(), /personaliz|suas questões|para você/i, 'sem prometer personalização que não existe');
+  await t.page.screenshot({ path: `${SHOTS}/banca-card.png` }).catch(() => {});
+  await card.getByRole('button', { name: 'FGV' }).click();
+  assert.equal(await card.isHidden(), true);
+  assert.equal(await t.page.evaluate(() => localStorage.getItem('peq_banca')), 'fgv');
+  await t.page.reload(); await t.page.locator('#btn-jogar').waitFor();
+  assert.equal(await t.page.locator('#card-banca').isHidden(), true, 'não pergunta de novo');
+  await t.page.evaluate(() => escolherBanca('cebraspe')); // nem por chamada direta conta 2x
+  await t.esperarEnvio();
+  assert.deepEqual(t.de('banca_escolhida').map((e) => e.x), ['fgv'], '1x por aparelho');
+  assert.ok(t.eventos.every((ev) => !JSON.stringify(ev).includes('@')), 'sem dado pessoal');
+  await t.page.evaluate(() => escolherBanca('<script>'));
+  assert.equal(await t.page.evaluate(() => localStorage.getItem('peq_banca')), 'cebraspe', 'valor fora da lista é ignorado');
+  await t.ctx.close();
+});
+
+await caso('banca: "Agora não" esconde por 7 dias e volta depois; nunca aparece no modo rápido do anúncio', async () => {
+  const t = await pagina({ storage: { peq_onboarding: '1', peq_estado: { respondidas: 3, answeredIds: [1, 2, 3] } }, relogio: '2026-12-23T10:00:00' });
+  await t.page.goto(BASE + '/quiz.html');
+  await t.page.locator('#card-banca').getByRole('button', { name: 'Agora não' }).click();
+  assert.equal(await t.page.locator('#card-banca').isHidden(), true);
+  await t.page.clock.setFixedTime(new Date('2026-12-29T10:00:00')); await t.page.reload(); await t.page.locator('#btn-jogar').waitFor();
+  assert.equal(await t.page.locator('#card-banca').isHidden(), true, '6 dias depois: ainda não');
+  await t.page.clock.setFixedTime(new Date('2026-12-31T10:00:00')); await t.page.reload();
+  await t.page.locator('#card-banca').waitFor();
+  await t.ctx.close();
+  const a = await pagina({ device: { ...devices['Pixel 7'], viewport: { width: 360, height: 560 } }, storage: { peq_onboarding: '1', peq_estado: { respondidas: 1, answeredIds: [152] } } });
+  await a.page.goto(BASE + '/quiz.html?utm_source=instagram&utm_campaign=peq_app_v2');
+  await a.page.locator('.rap-btn').first().waitFor();
+  assert.equal(await a.page.locator('#card-banca').isVisible(), false, 'modo rápido: sem banca');
+  await a.ctx.close();
+});
+
+await caso('painel: distribuição "Qual banca você estuda?" com respostas e %', async () => {
+  const ctx = await browser.newContext({ ...devices['Pixel 7'] });
+  const page = await ctx.newPage();
+  await page.route('**/api/metricas**', (r) => r.fulfill({ json: { ok: true, dias: 90, funil: [{ evento: 'app_aberto', total: 50 }], porDia: [], porOrigem: [], assinaturas: [], contas: [],
+    porDetalhe: [{ evento: 'banca_escolhida', plataforma: 'inapp', detalhe: 'cebraspe', total: 5 }, { evento: 'banca_escolhida', plataforma: 'android', detalhe: 'cebraspe', total: 1 },
+      { evento: 'banca_escolhida', plataforma: 'android', detalhe: 'fgv', total: 3 }, { evento: 'banca_escolhida', plataforma: 'ios', detalhe: 'outra', total: 1 }] } }));
+  await page.goto(BASE + '/metricas.html');
+  await page.getByLabel('Token do painel').fill('tok-ficticio');
+  await page.getByRole('button', { name: 'Carregar' }).click();
+  await page.getByRole('heading', { name: 'Qual banca você estuda?' }).waitFor();
+  const txt = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
+  assert.match(txt, /Qual banca você estuda\?.*Banca Respostas % Cebraspe 6 60% FGV 3 30% FCC 0 0% Outra 1 10% Total 10 100%/);
+  await ctx.close();
+});
+
 await browser.close();
 for (const r of resultados) console.log(r[0].padEnd(7), r[1], `(${r[2]} ms)`, r[3] ? '\n        ' + r[3] : '');
 const falhas = resultados.filter((r) => r[0] !== 'ok').length;

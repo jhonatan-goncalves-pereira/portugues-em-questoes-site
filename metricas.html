@@ -136,6 +136,9 @@ function render(d){
     +tabela(['Vistas','Cliques','CTR'],[[ebV,ebC,ebV?Math.round(ebC/ebV*1000)/10+'%':'-']])
     +tabela(['Origem / campanha do 1º acesso','Vistas','Cliques','CTR'],Object.keys(porO).sort().map(function(k){var o=porO[k];return [k,o.v,o.c,o.v?Math.round(o.c/o.v*1000)/10+'%':'-']}));
   h+='<h2>Por origem / campanha</h2>'+tabela(['Origem','Campanha','Evento','Total'],(d.porOrigem||[]).map(function(r){return [r.origem,r.campanha,r.evento,r.total]}));
+  var bc={cebraspe:0,fgv:0,fcc:0,outra:0},bcT=0;(d.porDetalhe||[]).forEach(function(r){if(r.evento==='banca_escolhida'&&bc.hasOwnProperty(r.detalhe)){bc[r.detalhe]+=r.total;bcT+=r.total}});
+  h+='<h2>Qual banca você estuda?</h2><p class="nota">Resposta opcional, 1x por aparelho, anônima (só a contagem). Use 90 dias para ver o acumulado.'+(bcT?'':' Sem respostas no período.')+'</p>'
+    +tabela(['Banca','Respostas','%'],[['Cebraspe','cebraspe'],['FGV','fgv'],['FCC','fcc'],['Outra','outra']].map(function(b){return [b[0],bc[b[1]],bcT?pct(bc[b[1]],bcT):'-']}).concat([['Total',bcT,bcT?'100%':'-']]));
   h+='<h2>Detalhes (plataforma, ponto de clique, tempo até a 1ª questão)</h2>'+tabela(['Evento','Plataforma','Detalhe','Total'],(d.porDetalhe||[]).map(function(r){return [r.evento,r.plataforma,r.detalhe,r.total]}));
   h+='<h2>Assinaturas (status atual)</h2>'+tabela(['Produto','Situação','Total'],(d.assinaturas||[]).map(function(r){return [r.produto,r.situacao,r.total]}));
   h+='<h2>Cadastros por origem (UTM do 1º acesso)</h2><p class="nota">Todas as contas, sem e-mail. “sem_registro” = conta criada antes desta medição; “direto” = chegou sem UTM.</p>'
