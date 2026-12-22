@@ -79,7 +79,7 @@ await caso('5 questões → oferta aparece → clique leva à página com UTM �
   const card = t.page.locator('#oferta-ebook');
   await card.waitFor();
   const txt = (await card.innerText()).replace(/\s+/g, ' ');
-  for (const re of [/100 questões comentadas em PDF \(51 páginas\)/, /Mapas mentais/, /Flashcards/, /R\$ 19,90 · pagamento único/, /não inclui o acesso completo a este app/])
+  for (const re of [/100 questões comentadas em PDF \(51 páginas\)/, /Mapas mentais/, /Flashcards/, /R\$ 19,90 · pagamento único/, /em PDF: não inclui este app/, /O app completo .* é o Plano Gabarite/])
     assert.match(txt, re);
   assert.doesNotMatch(txt, /vitalíci|garantia|depoimento|aprova/i, 'sem promessa fora do produto');
   // não trava: seguir no quiz continua visível

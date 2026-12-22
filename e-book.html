@@ -16,6 +16,7 @@
 </main>
 <script>
 // Preserva UTM/fbclid da campanha no CTA e no link de planos (a versão atual redireciona e apaga tudo).
-(function(){var q=window.location.search;if(!q)return;['cta','planos'].forEach(function(id){var a=document.getElementById(id);if(a)a.href+= (a.href.indexOf('?')>-1?'&':'?')+q.slice(1);});})();
+// URL() põe a query ANTES do #planos (antes ia para dentro do hash e o site não via a UTM).
+(function(){var p=new URLSearchParams(location.search);if(!p.toString())return;['cta','planos'].forEach(function(id){var a=document.getElementById(id);if(!a)return;try{var u=new URL(a.href,location.href);p.forEach(function(v,k){if(!u.searchParams.get(k))u.searchParams.set(k,v)});a.href=u.toString()}catch(e){}});})();
 </script>
 </body></html>

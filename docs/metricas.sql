@@ -135,3 +135,21 @@ FROM eventos_diarios
 WHERE evento IN ('oferta_ebook_vista','oferta_ebook_clique') AND origem <> 'teste'
   AND dia >= current_date - 30
 GROUP BY ROLLUP ((origem, campanha)) ORDER BY vistas DESC NULLS FIRST;
+
+-- E-book x Gabarite (canibalização): Gabarite em aparelhos que VIRAM a oferta
+-- do e-book (eventos *_apos_ebook) contra todos (o resto = não viram).
+-- Só a partir da versão que criou esses eventos. Sem teste. Volume baixo
+-- (< ~30 paywalls por grupo) = sinal, não conclusão.
+WITH t AS (
+  SELECT
+    SUM(contagem) FILTER (WHERE evento = 'paywall_visto')                            AS paywall_total,
+    SUM(contagem) FILTER (WHERE evento = 'paywall_apos_ebook')                       AS paywall_viu,
+    SUM(contagem) FILTER (WHERE evento = 'checkout_clicado' AND detalhe <> 'essencial') AS checkout_total,
+    SUM(contagem) FILTER (WHERE evento = 'checkout_apos_ebook')                      AS checkout_viu
+  FROM eventos_diarios WHERE origem <> 'teste' AND dia >= current_date - 30
+)
+SELECT 'viu e-book' AS grupo, paywall_viu AS paywall, checkout_viu AS checkout,
+       ROUND(100.0 * checkout_viu / NULLIF(paywall_viu, 0), 1) AS checkout_pct FROM t
+UNION ALL
+SELECT 'não viu', paywall_total - paywall_viu, checkout_total - checkout_viu,
+       ROUND(100.0 * (checkout_total - checkout_viu) / NULLIF(paywall_total - paywall_viu, 0), 1) FROM t;

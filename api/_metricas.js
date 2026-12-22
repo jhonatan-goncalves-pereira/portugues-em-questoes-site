@@ -23,6 +23,10 @@ export const EVENTOS = [
   // Oferta do e-book (Plano Essencial) depois da 5ª questão. 1x/dia/aparelho.
   // CTR = oferta_ebook_clique ÷ oferta_ebook_vista (ambos por aparelho-dia).
   'oferta_ebook_vista', 'oferta_ebook_clique',
+  // Coorte "viu a oferta do e-book" (para medir canibalização do Gabarite):
+  // mesmos pontos do paywall/checkout/ativação, contados só em aparelhos que
+  // já viram o card. Comparar com o total dá "com e-book" x "sem e-book".
+  'paywall_apos_ebook', 'checkout_apos_ebook', 'ativacao_apos_ebook',
 ];
 export const PLATAFORMAS = ['app', 'android', 'ios', 'inapp', 'desktop', 'outro'];
 

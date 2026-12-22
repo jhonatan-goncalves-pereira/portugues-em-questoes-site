@@ -71,3 +71,14 @@ Confere que cada evento do funil sai 1x, com a origem do 1º acesso e sem e-mail
 - `tests/e2e-ebook.mjs` (Playwright + APIs REAIS + Postgres local; página de vendas simulada por `route`): 5 questões → card aparece (não antes) → "Ver o e-book" abre `questoes-portugues.vercel.app` com `utm_source=app&utm_medium=quiz&utm_campaign=peq_app_ebook&utm_content=<origem>.<campanha>` → `oferta_ebook_vista`/`oferta_ebook_clique` gravados no banco com origem/campanha; dispensar não repete no dia (nem recarregando) e volta no dia seguinte; assinante nunca vê; na 10ª (paywall do Gabarite) não aparece e o paywall segue intacto; convivência 1 oferta/dia com o card do fim da revisão; tráfego de teste em origem `teste` e fora do painel por padrão; 360px Instagram/430px/iPhone sem estouro e toque ≥ 44px. Helper do servidor local: `tests/servidor-local.mjs`.
   `TEST_DATABASE_URL=postgres://postgres@localhost:54329/postgres NODE_PATH=$(npm root -g) node --import ./tests/registrar-loader.mjs tests/e2e-ebook.mjs`
 
+### Funil app → cadastro → oferta → checkout (painel incluído)
+
+- `tests/e2e-funil.mjs` (Playwright + APIs REAIS + Postgres local; Kiwify e página do e-book simuladas por `route`, todo o resto da internet bloqueado):
+  - gate após 2 questões ("10 questões grátis · sem cartão · sem senha"), Enter no formulário, sugestão de e-mail (gmial.com → gmail.com, não bloqueia), volta na "Questão 3", UTM gravada na conta;
+  - Instagram (navegador interno) sem o botão do Google, que lá falha;
+  - checkout Gabarite com utm/src/sck do anúncio mesmo voltando dias depois sem UTM (último toque ≤ 30 dias), ponto do clique (`paywall_10`) sem virar o `utm_content` do anúncio, e **sem contagem dupla** do clique quando a página sai para a Kiwify;
+  - link do e-book com src/sck; paywall sem prometer flashcards/mapas (que são do e-book); coorte "viu o e-book" (`paywall_apos_ebook`, `checkout_apos_ebook`);
+  - `/api/metricas`: 401 sem token (sem números), 404 desligado; `metricas.html` com passo único da Vercel quando desligado; "De relance", funil por origem, canibalização, cadastros de teste à parte, sem e-mail;
+  - `index.html`/`gratis.html`/`e-book.html` repassando utm/src/sck aos links Kiwify, à página do e-book e ao app;
+  - 360px Instagram/430px/iPhone 13: gate, paywall e páginas de venda sem estouro, toque ≥ 44px.
+  `TEST_DATABASE_URL=postgres://postgres@localhost:54329/postgres NODE_PATH=$(npm root -g) node --import ./tests/registrar-loader.mjs tests/e2e-funil.mjs`
