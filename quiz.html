@@ -72,6 +72,13 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
   border-radius:999px;padding:8px 12px;font-weight:800;font-size:14px;min-height:40px}
 .pill svg{width:18px;height:18px}
 .pill.xp{color:var(--yellow)}
+/* ≤380px: com "N dias" e XP no topo o nome viraria "Port… em Que…"; fica só o ícone (o botão mantém o nome acessível) */
+@media(max-width:380px){.logo>span{display:none}}
+.streak-txt{font-weight:700;font-size:12.5px;color:var(--muted);margin-left:-2px}
+#pill-streak.hoje{border-color:rgba(255,138,0,.7);background:rgba(255,138,0,.14)}
+#pill-streak.hoje .streak-txt{color:#ffd29a}
+#pill-streak.pendente .flame{animation:none;opacity:.55}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .flame{transform-origin:50% 85%;animation:flick 1.6s ease-in-out infinite}
 @keyframes flick{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.12) rotate(2deg)}}
 /* ---------- views ---------- */
@@ -445,7 +452,7 @@ button,.btn,.bottom-nav{-webkit-user-select:none;user-select:none;-webkit-touch-
     </button>
     <span class="pill" id="pill-streak" title="Sequência de dias">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path class="flame" d="M12 2.5c.8 3.2-.6 5-2 6.6C8.7 10.6 7.5 12 7.5 14a4.6 4.6 0 0 0 9.2 0c0-1.5-.7-2.7-1.5-3.9-.4 1-1 1.7-1.9 2.2.5-3.2-.1-6.7-1.3-9.8Z" fill="#ff8a00"/><path d="M12 21.5a6.8 6.8 0 0 1-6.8-6.8c0-2.5 1.3-4.4 2.6-6C9.2 7 10.6 5.2 10.9 2.8c2.9 1.9 4.4 4.3 4.6 7 .7-.6 1.2-1.4 1.6-2.4 1.3 1.9 2.1 4.2 2.1 6.5A7.2 7.2 0 0 1 12 21.5Z" fill="none" stroke="#ffc400" stroke-width="1.6"/></svg>
-      <span id="streak-num">0</span>
+      <span id="streak-num">0</span><span class="streak-txt" id="streak-txt" aria-hidden="true">dias</span><span class="sr" id="streak-sr"> dias seguidos.</span>
     </span>
     <span class="pill xp" title="Seus pontos de experiência">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9L12 2.6Z" fill="#ffc400"/></svg>
@@ -805,6 +812,19 @@ function ganharXP(qtd){
   estado.semanaXP.xp+=qtd;
 }
 function escudoDisponivel(){return estado.escudoUsadoSemana!==chaveSemana()}
+/* Sequência para MOSTRAR: estado.streak só é recalculado quando a pessoa
+   responde (registrarDia). Se ela parou há dias, o número guardado é velho:
+   aqui ele vira 0, exceto se ainda dá para salvar (jogou ontem, ou pulou 1 dia
+   com escudo disponível). Não altera o estado nem o que vai ao servidor. */
+function diasDesde(d){return Math.round((new Date(hoje()+'T00:00:00')-new Date(d+'T00:00:00'))/86400000)}
+function sequenciaAtual(){
+  if(!estado.lastDay||!estado.streak)return 0;
+  const diff=diasDesde(estado.lastDay);
+  if(diff<=1)return estado.streak;
+  if(diff===2&&escudoDisponivel())return estado.streak;
+  return 0;
+}
+function jogouHoje(){return estado.lastDay===hoje()}
 function diasPraVirarSemana(){
   const agora=new Date(),seg=new Date(chaveSemana()+'T00:00:00');
   seg.setDate(seg.getDate()+7);
@@ -861,7 +881,7 @@ function fecharModal(){document.getElementById('modal-nivel').classList.remove('
 let metaPendente=false;
 function chamaSVG(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5a7.2 7.2 0 0 1-7.2-7.2c0-2.6 1.4-4.6 2.8-6.3C9 6.3 10.4 4.5 10.7 2c3 2 4.6 4.5 4.8 7.3.7-.6 1.3-1.5 1.7-2.5 1.3 2 2.1 4.4 2.1 6.7A7.7 7.7 0 0 1 12 21.5Z" fill="#ff8a00"/></svg>'}
 function htmlMetaLinha(feitas,meta){
-  const fechou=feitas>=meta,escudo=escudoDisponivel(),st=estado.streak;
+  const fechou=feitas>=meta,escudo=escudoDisponivel(),st=sequenciaAtual();
   return '<span class="chip-meta'+(st?' ok':' off')+'">'+chamaSVG()+st+(st===1?' dia seguido':' dias seguidos')+'</span>'
     +'<span class="chip-meta'+(escudo?'':' off')+'" title="O escudo salva a sequência se você pular 1 dia (1 por semana)">'+escudoSVG()+(escudo?'Escudo ativo':'Escudo volta na segunda')+'</span>'
     +'<span class="chip-meta'+(fechou?' ok':'')+'">'+(fechou?'Meta fechada':'Meta '+feitas+'/'+meta)+'</span>';
@@ -869,7 +889,7 @@ function htmlMetaLinha(feitas,meta){
 function feitasHojeQtd(){return estado.todayDate===hoje()?estado.todayCount:0}
 function celebrarMeta(){
   if(document.getElementById('modal-nivel').classList.contains('show')){metaPendente=true;return}
-  const feitas=feitasHojeQtd(),st=estado.streak;
+  const feitas=feitasHojeQtd(),st=sequenciaAtual();
   document.getElementById('modal-meta-texto').textContent='Você fez '+feitas+(feitas===1?' questão':' questões')+' hoje e chegou a '
     +st+(st===1?' dia seguido':' dias seguidos')+'. Pode seguir treinando ou parar por aqui: o dia já está garantido.';
   document.getElementById('modal-meta-linha').innerHTML=htmlMetaLinha(feitas,metaDiaria());
@@ -940,7 +960,15 @@ function temas(){
   return [...mapa.values()];
 }
 function renderTopo(){
-  document.getElementById('streak-num').textContent=estado.streak;
+  const st=sequenciaAtual(),ok=jogouHoje();
+  document.getElementById('streak-num').textContent=st;
+  document.getElementById('streak-txt').textContent=st===1?'dia':'dias';
+  const pill=document.getElementById('pill-streak');
+  pill.classList.toggle('hoje',ok);pill.classList.toggle('pendente',!ok&&st>0);
+  const dica=st===0?'Responda 1 questão hoje para começar sua sequência.'
+    :(ok?'Você já jogou hoje. Volte amanhã para manter.':'Responda 1 questão hoje para manter.');
+  pill.title=st+(st===1?' dia seguido':' dias seguidos')+'. '+dica;
+  document.getElementById('streak-sr').textContent=(st===1?' dia seguido. ':' dias seguidos. ')+dica;
   document.getElementById('xp-num').textContent=estado.xp+' XP';
 }
 function renderInicio(){
@@ -972,9 +1000,9 @@ function renderInicio(){
   document.getElementById('stat-escudo').textContent=escudo?'Ativo':'Usado';
   document.getElementById('stat-escudo-sub').textContent=escudo?'escudo':'volta na segunda';
   document.getElementById('tile-escudo').classList.toggle('off',!escudo);
-  document.getElementById('stat-streak').parentElement.classList.toggle('ok',estado.streak>0);
+  document.getElementById('stat-streak').parentElement.classList.toggle('ok',sequenciaAtual()>0);
   document.querySelector('#view-inicio .ring').classList.toggle('done',feitasHoje>=meta);
-  document.getElementById('stat-streak').textContent=estado.streak;
+  document.getElementById('stat-streak').textContent=sequenciaAtual();
   document.getElementById('stat-acertos').textContent=estado.acertos+'/'+estado.respondidas;
   document.getElementById('btn-jogar-texto').textContent=estado.respondidas===0?'Jogar agora':'Continuar jogando';
   const restantes=Math.max(0,limite()-estado.respondidas);
@@ -1022,7 +1050,7 @@ function renderDia(){
   const q=questaoDoDia(),feita=estado.diaFeito===hoje();
   el.innerHTML='<span class="tag">Questão do dia</span>'
     +'<h2>'+(feita?(estado.diaAcertou?'Você acertou a de hoje!':'A de hoje já foi — amanhã tem revanche'):'A mesma questão pra todo mundo, hoje')+'</h2>'
-    +'<p>Tema de hoje: <b>'+esc(q.tema)+'</b> · vale <b>+15 XP</b> se acertar e mantém sua sequência de '+estado.streak+(estado.streak===1?' dia':' dias')+'. '
+    +'<p>Tema de hoje: <b>'+esc(q.tema)+'</b> · vale <b>+15 XP</b> se acertar e mantém sua sequência de '+sequenciaAtual()+(sequenciaAtual()===1?' dia':' dias')+'. '
     +(escudoDisponivel()?'Seu <b>escudo da semana</b> está ativo: se pular um dia, a sequência não quebra.':'Escudo da semana já usado — ele volta na segunda.')
     +'</p>'
     +(feita
@@ -1351,7 +1379,7 @@ function textoResultado(extra){
   const linhas=['Português em Questões — meu resultado de hoje:'];
   if(estado.diaFeito===hoje())linhas.push(estado.diaAcertou?'Acertei a questão do dia!':'A questão do dia me pegou hoje.');
   linhas.push(estado.acertos+'/'+estado.respondidas+' acertos · '+estado.xp+' XP · Liga '+liga.atual.nome);
-  linhas.push('Sequência: '+estado.streak+(estado.streak===1?' dia':' dias')+' seguidos');
+  linhas.push('Sequência: '+sequenciaAtual()+(sequenciaAtual()===1?' dia':' dias')+' seguidos');
   if(extra)linhas.push(extra);
   linhas.push('Treine comigo, questão comentada todo dia (começa grátis): '+linkConvite());
   return linhas.join('\n');
@@ -1398,7 +1426,7 @@ function gerarCardResultado(){
       g.fillStyle='#b9cee6';g.font='600 36px system-ui,Arial,sans-serif';
       g.fillText('Português em Questões',540,440);
       const itens=[[estado.acertos+'/'+estado.respondidas,'acertos'],[estado.xp+' XP','no total'],
-        [estado.streak+(estado.streak===1?' dia':' dias'),'de sequência'],['Liga '+liga.atual.nome,'desta semana']];
+        [sequenciaAtual()+(sequenciaAtual()===1?' dia':' dias'),'de sequência'],['Liga '+liga.atual.nome,'desta semana']];
       itens.forEach((it,i)=>{
         const x=i%2?810:270,y=600+Math.floor(i/2)*260;
         g.fillStyle='rgba(255,255,255,.07)';g.beginPath();
@@ -1745,7 +1773,7 @@ function telaResultado(){
       +'<section class="card auth">'
       +'<div class="big-logo" style="width:84px;height:84px">'+logoSVG()+'</div>'
       +'<h2>'+(estado.diaAcertou?'Você acertou a questão do dia!':'Hoje ela te pegou. Amanhã tem revanche!')+'</h2>'
-      +'<p class="welcome">Sequência de <b>'+estado.streak+(estado.streak===1?' dia':' dias')+'</b> · <b>'+estado.xp+' XP</b> no total · Liga <b>'+ligaAtual().atual.nome+'</b> da semana. Compartilha e chama a galera pra tentar também.</p>'
+      +'<p class="welcome">Sequência de <b>'+sequenciaAtual()+(sequenciaAtual()===1?' dia':' dias')+'</b> · <b>'+estado.xp+' XP</b> no total · Liga <b>'+ligaAtual().atual.nome+'</b> da semana. Compartilha e chama a galera pra tentar também.</p>'
       +'<div class="stack"><button class="btn btn-primary" onclick="compartilharResultado()">Compartilhar meu resultado</button>'
       +'<button class="btn btn-ghost" onclick="criarDuelo()">Desafiar um amigo no duelo</button>'
       +'<button class="btn btn-ghost" onclick="irPara(\'inicio\')">Voltar ao início</button></div>'
@@ -2340,7 +2368,7 @@ function renderRanking(){
         +'<span>'+l.xp+' XP/semana</span></div>').join('')
     +'</div>'
     +'<div class="escudo-linha">'+escudoSVG()+'<span><b>Escudo da sequência:</b> '
-    +(escudoDisponivel()?'ativo. Se pular um dia esta semana, sua sequência de '+estado.streak+(estado.streak===1?' dia':' dias')+' não quebra.'
+    +(escudoDisponivel()?'ativo. Se pular um dia esta semana, sua sequência de '+sequenciaAtual()+(sequenciaAtual()===1?' dia':' dias')+' não quebra.'
                         :'já usado nesta semana. Um novo escudo chega na segunda-feira.')
     +'</span></div>'
     +'<div class="stack"><button class="btn btn-primary" onclick="compartilharResultado()">Compartilhar meu resultado</button>'
@@ -2348,7 +2376,7 @@ function renderRanking(){
   document.getElementById('ranking-stats').innerHTML=
     '<div class="stat"><b>'+estado.xp+'</b><span>XP total</span></div>'
     +'<div class="stat"><b>'+precisao+'%</b><span>de acertos</span></div>'
-    +'<div class="stat"><b>'+estado.streak+'</b><span>dias seguidos</span></div>';
+    +'<div class="stat"><b>'+sequenciaAtual()+'</b><span>dias seguidos</span></div>';
   renderConquistas('conquistas-ranking');
   const desbloqueadas=CONQUISTAS.filter(c=>estado.conquistas.includes(c.id)).length;
   document.getElementById('conquistas-resumo-2').textContent=desbloqueadas+' de '+CONQUISTAS.length;
@@ -2402,7 +2430,7 @@ function renderPerfil(){
     +'<div class="stats">'
     +'<div class="stat"><b>'+estado.xp+'</b><span>XP total</span></div>'
     +'<div class="stat"><b>'+precisao+'%</b><span>de acertos</span></div>'
-    +'<div class="stat"><b>'+estado.streak+'</b><span>dias seguidos</span></div></div>'
+    +'<div class="stat"><b>'+sequenciaAtual()+'</b><span>dias seguidos</span></div></div>'
     +'<div class="section-head"><h2>Conquistas</h2><span>'+estado.conquistas.length+' de '+CONQUISTAS.length+'</span></div>'
     +'<div class="ach-grid" id="conquistas-perfil"></div>'
     +cardMeta()
