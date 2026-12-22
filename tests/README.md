@@ -26,7 +26,7 @@ Requer o Playwright instalado globalmente. Defina `SHOTS=/pasta` para salvar cap
 ## 4. Funil, caderno de erros, meta diária e painel (Playwright)
 
 ```bash
-NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-metricas.mjs
+NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-metricas.mjs     # funil + painel ("Lembrar token": opt-in, só após 200, 401 esquece)
 NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-comunidade.mjs   # convite, ligas, compartilhar, marca
 NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-abrir.mjs        # abrir.html: redirect https com UTMs, sem intent://
 NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-trilhas.mjs      # card "Comece pelo que mais te trava"

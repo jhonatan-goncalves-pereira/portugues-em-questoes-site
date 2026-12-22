@@ -10,6 +10,7 @@ main{max-width:860px;margin:auto;padding:24px 16px 48px}
 h1{font-size:22px;color:#ffc400;margin:0 0 4px}h2{font-size:17px;margin:28px 0 8px}
 p,.nota{color:#b9cee6;line-height:1.5;font-size:14px}
 form{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+button.sec{background:transparent;color:#b9cee6;border:1px solid #2a4a72}
 input,select,button{font:inherit;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;padding:0 12px}
 input{flex:1;min-width:220px}button{background:#ffc400;color:#061a33;font-weight:800;border:0;padding:0 18px}
 table{width:100%;border-collapse:collapse;font-size:14px;background:rgba(255,255,255,.04);border-radius:12px;overflow:hidden}
@@ -31,11 +32,13 @@ label.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:#b9cee6}l
 @media(max-width:560px){.etapa{grid-template-columns:1fr 90px}.etapa .barra{grid-column:1/-1;order:3}}
 </style></head><body><main>
 <h1>Painel interno · métricas agregadas</h1>
-<p>Só contagens anônimas por dia (eventos do app) e totais de assinaturas/contas. Nenhum nome, e-mail ou linha individual sai da API. O token fica só nesta aba.</p>
+<p>Só contagens anônimas por dia (eventos do app) e totais de assinaturas/contas. Nenhum nome, e-mail ou linha individual sai da API. O token fica só nesta aba, a menos que você marque “Lembrar token neste navegador” (só depois de carregar com sucesso; “Esquecer token” apaga).</p>
 <form id="f"><input id="token" type="password" autocomplete="off" placeholder="Token do painel (METRICAS_TOKEN)" aria-label="Token do painel">
 <select id="dias" aria-label="Período"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select>
 <label class="chk"><input id="teste" type="checkbox"> incluir tráfego de teste</label>
-<button type="submit">Carregar</button></form>
+<label class="chk"><input id="lembrar" type="checkbox"> Lembrar token neste navegador</label>
+<button type="submit">Carregar</button>
+<button type="button" id="esquecer" class="sec">Esquecer token</button></form>
 <p id="status"></p>
 <div id="setup" class="setup" hidden>
 <b>Painel desligado: falta 1 passo na Vercel.</b>
@@ -143,16 +146,38 @@ function render(d){
   h+='<h2>Por dia</h2>'+tabela(['Dia','Evento','Total'],(d.porDia||[]).map(function(r){return [r.dia,r.evento,r.total]}));
   document.getElementById('saida').innerHTML=h;
 }
+/* Token lembrado (opt-in): localStorage SÓ depois de um 200; 401 com token
+   salvo = rotacionado, apaga. Nunca vai para URL, log ou console.
+   data-estado no <body> (sem-token | carregando | ok | token-invalido |
+   desligado | erro) ajuda a rotina a saber o que aconteceu sem ler o token. */
+var CHAVE_LEMBRAR='peq_metricas_token_lembrado';
+function tokenLembrado(){try{return localStorage.getItem(CHAVE_LEMBRAR)||''}catch(e){return ''}}
+function estado(e){document.body.setAttribute('data-estado',e)}
+function esquecerToken(){
+  try{localStorage.removeItem(CHAVE_LEMBRAR);sessionStorage.removeItem('peq_metricas_token')}catch(e){}
+  document.getElementById('token').value='';document.getElementById('lembrar').checked=false;
+  document.getElementById('saida').innerHTML='';estado('sem-token');
+  document.getElementById('erro').textContent='Token esquecido neste navegador.';
+}
+document.getElementById('esquecer').addEventListener('click',esquecerToken);
 document.getElementById('f').addEventListener('submit',function(ev){
   ev.preventDefault();var t=document.getElementById('token').value.trim();var erro=document.getElementById('erro');erro.textContent='';
+  if(!t){estado('sem-token');erro.textContent='Sem token: cole o METRICAS_TOKEN da Vercel (não use outro valor).';return}
+  var lembrar=document.getElementById('lembrar').checked;estado('carregando');
   try{sessionStorage.setItem('peq_metricas_token',t)}catch(e){}
   fetch('/api/metricas?dias='+document.getElementById('dias').value+(document.getElementById('teste').checked?'&incluir_teste=1':''),{headers:{Authorization:'Bearer '+t},cache:'no-store'})
     .then(function(r){return r.json().then(function(j){return [r.status,j]})})
     .then(function(x){if(x[0]!==200){
-      if(x[0]===404){mostrarSetup();erro.textContent='Painel desativado: siga o passo único na Vercel (quadro acima).';return}
-      erro.textContent=x[0]===401?'Token inválido: cole exatamente o valor de METRICAS_TOKEN da Vercel (sem espaços).':(x[1].erro||'Erro '+x[0]);return}
+      if(x[0]===404){estado('desligado');mostrarSetup();erro.textContent='Painel desativado: siga o passo único na Vercel (quadro acima).';return}
+      if(x[0]===401){estado('token-invalido');
+        if(tokenLembrado()===t){try{localStorage.removeItem(CHAVE_LEMBRAR)}catch(e){}document.getElementById('lembrar').checked=false;
+          erro.textContent='O token lembrado não vale mais (foi rotacionado?) e foi esquecido. Cole o METRICAS_TOKEN atual da Vercel.';return}
+        erro.textContent='Token inválido: cole exatamente o valor de METRICAS_TOKEN da Vercel (sem espaços).';return}
+      estado('erro');erro.textContent=x[1].erro||'Erro '+x[0];return}
+      try{if(lembrar)localStorage.setItem(CHAVE_LEMBRAR,t);else localStorage.removeItem(CHAVE_LEMBRAR)}catch(e){}
+      estado('ok');
       document.getElementById('setup').hidden=true;document.getElementById('status').textContent='Status: painel ligado · dados carregados às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.';render(x[1])})
-    .catch(function(){erro.textContent='Sem conexão com a API.'});
+    .catch(function(){estado('erro');erro.textContent='Sem conexão com a API.'});
 });
 function mostrarSetup(){
   var box=document.getElementById('setup'),out=document.getElementById('token-novo');
@@ -163,8 +188,17 @@ function mostrarSetup(){
 fetch('/api/metricas',{cache:'no-store'}).then(function(r){
   var st=document.getElementById('status');
   if(r.status===404){mostrarSetup();st.textContent='Status: painel desligado (METRICAS_TOKEN não configurado).'}
-  else if(r.status===401)st.textContent='Status: painel ligado. Cole o token e toque em Carregar.';
+  else if(r.status===401){var e=document.body.getAttribute('data-estado');if(e!=='ok'&&e!=='carregando')st.textContent='Status: painel ligado. Cole o token e toque em Carregar.'}
   else st.textContent='Status: API respondeu '+r.status+'.';
 }).catch(function(){document.getElementById('status').textContent='Status: sem conexão com a API.'});
-try{var t=sessionStorage.getItem('peq_metricas_token');if(t)document.getElementById('token').value=t}catch(e){}
+/* Token nunca por URL: se alguém colou ?token=/#token=, tira da barra e ignora. */
+if(/token/i.test(location.search+location.hash)){try{history.replaceState(null,'',location.pathname)}catch(e){}}
+(function(){
+  var salvo=tokenLembrado(),sessao='';
+  try{sessao=sessionStorage.getItem('peq_metricas_token')||''}catch(e){}
+  if(salvo){document.getElementById('token').value=salvo;document.getElementById('lembrar').checked=true;
+    document.getElementById('f').requestSubmit();return}
+  if(sessao){document.getElementById('token').value=sessao;estado('sem-token');return}
+  estado('sem-token');
+})();
 </script></body></html>
