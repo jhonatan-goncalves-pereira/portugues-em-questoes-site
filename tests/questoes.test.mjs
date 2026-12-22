@@ -22,8 +22,8 @@ const BANCAS = /\b(CESPE|Cebraspe|FGV|FCC|Vunesp|Cesgranrio|IBFC|Quadrix|AOCP|ID
 // como "(Banca/ano)". Este padrão pega o formato típico de atribuição.
 const ATRIBUICAO = /\(\s*[A-Za-zÀ-ú\s/.-]{2,30}[\s/,-]+(19|20)\d{2}\s*\)/;
 
-test('há 150 questões com ids únicos', () => {
-  assert.equal(QUESTOES.length, 150);
+test('há 151 questões com ids únicos', () => {
+  assert.equal(QUESTOES.length, 151);
   const ids = QUESTOES.map((q) => q.id);
   assert.equal(new Set(ids).size, ids.length, 'id duplicado');
   for (const id of ids) assert.ok(Number.isInteger(id) && id > 0, 'id inválido: ' + id);
@@ -72,4 +72,15 @@ test('correções da auditoria continuam aplicadas (gabarito único)', () => {
   assert.notEqual(q[24].alternativas[1], 'Quando ele vir, avise-me.', '#24 voltou a ser ambígua');
   assert.notEqual(q[7].alternativas[3], 'Ele tinha me dito ontem a verdade toda.', '#7 voltou a ser ambígua');
   assert.doesNotMatch(q[25].enunciado, /Ele ___ dois anos/, '#25 voltou ao enunciado truncado');
+});
+
+test('#151 (Há x A, 1ª questão de aparelho novo): gabarito único e comentário cita a regra', () => {
+  const q = QUESTOES.find((x) => x.id === 151);
+  assert.ok(q, '#151 existe');
+  assert.equal(q.gabarito, 'A');
+  assert.equal(q.alternativas[0], 'há / a');
+  assert.equal(q.alternativas.filter((a) => a === 'há / a').length, 1, 'só uma alternativa certa');
+  assert.match(q.comentario, /tempo que já passou/);
+  assert.match(q.comentario, /futuro/);
+  assert.ok(q.enunciado.length < 120, 'curta: cabe na 1ª tela do celular');
 });

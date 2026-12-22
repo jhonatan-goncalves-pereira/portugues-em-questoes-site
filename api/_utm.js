@@ -1,5 +1,6 @@
 // Rótulos de origem/campanha (UTM) seguros para guardar e agregar, e a regra
-// que identifica TRÁFEGO DE TESTE do dono (ex.: utm_campaign=peq_app_teste).
+// que identifica TRÁFEGO DE TESTE do dono: SÓ explícito (dez/2026).
+// Campanha com "teste" no nome (ex.: utm_campaign=peq_app_teste) é tráfego REAL.
 // Sem dependências: usado por _metricas.js (eventos) e _db.js (cadastro).
 
 // Aceita só [a-z0-9_.<>-], até 40 caracteres, sem '@' nem 6+ dígitos seguidos
@@ -18,10 +19,12 @@ export function rotuloUtm(valor, padrao = '-') {
   return /[<>]/.test(r) ? 'outro' : r;
 }
 
-// Convenção: campanha/origem de teste contém a palavra "teste" (ou "test")
-// separada por _ . - ou nas pontas: peq_app_teste, teste, teste_ads, qa-test.
-export function ehTeste(valor) {
-  return /(^|[_.-])(teste|test)([_.-]|$)/.test(String(valor || '').toLowerCase());
+// Teste é SÓ explícito: utm_source=teste (exato) ou o aparelho marcado pelo
+// app com ?peq_teste=1 (chega aqui como t:1). Antes, qualquer campanha com a
+// palavra "teste" virava teste e tirava das métricas um anúncio real
+// (utm_campaign=peq_app_teste). Ver docs/metricas.sql (reclassificação).
+export function ehOrigemTeste(utmSource) {
+  return String(utmSource == null ? '' : utmSource).trim().toLowerCase() === 'teste';
 }
 
 // UTM do 1º acesso enviada pelo app no cadastro: { us, uc, src, t }.
@@ -30,6 +33,6 @@ export function utmDoCorpo(utm) {
   if (!utm || typeof utm !== 'object') return { utmOrigem: null, utmCampanha: null, teste: false };
   const utmOrigem = rotuloUtm(utm.src || utm.us, 'direto');
   const utmCampanha = rotuloUtm(utm.uc, '-');
-  const teste = utm.t === 1 || utm.t === true || ehTeste(utm.src) || ehTeste(utm.us) || ehTeste(utm.uc);
+  const teste = utm.t === 1 || utm.t === true || ehOrigemTeste(utm.us);
   return { utmOrigem, utmCampanha, teste };
 }

@@ -3,7 +3,7 @@
 // Tabela própria, criada à parte (não mexe em usuarios/assinaturas nem no
 // garantirTabelas usado pelo webhook). Reverter: DROP TABLE eventos_diarios.
 import { sql } from './_db.js';
-import { rotulo, rotuloUtm, ehTeste } from './_utm.js';
+import { rotulo, rotuloUtm, ehOrigemTeste } from './_utm.js';
 export { rotulo };
 
 // Eventos aceitos (lista fechada). Módulo genérico: outro app pode reusar
@@ -27,6 +27,9 @@ export const EVENTOS = [
   // mesmos pontos do paywall/checkout/ativação, contados só em aparelhos que
   // já viram o card. Comparar com o total dá "com e-book" x "sem e-book".
   'paywall_apos_ebook', 'checkout_apos_ebook', 'ativacao_apos_ebook',
+  // 1ª questão NA TELA (antes de responder), 1x por aparelho. detalhe = tempo
+  // desde a abertura (<1s, 1-3s, 3-5s, >5s). Fecha o buraco abriu → respondeu.
+  'primeira_questao_vista',
 ];
 export const PLATAFORMAS = ['app', 'android', 'ios', 'inapp', 'desktop', 'outro'];
 
@@ -59,9 +62,10 @@ export function normalizarEvento(bruto) {
   if (!EVENTOS.includes(evento)) return null;
   const o = bruto.o && typeof bruto.o === 'object' ? bruto.o : {};
   const plataforma = PLATAFORMAS.includes(bruto.p) ? bruto.p : 'outro';
-  // Tráfego de teste do dono (aparelho marcado t:1 ou campanha "..._teste")
-  // fica na origem 'teste': identificável e fora das métricas reais.
-  const teste = bruto.t === 1 || ehTeste(o.src) || ehTeste(o.us) || ehTeste(o.uc);
+  // Tráfego de teste do dono (aparelho marcado t:1 por ?peq_teste=1, ou
+  // utm_source=teste) fica na origem 'teste', fora das métricas reais.
+  // Campanha com "teste" no nome é tráfego real.
+  const teste = bruto.t === 1 || ehOrigemTeste(o.us);
   return {
     evento,
     origem: teste ? 'teste' : rotuloUtm(o.src || o.us, 'direto'),

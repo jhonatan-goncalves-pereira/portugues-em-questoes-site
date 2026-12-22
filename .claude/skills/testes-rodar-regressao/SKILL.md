@@ -20,6 +20,7 @@ Departamento: **Sites e testes** · Índice: [docs/skills.md](../../../docs/skil
    `TEST_DATABASE_URL=postgres://postgres@localhost:54329/postgres NODE_PATH=$(npm root -g) node --import ./tests/registrar-loader.mjs tests/e2e-utm-teste.mjs`
    `TEST_DATABASE_URL=postgres://postgres@localhost:54329/postgres NODE_PATH=$(npm root -g) node --import ./tests/registrar-loader.mjs tests/e2e-ebook.mjs` (oferta do e-book)
    `TEST_DATABASE_URL=postgres://postgres@localhost:54329/postgres NODE_PATH=$(npm root -g) node --import ./tests/registrar-loader.mjs tests/e2e-funil.mjs` (funil inteiro: cadastro, UTM até o checkout, painel, mobile)
+   `TEST_DATABASE_URL=postgres://postgres@localhost:54329/postgres NODE_PATH=$(npm root -g) node --import ./tests/registrar-loader.mjs tests/e2e-anuncio.mjs` (chegada por anúncio/Instagram: direto na questão, 5 alternativas no 1º viewport 360-430px, < 3s, gate na 3ª, teste só explícito, app_aberto sem duplicar)
 5. Se um teste falhar, não pule nem desative: investigue ou reporte com a saída.
 
 ## Limites

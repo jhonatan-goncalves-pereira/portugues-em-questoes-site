@@ -61,9 +61,12 @@ async function responder(page, certa) {
 await caso('anúncio → app: app_aberto e primeira_questao 1x, com utm do 1º acesso', async () => {
   const t = await pagina();
   await t.page.goto(BASE + '/quiz.html?utm_source=instagram&utm_campaign=dez_stories&fbclid=abc');
-  await t.page.getByRole('button', { name: 'Responder a 1ª questão' }).click();
+  // link de anúncio: direto na questão, sem boas-vindas
+  await t.page.locator('.question').waitFor();
+  assert.equal(await t.page.locator('#onboarding.show').count(), 0);
   await responder(t.page, true);
   await t.esperarEnvio();
+  assert.equal(t.de('primeira_questao_vista').length, 1);
   assert.equal(t.de('app_aberto').length, 1);
   assert.deepEqual(t.de('app_aberto')[0].o, { us: 'instagram', uc: 'dez_stories', src: '' });
   assert.equal(t.de('app_aberto')[0].x, 'dia0');

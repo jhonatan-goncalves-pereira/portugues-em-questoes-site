@@ -71,14 +71,13 @@ async function semEstouro(page) {
 await limparBanco();
 
 // ---------- 2) fricção do cadastro ----------
-await caso('gate após 2 questões: "10 grátis, sem cartão, sem senha", sugestão de e-mail, volta na questão 3, UTM gravada', async () => {
+await caso('anúncio: direto na questão, gate "Salve seu progresso" só após a 3ª: "10 grátis, sem cartão, sem senha", sugestão de e-mail, volta na questão 4, UTM gravada', async () => {
   const t = await aparelho();
   await t.page.goto(BASE + '/quiz.html?utm_source=instagram&utm_campaign=dez_reels');
-  await t.page.locator('#btn-jogar').click();
-  for (let i = 0; i < 2; i++) { await responder(t.page); await proxima(t.page); }
-  await t.page.getByRole('heading', { name: 'Você já fez 2 questões grátis!' }).waitFor();
+  for (let i = 0; i < 3; i++) { await responder(t.page); await proxima(t.page); }
+  await t.page.getByRole('heading', { name: 'Salve seu progresso' }).waitFor();
   const txt = (await t.page.locator('#quiz-area').innerText()).replace(/\s+/g, ' ');
-  for (const re of [/10 questões grátis/i, /sem cartão/i, /sem senha/i, /questão 3/i, /mesmo e-mail da compra/]) assert.match(txt, re);
+  for (const re of [/10 questões grátis/i, /sem cartão/i, /sem senha/i, /questão 4/i, /mesmo e-mail da compra/, /Você já respondeu 3 questões/]) assert.match(txt, re);
   await t.page.getByLabel('Seu nome').fill('Aluna');
   await t.page.getByLabel('Seu nome').press('Enter'); // Enter no nome vai para o e-mail
   assert.equal(await t.page.evaluate(() => document.activeElement.id), 'email-gate');
@@ -90,13 +89,13 @@ await caso('gate após 2 questões: "10 grátis, sem cartão, sem senha", sugest
   assert.equal(await t.page.getByLabel('Seu melhor e-mail').inputValue(), 'aluna.funil@gmail.com');
   await t.page.getByRole('button', { name: 'Criar conta grátis e continuar' }).click();
   await t.page.locator('.question').waitFor();
-  assert.equal(await t.page.locator('.quiz-head .count').innerText(), 'Questão 3', 'volta no ponto exato');
+  assert.equal(await t.page.locator('.quiz-head .count').innerText(), 'Questão 4', 'volta no ponto exato');
   assert.match(await t.page.locator('#toast').innerText(), /10 questões/);
   const [u] = await consultar("SELECT plano, utm_origem, utm_campanha, teste FROM usuarios WHERE email = 'aluna.funil@gmail.com'");
   assert.deepEqual(u, { plano: 'gratis', utm_origem: 'instagram', utm_campanha: 'dez_reels', teste: false });
   await flush(t.page);
   assert.equal(await totalEvento('cadastro', 'email'), 1);
-  assert.equal(await totalEvento('cadastro_pedido', 'gate_2'), 1);
+  assert.equal(await totalEvento('cadastro_pedido', 'gate_3'), 1);
   assert.deepEqual(t.erros, []);
   await t.ctx.close();
 });
@@ -119,10 +118,10 @@ await caso('sugestão não trava: mandar de novo o mesmo e-mail segue (domínio 
 });
 
 await caso('Instagram (navegador interno): sem botão do Google que falharia; aviso + e-mail direto', async () => {
-  const t = await aparelho({ device: { ...devices['Pixel 7'], viewport: { width: 360, height: 640 }, userAgent: UA_INSTAGRAM }, storage: { peq_estado: { respondidas: 2, answeredIds: [1, 2] } } });
+  const t = await aparelho({ device: { ...devices['Pixel 7'], viewport: { width: 360, height: 640 }, userAgent: UA_INSTAGRAM }, storage: { peq_estado: { respondidas: 3, answeredIds: [1, 2, 3] } } });
   await t.page.goto(BASE + '/quiz.html');
   await t.page.locator('#btn-jogar').click();
-  await t.page.getByRole('heading', { name: 'Você já fez 2 questões grátis!' }).waitFor();
+  await t.page.getByRole('heading', { name: 'Salve seu progresso' }).waitFor();
   assert.equal(await t.page.locator('#google-btn-gate').count(), 0);
   assert.match(await t.page.locator('#google-aviso-gate').innerText(), /Instagram o login com Google não funciona/);
   await semEstouro(t.page);
@@ -175,7 +174,7 @@ await caso('e-book: link leva utm fixas + origem no utm_content + src/sck do an�
   const u = new URL(await card.getByRole('link', { name: 'Ver o e-book' }).getAttribute('href'));
   assert.deepEqual(Object.fromEntries(u.searchParams), { utm_source: 'app', utm_medium: 'quiz', utm_campaign: 'peq_app_ebook', utm_content: 'ig_ads.dez_ads', src: 'ig_ads', sck: 'xyz9' });
   const txt = (await card.innerText()).replace(/\s+/g, ' ');
-  assert.match(txt, /em PDF: não inclui este app\. O app completo \(todas as 150 questões\) é o Plano Gabarite, R\$ 9,90\/mês/);
+  assert.match(txt, /em PDF: não inclui este app\. O app completo \(todas as 151 questões\) é o Plano Gabarite, R\$ 9,90\/mês/);
   await t.ctx.close();
 });
 
@@ -229,9 +228,9 @@ await caso('painel desligado: a página diz o passo único na Vercel e gera um t
 });
 
 await caso('painel ligado: de relance, funil por origem, CTR e-book, canibalização, cadastros de teste à parte, sem e-mail', async () => {
-  // conta e evento de teste (peq_app_teste) para ver a separação
-  const t0 = await aparelho({ storage: { peq_estado: { respondidas: 2, answeredIds: [1, 2] } } });
-  await t0.page.goto(BASE + '/quiz.html?utm_campaign=peq_app_teste');
+  // conta e evento de teste EXPLÍCITO (?peq_teste=1) para ver a separação
+  const t0 = await aparelho({ storage: { peq_estado: { respondidas: 3, answeredIds: [1, 2, 3] } } });
+  await t0.page.goto(BASE + '/quiz.html?peq_teste=1&utm_campaign=peq_app_teste');
   await t0.page.locator('#btn-jogar').click();
   await t0.page.getByLabel('Seu nome').fill('Teste');
   await t0.page.getByLabel('Seu melhor e-mail').fill('dono.teste@example.com');
@@ -257,7 +256,7 @@ await caso('painel ligado: de relance, funil por origem, CTR e-book, canibaliza�
   await t.page.getByRole('button', { name: 'Carregar' }).click();
   await t.page.getByRole('heading', { name: 'De relance' }).waitFor();
   const txt = (await t.page.locator('main').innerText()).replace(/\s+/g, ' ');
-  for (const re of [/contas premium \(Gabarite\)/, /CTR oferta e-book/, /Funil por origem \/ campanha/, /instagram \/ dez_reels 1 1 1 0 0 0 0 0/, /E-book x Gabarite \(canibalização\)/,
+  for (const re of [/contas premium \(Gabarite\)/, /CTR oferta e-book/, /Funil por origem \/ campanha/, /instagram \/ dez_reels 1 1 1 1 0 0 0 0 0/, /E-book x Gabarite \(canibalização\)/,
     /Viu a oferta do e-book 1 1 0 100%/, /Cadastros de teste \(sempre à parte\) .*direto peq_app_teste 1/])
     assert.match(txt, re);
   assert.doesNotMatch(txt.split('Funil por origem')[1].split('E-book x Gabarite')[0], /peq_app_teste/, 'teste fora do funil por origem');
@@ -300,10 +299,10 @@ await caso('site: index/grátis/e-book repassam utm/src/sck aos links Kiwify, à
 // ---------- 4) varredura mobile ----------
 for (const [nome, device] of [['360px Instagram', { ...devices['Pixel 7'], viewport: { width: 360, height: 640 }, userAgent: UA_INSTAGRAM }], ['430px', { ...devices['Pixel 7'], viewport: { width: 430, height: 900 } }], ['iPhone 13', devices['iPhone 13']]]) {
   await caso(`mobile ${nome}: gate, paywall e páginas de venda sem estouro; botões ≥ 44px`, async () => {
-    const t = await aparelho({ device, storage: { peq_estado: { respondidas: 2, answeredIds: [1, 2] } } });
+    const t = await aparelho({ device, storage: { peq_estado: { respondidas: 3, answeredIds: [1, 2, 3] } } });
     await t.page.goto(BASE + '/quiz.html');
     await t.page.locator('#btn-jogar').click();
-    await t.page.getByRole('heading', { name: 'Você já fez 2 questões grátis!' }).waitFor();
+    await t.page.getByRole('heading', { name: /Salve seu progresso|Você já fez 3 questões grátis!/ }).waitFor();
     await semEstouro(t.page);
     for (const b of await t.page.locator('#quiz-area .auth button.btn, #quiz-area .auth input').all()) {
       const r = await b.boundingBox(); if (r) assert.ok(r.height >= 44, 'toque no gate');
