@@ -16,6 +16,7 @@ const _db = await import('../api/_db.js');
 const { BASE, fechar } = await subirServidor(['cadastro', 'progresso', 'evento', 'metricas']);
 const SHOTS = process.env.SHOTS || '/tmp';
 const ANUNCIO = '/quiz.html?utm_source=instagram&utm_medium=paid&utm_campaign=peq_app_teste&fbclid=IwAR0teste';
+const V2 = '/quiz.html?utm_source=instagram&utm_medium=paid&utm_campaign=peq_app_v2&fbclid=IwAR0v2';
 const IG_ANDROID = devices['Pixel 7'].userAgent + ' Instagram 312.0.0.0.42 Android';
 const IG_IPHONE = devices['iPhone 13'].userAgent.replace('Mobile/15E148', 'Mobile/15E148 Instagram 312.0.0.0.42');
 const TELAS = [
@@ -56,45 +57,54 @@ async function aparelho({ device = devices['Pixel 7'], storage = {}, init = '' }
 const linhas = (ev) => consultar('SELECT origem, campanha, plataforma, detalhe, contagem FROM eventos_diarios WHERE evento = $1 ORDER BY origem, detalhe', [ev]);
 const total = async (ev, origem) => (await consultar(`SELECT COALESCE(SUM(contagem),0)::int AS n FROM eventos_diarios WHERE evento = $1 ${origem ? 'AND origem = $2' : ''}`, origem ? [ev, origem] : [ev]))[0].n;
 async function esperarEventos(page) { for (let i = 0; i < 4; i++) { await page.evaluate(() => enviarEventos()); await page.waitForTimeout(250); } }
+// funciona nos dois formatos: modo rápido (2 botões) e questão normal (A–E)
 async function tocarCerta(page) {
-  await page.locator('.question').waitFor();
-  await page.evaluate(() => document.querySelectorAll('.alts .alt')[LETRAS.indexOf(atual.gabarito)].click());
-  await page.locator('#feedback.show').waitFor();
+  await page.locator('[data-resposta]').first().waitFor();
+  await page.evaluate(() => {
+    if (rapidoAtual) document.querySelectorAll('.rap-btn')[rapidoAtual.certa].click();
+    else document.querySelectorAll('.alts .alt')[LETRAS.indexOf(atual.gabarito)].click();
+  });
+  await page.locator('#rap-fb.show, #feedback.show').first().waitFor();
 }
+async function avancar(page) { await page.locator('#rap-fb.show .btn, #feedback.show > .btn-primary').first().click(); }
 
 await limparBanco();
 
 for (const [nome, device] of TELAS) {
-  await caso(`${nome}: anúncio abre DIRETO na questão Há/A, 5 alternativas no 1º viewport, em < 3s, 1 toque responde`, async () => {
+  await caso(`${nome}: anúncio abre DIRETO no formato rápido: só "Toque na resposta certa", "Há 3 anos ou A 3 anos?" e 2 botões largura total ≥ 56px; < 3s; 1 toque responde`, async () => {
     const t = await aparelho({ device });
     const t0 = Date.now();
     await t.page.goto(BASE + ANUNCIO, { waitUntil: 'commit' });
-    await t.page.locator('.question').waitFor({ timeout: 3000 });
+    await t.page.waitForFunction(() => typeof questaoTocavel === 'function' && questaoTocavel(), null, { timeout: 3000, polling: 16 });
     const ms = Date.now() - t0;
-    assert.ok(ms < 3000, `questão visível em ${ms} ms`);
-    assert.equal(await t.page.locator('#onboarding.show').count(), 0, 'sem boas-vindas');
-    assert.equal(await t.page.locator('.modal.show, .modal.aberto').count(), 0, 'sem modal');
-    assert.match(await t.page.locator('.question').innerText(), /Trabalho nesta empresa ___ cinco anos/);
-    assert.equal(await t.page.locator('.quiz-head .count').innerText(), 'Questão 1');
-    // as 5 alternativas inteiras acima da barra de navegação de baixo, sem rolar
-    const geo = await t.page.evaluate(() => {
-      const nav = document.querySelector('.bottom-nav');
-      const visivel = nav && getComputedStyle(nav).display !== 'none' && nav.getBoundingClientRect().height > 0;
-      const limite = visivel ? nav.getBoundingClientRect().top : innerHeight;
-      return { limite, scrollY, alts: [...document.querySelectorAll('.alts .alt')].map((b) => { const r = b.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, h: r.height, w: r.width }; }), vw: innerWidth, sw: document.documentElement.scrollWidth };
+    assert.ok(ms < 3000, `questão tocável em ${ms} ms`);
+    const g = await t.page.evaluate(() => {
+      const vis = (e) => { const st = getComputedStyle(e), r = e.getBoundingClientRect(); return st.display !== 'none' && st.visibility !== 'hidden' && r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; };
+      return {
+        texto: document.body.innerText.trim().replace(/\s+/g, ' '),
+        btns: [...document.querySelectorAll('.rap-btn')].map((b) => { const r = b.getBoundingClientRect(); return { w: r.width, h: r.height, bottom: r.bottom, txt: b.textContent }; }),
+        vw: innerWidth, vh: innerHeight, sh: document.documentElement.scrollHeight, sw: document.documentElement.scrollWidth,
+        cromo: ['.topbar', '.bottom-nav', '.install-sheet', '#onboarding', '.quiz-head', '#toast.show', '.modal.show'].filter((q) => [...document.querySelectorAll(q)].some(vis)),
+        fixos: [...document.querySelectorAll('body *')].filter((e) => getComputedStyle(e).position === 'fixed' && getComputedStyle(e).pointerEvents !== 'none' && vis(e)).map((e) => e.id || e.className),
+      };
     });
-    assert.equal(geo.alts.length, 5);
-    assert.equal(geo.scrollY, 0);
-    for (const a of geo.alts) {
-      assert.ok(a.bottom <= geo.limite + 0.5, `alternativa abaixo da dobra (${Math.round(a.bottom)} > ${Math.round(geo.limite)})`);
-      assert.ok(a.h >= 44, 'alternativa grande (≥ 44px)');
+    assert.equal(g.texto, 'TOQUE NA RESPOSTA CERTA Há 3 anos ou A 3 anos? “Eu me formei ___ 3 anos.” Há 3 anos A 3 anos', 'acima da dobra só isso');
+    assert.deepEqual(g.btns.map((b) => b.txt), ['Há 3 anos', 'A 3 anos']);
+    for (const b of g.btns) {
+      assert.ok(b.h >= 56, 'botão ≥ 56px: ' + b.h);
+      assert.ok(b.w >= g.vw - 48, `largura total (${b.w} de ${g.vw})`);
+      assert.ok(b.bottom <= g.vh, 'botão acima da dobra');
     }
-    assert.ok(geo.sw <= geo.vw, 'sem estouro horizontal');
-    await t.page.screenshot({ path: `${SHOTS}/anuncio-${nome.replace(/\W+/g, '-')}.png` }).catch(() => {});
-    // 1 toque: responde e o comentário aparece
-    await t.page.locator('.alts .alt').first().tap().catch(() => t.page.locator('.alts .alt').first().click());
-    await t.page.locator('#feedback.show').waitFor();
-    assert.match(await t.page.locator('#feedback').innerText(), /tempo que já passou/);
+    assert.deepEqual(g.cromo, [], 'sem menu/logo/instalar/boas-vindas/popup');
+    assert.deepEqual(g.fixos, [], 'nada fixo por cima');
+    assert.ok(g.sh <= g.vh && g.sw <= g.vw, 'sem rolagem nem estouro');
+    await t.page.screenshot({ path: `${SHOTS}/rapido-${nome.replace(/\W+/g, '-')}.png` }).catch(() => {});
+    // 1 toque: certo/errado imediato + explicação de 1 linha + Próxima
+    await t.page.locator('.rap-btn').first().tap().catch(() => t.page.locator('.rap-btn').first().click());
+    await t.page.locator('#rap-fb.show').waitFor({ timeout: 500 });
+    const fb = (await t.page.locator('#rap-fb').innerText()).replace(/\s+/g, ' ');
+    assert.match(fb, /^Certo! Tempo que já passou é “há”; futuro é “daqui a 3 anos”\. Próxima$/);
+    assert.equal(await t.page.locator('.rap-btn.certa').innerText(), 'Há 3 anos');
     assert.equal(await t.page.evaluate(() => localStorage.getItem('peq_teste')), null, 'campanha real não marca o aparelho como teste');
     assert.deepEqual(t.erros, []);
     await t.page.waitForTimeout(400);
@@ -102,14 +112,33 @@ for (const [nome, device] of TELAS) {
   });
 }
 
+await caso('modo rápido: errar mostra "Errado" + a certa; 2ª e 3ª questões do banco no mesmo formato de 2 botões; contam no progresso', async () => {
+  const t = await aparelho({ device: TELAS[0][1] });
+  await t.page.goto(BASE + V2);
+  await t.page.locator('.rap-btn').nth(1).click();
+  assert.match(await t.page.locator('#rap-fb').innerText(), /Errado\. Certa: Há 3 anos/);
+  assert.equal(await t.page.locator('.rap-btn.errada').innerText(), 'A 3 anos');
+  await avancar(t.page);
+  assert.equal(await t.page.locator('.rap-perg').innerText(), 'Faz ou Fazem?');
+  assert.deepEqual(await t.page.locator('.rap-btn').allInnerTexts(), ['Fazem dois anos', 'Faz dois anos']);
+  await t.page.screenshot({ path: `${SHOTS}/rapido-q2.png` }).catch(() => {});
+  await tocarCerta(t.page); await avancar(t.page);
+  assert.equal(await t.page.locator('.rap-perg').innerText(), 'Qual está escrita certo?');
+  assert.deepEqual(await t.page.locator('.rap-btn').allInnerTexts(), ['Cabeleleiro', 'Cabeleireiro']);
+  await tocarCerta(t.page);
+  const e = await t.page.evaluate(() => ({ r: estado.respondidas, ids: estado.answeredIds, a: estado.acertos, err: (estado.erradas || []).slice() }));
+  assert.deepEqual([e.r, e.ids, e.a], [3, [152, 25, 13], 2]);
+  await t.ctx.close();
+});
+
 await caso('eventos do anúncio peq_app_teste gravados como REAIS; 1ª questão vista + respondida enviadas na hora (sem esperar sincronização)', async () => {
-  // os 4 aparelhos acima fecharam ~400 ms depois de responder: tem que ter chegado
-  assert.equal(await total('app_aberto', 'instagram'), 4);
-  assert.equal(await total('primeira_questao_vista', 'instagram'), 4);
-  assert.equal(await total('primeira_questao', 'instagram'), 4);
+  // 4 aparelhos (fecharam ~400 ms depois de responder) + 1 do caso "errar": tem que ter chegado
+  assert.equal(await total('app_aberto', 'instagram'), 5);
+  assert.equal(await total('primeira_questao_vista', 'instagram'), 5);
+  assert.equal(await total('primeira_questao', 'instagram'), 5);
   assert.equal(await total('app_aberto', 'teste'), 0, 'nada vai para teste');
-  const r = await linhas('primeira_questao_vista');
-  assert.ok(r.every((x) => x.campanha === 'peq_app_teste' && ['<1s', '1-3s'].includes(x.detalhe)), JSON.stringify(r));
+  const r = (await linhas('primeira_questao_vista')).filter((x) => x.campanha === 'peq_app_teste');
+  assert.ok(r.every((x) => ['<1s', '1-3s'].includes(x.detalhe)), JSON.stringify(r));
   assert.deepEqual([...new Set((await linhas('app_aberto')).map((x) => x.plataforma))].sort(), ['android', 'inapp']);
 });
 
@@ -118,7 +147,7 @@ await caso('anúncio: cadastro só depois da 3ª resposta, como "Salve seu progr
   await t.page.goto(BASE + ANUNCIO);
   for (let i = 1; i <= 3; i++) {
     await tocarCerta(t.page);
-    await t.page.locator('#feedback > .btn-primary').click();
+    await avancar(t.page);
     if (i < 3) assert.equal(await t.page.getByRole('heading', { name: 'Salve seu progresso' }).count(), 0, `sem pedido na ${i}ª`);
   }
   await t.page.getByRole('heading', { name: 'Salve seu progresso' }).waitFor();
@@ -130,6 +159,7 @@ await caso('anúncio: cadastro só depois da 3ª resposta, como "Salve seu progr
   await t.page.getByLabel('Seu melhor e-mail').fill('aluna.anuncio@example.com');
   await t.page.getByRole('button', { name: 'Criar conta grátis e continuar' }).click();
   await t.page.locator('.question').waitFor();
+  assert.equal(await t.page.locator('.rap').count(), 0, 'depois do cadastro, formato normal');
   assert.equal(await t.page.locator('.quiz-head .count').innerText(), 'Questão 4');
   const [u] = await consultar("SELECT utm_origem, utm_campanha, teste FROM usuarios WHERE email = 'aluna.anuncio@example.com'");
   assert.deepEqual(u, { utm_origem: 'instagram', utm_campanha: 'peq_app_teste', teste: false }, 'conta REAL');
@@ -143,7 +173,7 @@ await caso('teste SÓ explícito: ?peq_teste=1 e utm_source=teste marcam o apare
   for (const q of ['?peq_teste=1&utm_campaign=peq_app_teste', '?utm_source=teste&utm_campaign=qualquer']) {
     const t = await aparelho({ device: TELAS[3][1] });
     await t.page.goto(BASE + '/quiz.html' + q);
-    await t.page.locator('.question').waitFor();
+    await t.page.locator('[data-resposta]').first().waitFor();
     assert.equal(await t.page.evaluate(() => localStorage.getItem('peq_teste') + '|' + localStorage.getItem('peq_teste_regra')), '1|explicito', q);
     await esperarEventos(t.page);
     await t.ctx.close();
@@ -169,15 +199,14 @@ await caso('app_aberto 1x por aparelho por dia: recarregar, nova aba e volta da 
   await consultar("DELETE FROM eventos_diarios WHERE evento = 'app_aberto'");
   const t = await aparelho({ device: TELAS[0][1] });
   await t.page.goto(BASE + ANUNCIO);
-  await t.page.locator('.question').waitFor();
-  for (let i = 0; i < 3; i++) { await t.page.reload(); await t.page.locator('.question').waitFor(); }
-  const p2 = await t.ctx.newPage(); await p2.goto(BASE + ANUNCIO); await p2.locator('.question').waitFor();
+  await t.page.locator('[data-resposta]').first().waitFor();
+  for (let i = 0; i < 3; i++) { await t.page.reload(); await t.page.locator('[data-resposta]').first().waitFor(); }
+  const p2 = await t.ctx.newPage(); await p2.goto(BASE + ANUNCIO); await p2.locator('[data-resposta]').first().waitFor();
   await esperarEventos(t.page);
   assert.equal(await total('app_aberto'), 1);
   await t.ctx.close();
 });
 
-const V2 = '/quiz.html?utm_source=instagram&utm_medium=paid&utm_campaign=peq_app_v2&fbclid=IwAR0v2';
 await caso('peq_app_v2 pré-carregado/oculto (preload do Instagram): nem abertura nem "viu a 1ª" até ficar visível; aí conta 1x, com tempo desde que ficou visível', async () => {
   await consultar("DELETE FROM eventos_diarios WHERE evento IN ('app_aberto','primeira_questao_vista')");
   const oculto = "window.__vis='hidden';Object.defineProperty(Document.prototype,'visibilityState',{configurable:true,get(){return window.__vis}});Object.defineProperty(Document.prototype,'hidden',{configurable:true,get(){return window.__vis!=='visible'}});";
@@ -193,10 +222,16 @@ await caso('peq_app_v2 pré-carregado/oculto (preload do Instagram): nem abertur
   assert.equal(await total('app_aberto'), 1, 'visível: conta 1');
   assert.deepEqual((await linhas('primeira_questao_vista')).map((x) => [x.campanha, x.detalhe, x.contagem]), [['peq_app_v2', '<1s', 1]]);
   // reload e volta da aba não duplicam
-  await t.page.reload(); await t.page.locator('.question').waitFor();
+  await t.page.reload(); await t.page.locator('[data-resposta]').first().waitFor();
   await t.page.evaluate(() => { window.__vis = 'visible'; document.dispatchEvent(new Event('visibilitychange')); });
   await esperarEventos(t.page);
-  assert.equal(await total('primeira_questao_vista'), 1, 'reload não duplica');
+  assert.equal(await total('primeira_questao_vista'), 1, 'reload (mesma sessão) não duplica');
+  // nova sessão (nova aba): conta de novo — "viu" é 1x por SESSÃO
+  const p2 = await t.ctx.newPage();
+  await p2.goto(BASE + V2); await p2.locator('[data-resposta]').first().waitFor();
+  await p2.evaluate(() => { window.__vis = 'visible'; document.dispatchEvent(new Event('visibilitychange')); });
+  await esperarEventos(p2);
+  assert.equal(await total('primeira_questao_vista'), 2, 'nova sessão conta 1 vez');
   await t.ctx.close();
 });
 
@@ -205,7 +240,7 @@ await caso('"viu a 1ª" só com as alternativas tocáveis: coberta por algo não
   const capa = "document.addEventListener('DOMContentLoaded',()=>{const d=document.createElement('div');d.id='capa-teste';d.style.cssText='position:fixed;inset:0;z-index:999;background:#000';document.body.appendChild(d)});";
   const t = await aparelho({ device: TELAS[0][1], init: capa });
   await t.page.goto(BASE + V2);
-  await t.page.locator('.question').waitFor();
+  await t.page.locator('[data-resposta]').first().waitFor();
   await t.page.waitForTimeout(1200);
   await t.page.evaluate(() => enviarEventos()); await t.page.waitForTimeout(300);
   assert.equal(await total('primeira_questao_vista'), 0, 'coberta: não conta');
@@ -223,15 +258,15 @@ await caso('peq_app_v2 a 360x560 no Instagram: alternativas ≥ 56px, tela da qu
   await t.page.goto(BASE + V2, { waitUntil: 'commit' });
   await t.page.waitForFunction(() => questaoTocavel(), null, { timeout: 3000, polling: 16 });
   const ms = Date.now() - t0;
-  const g = await t.page.evaluate(() => ({ alts: [...document.querySelectorAll('.alts .alt')].map((a) => a.getBoundingClientRect().height), sh: document.documentElement.scrollHeight, vh: innerHeight,
+  const g = await t.page.evaluate(() => ({ alts: [...document.querySelectorAll('.rap-btn')].map((a) => a.getBoundingClientRect().height), sh: document.documentElement.scrollHeight, vh: innerHeight,
     fixos: [...document.querySelectorAll('body *')].filter((e) => getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none' && getComputedStyle(e).pointerEvents !== 'none' && e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().bottom > 0).map((e) => e.id || e.className) }));
   assert.ok(ms < 3000, ms + ' ms');
   assert.ok(g.alts.every((h) => h >= 56), 'alternativas ≥ 56px: ' + g.alts);
   assert.equal(g.sh, g.vh, 'sem rolagem');
   assert.deepEqual(g.fixos, [], 'nada fixo competindo com a questão');
   await t.page.screenshot({ path: `${SHOTS}/v2-instagram-360x560.png` }).catch(() => {});
-  await t.page.locator('.alts .alt').nth(2).tap();
-  await t.page.locator('#feedback.show').waitFor();
+  await t.page.locator('.rap-btn').nth(1).tap();
+  await t.page.locator('#rap-fb.show').waitFor();
   await esperarEventos(t.page);
   assert.equal(await total('primeira_questao'), 1);
   assert.equal(await total('primeira_questao_vista'), 1);
@@ -243,7 +278,7 @@ await caso('sem anúncio (orgânico, Chrome): boas-vindas mantida e pedido de ca
   await t.page.goto(BASE + '/quiz.html');
   await t.page.locator('#onboarding.show').waitFor();
   await t.page.getByRole('button', { name: 'Responder a 1ª questão' }).click();
-  for (let i = 0; i < 2; i++) { await tocarCerta(t.page); await t.page.locator('#feedback > .btn-primary').click(); }
+  for (let i = 0; i < 2; i++) { await tocarCerta(t.page); await avancar(t.page); }
   await t.page.getByRole('heading', { name: 'Você já fez 2 questões grátis!' }).waitFor();
   await t.ctx.close();
   // quem veio do anúncio e volta pelo ícone (sem UTM, fora do Instagram) vê o início

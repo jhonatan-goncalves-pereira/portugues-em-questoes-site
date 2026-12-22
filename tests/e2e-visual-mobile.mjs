@@ -107,11 +107,11 @@ for (const [uaNome, ua] of Object.entries(UAS)) {
 await caso('texto sob "Jogar": sempre a verdade do limite (nunca "0 questões liberadas")', async () => {
   const esperado = {
     novo: '3 questões grátis pra começar, sem cadastro',
-    dois: '2 de 151 questões · falta 1 questão grátis, sem cadastro',
+    dois: '2 de 152 questões · falta 1 questão grátis, sem cadastro',
     tres: 'Você usou as 3 questões grátis · crie sua conta grátis e libere 10 no total',
-    conta4: '4 de 151 questões · 6 questões liberadas na sua conta grátis',
+    conta4: '4 de 152 questões · 6 questões liberadas na sua conta grátis',
     conta10: 'Você usou as 10 questões da conta grátis · o Plano Gabarite libera todas',
-    premium: '30 de 151 questões · acesso total liberado',
+    premium: '30 de 152 questões · acesso total liberado',
   };
   for (const [est, txt] of Object.entries(esperado)) {
     const { ctx, page } = await abrir(UAS['Instagram Android'], 360, est);
@@ -123,7 +123,7 @@ await caso('texto sob "Jogar": sempre a verdade do limite (nunca "0 questões li
   // 1 questão feita sem conta
   const { ctx, page } = await abrir(UAS['Instagram Android'], 360, 'novo');
   await page.evaluate(() => { estado.respondidas = 1; renderInicio(); });
-  assert.equal(await page.locator('#play-sub').textContent(), '1 de 151 questões · faltam 2 questões grátis, sem cadastro');
+  assert.equal(await page.locator('#play-sub').textContent(), '1 de 152 questões · faltam 2 questões grátis, sem cadastro');
   await ctx.close();
 });
 

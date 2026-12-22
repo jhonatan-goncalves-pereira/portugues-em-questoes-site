@@ -79,6 +79,9 @@ Histórico: token rotacionado na Vercel em 22/12/2026 (valor antigo invalidado; 
 
 ## 1ª questão (desde 22/12/2026)
 
-- "Viu a 1ª questão na tela" (`primeira_questao_vista`, 1x por aparelho, com faixa de tempo `<1s`/`1-3s`/`3-5s`/`>5s`) e "Respondeu a 1ª questão" (`primeira_questao`, enviado na hora).
+- "Viu a 1ª questão na tela" (`primeira_questao_vista`): **1x por sessão** (aba), só quando a página está visível e as respostas estão na tela sem nada por cima. A faixa de tempo (`<1s`, `1-3s`, `3-5s`, `>5s`) conta a partir do momento em que a página ficou visível.
+  - Antes desta correção, contava também página pré-carregada ou oculta (por exemplo, o preload do Instagram), o que inflava o "viu". Compare só dias depois do deploy.
+- "Respondeu a 1ª questão" (`primeira_questao`, enviado na hora) continua contando 1x por aparelho.
+- Visitante de anúncio vê primeiro o **modo rápido**: só "Toque na resposta certa", a pergunta e 2 botões. As 3 questões vêm do banco (#152, #25 e #13), mostradas com a certa e um erro comum da própria questão. Depois da 3ª vem "Salve seu progresso".
 - Meta: abriu → respondeu ≥ 15%; questão na tela em até 3s.
 - Linhas com origem `reclassificado` = eventos de `peq_app_teste` gravados como teste pela regra antiga e devolvidos ao real pelo bloco R2 de `docs/metricas.sql`.

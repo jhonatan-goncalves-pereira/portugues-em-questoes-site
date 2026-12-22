@@ -49,15 +49,19 @@ async function aparelho({ device = devices['Pixel 7'], storage = {}, session = {
   const erros = []; page.on('pageerror', (e) => erros.push(e.message));
   return { ctx, page, erros };
 }
+// vale para os dois formatos: modo rápido do anúncio (2 botões) e questão normal
 async function responder(page) {
-  await page.locator('.question').waitFor();
-  await page.evaluate(() => document.querySelectorAll('.alts .alt')[LETRAS.indexOf(atual.gabarito)].click());
-  await page.locator('#feedback.show').waitFor();
+  await page.locator('[data-resposta]').first().waitFor();
+  await page.evaluate(() => {
+    if (rapidoAtual) document.querySelectorAll('.rap-btn')[rapidoAtual.certa].click();
+    else document.querySelectorAll('.alts .alt')[LETRAS.indexOf(atual.gabarito)].click();
+  });
+  await page.locator('#rap-fb.show, #feedback.show').first().waitFor();
 }
 // Depois de reload, o clique de mouse do Playwright às vezes fica preso em
 // "stable" no Chromium headless (botão parado). Teclado aciona o mesmo botão.
 async function jogarPeloTeclado(page) { await page.locator('#btn-jogar').focus(); await page.keyboard.press('Enter'); }
-async function proxima(page) { await page.locator('#feedback > .btn-primary').click(); }
+async function proxima(page) { await page.locator('#rap-fb.show .btn, #feedback.show > .btn-primary').first().click(); }
 async function flush(page) { for (let i = 0; i < 3; i++) { await page.evaluate(() => enviarEventos()); await page.waitForTimeout(300); } }
 const totalEvento = async (ev, detalhe) => {
   const r = await consultar(`SELECT COALESCE(SUM(contagem),0)::int AS n FROM eventos_diarios WHERE evento = $1 ${detalhe ? 'AND detalhe = $2' : ''}`, detalhe ? [ev, detalhe] : [ev]);
@@ -174,7 +178,7 @@ await caso('e-book: link leva utm fixas + origem no utm_content + src/sck do an�
   const u = new URL(await card.getByRole('link', { name: 'Ver o e-book' }).getAttribute('href'));
   assert.deepEqual(Object.fromEntries(u.searchParams), { utm_source: 'app', utm_medium: 'quiz', utm_campaign: 'peq_app_ebook', utm_content: 'ig_ads.dez_ads', src: 'ig_ads', sck: 'xyz9' });
   const txt = (await card.innerText()).replace(/\s+/g, ' ');
-  assert.match(txt, /em PDF: não inclui este app\. O app completo \(todas as 151 questões\) é o Plano Gabarite, R\$ 9,90\/mês/);
+  assert.match(txt, /em PDF: não inclui este app\. O app completo \(todas as 152 questões\) é o Plano Gabarite, R\$ 9,90\/mês/);
   await t.ctx.close();
 });
 
