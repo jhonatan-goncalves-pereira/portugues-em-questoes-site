@@ -1,6 +1,6 @@
 // E2E do sprint de retenção (dez/2026): missão "5 de crase" (só assinante),
 // "Qual banca você estuda?", contador de dias seguidos no topo e caderno de
-// erros 1/3/7. API simulada, dados fictícios, nada de cliente real.
+// erros 1/3/7 com o calendário andando. API simulada, dados fictícios, nada de cliente real.
 //   python3 -m http.server 8765 --bind 127.0.0.1 &
 //   NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-retencao.mjs
 import { createRequire } from 'node:module';
@@ -237,6 +237,74 @@ await caso('dias seguidos: cabe no topo em 360px (nada cortado nem sobreposto)',
   assert.ok(g.pillR <= g.xpL && g.logoR <= g.pillL + 1 && g.xpR <= g.w, JSON.stringify(g));
   await t.page.screenshot({ path: `${SHOTS}/topo-dias.png`, clip: { x: 0, y: 0, width: 360, height: 90 } }).catch(() => {});
   await t.ctx.close();
+});
+
+// ---------------- 4) Caderno de erros 1/3/7, com o calendário andando ----------------
+// Jornada real na UI (sem chamar agendarErro direto): erra no quiz → volta
+// amanhã → acerta → 3 dias → acerta → 7 dias → acerta → sai do caderno.
+async function irParaDia(t, data) { await t.page.clock.setFixedTime(new Date(data + 'T09:00:00')); await t.page.reload(); await t.page.locator('#btn-jogar').waitFor(); }
+async function cardCaderno(t) { const el = t.page.locator('#card-caderno'); return (await el.isHidden()) ? null : (await el.innerText()).replace(/\s+/g, ' '); }
+async function revisarUma(t, certa) {
+  await t.page.locator('#card-caderno').getByRole('button', { name: /Revisar hoje/ }).click();
+  await responder(t.page, certa);
+  const fb = (await t.page.locator('#feedback.show').innerText()).replace(/\s+/g, ' ');
+  await proxima(t.page);
+  await t.page.locator('#quiz-area .btn-ghost', { hasText: 'Voltar ao início' }).click();
+  await t.page.locator('#btn-jogar').waitFor();
+  return fb;
+}
+await caso('caderno 1/3/7: erra no quiz (dia 0) → revisa no dia 1 → dia 4 → dia 11 → sai; nada aparece antes da hora; sobrevive a reload', async () => {
+  const t = await pagina({ storage: { peq_onboarding: '1', peq_usuario: { nome: 'Aluno', email: 'aluno.teste@example.com' } }, relogio: '2026-12-01T09:00:00' });
+  await t.page.goto(BASE + '/quiz.html');
+  await t.page.locator('#btn-jogar').click();
+  await responder(t.page, false); // ERRA no quiz normal
+  const id = await t.page.evaluate(() => atual.id);
+  await proxima(t.page);
+  await irParaDia(t, '2026-12-01');
+  let c = await cardCaderno(t);
+  assert.match(c, /Próxima revisão amanhã/, 'dia 0: não cobra no mesmo dia');
+  assert.match(c, /0 hoje 1 amanhã 0 até 7 dias 1 no caderno/);
+  // dia 1: aparece
+  await irParaDia(t, '2026-12-02');
+  assert.match(await cardCaderno(t), /1 questão pra revisar hoje/);
+  let fb = await revisarUma(t, true);
+  assert.match(fb, /volta em 3 dias/);
+  assert.deepEqual(await t.page.evaluate((id) => estado.revisao[id], id), { n: 1, p: '2026-12-05' });
+  // dias 2, 3 e 4 (antes do 3º dia) não cobram; dia 5 (= +3) cobra
+  for (const d of ['2026-12-03', '2026-12-04']) { await irParaDia(t, d); assert.doesNotMatch(await cardCaderno(t), /pra revisar hoje/, d); }
+  await irParaDia(t, '2026-12-05');
+  assert.match(await cardCaderno(t), /1 questão pra revisar hoje/);
+  fb = await revisarUma(t, true);
+  assert.match(fb, /volta em 7 dias/);
+  assert.deepEqual(await t.page.evaluate((id) => estado.revisao[id], id), { n: 2, p: '2026-12-12' });
+  await irParaDia(t, '2026-12-11'); assert.doesNotMatch(await cardCaderno(t), /pra revisar hoje/, 'dia 6 de 7: ainda não');
+  await irParaDia(t, '2026-12-12');
+  assert.match(await cardCaderno(t), /1 questão pra revisar hoje/);
+  fb = await revisarUma(t, true);
+  assert.match(fb, /fixou! Saiu do caderno/);
+  assert.equal(await cardCaderno(t), null, 'caderno vazio: card some');
+  assert.deepEqual(await t.page.evaluate(() => [estado.erradas.length, Object.keys(estado.revisao).length]), [0, 0]);
+  await t.esperarEnvio();
+  assert.equal(t.de('sessao_iniciada', 'revisao').length, 3);
+  assert.deepEqual(t.erros, []);
+  await t.ctx.close();
+});
+await caso('caderno: erro NA revisão volta para 1 dia; erro no modo rápido do anúncio também entra no caderno', async () => {
+  const t = await pagina({ storage: { peq_onboarding: '1', peq_estado: { respondidas: 3, answeredIds: [1, 2, 3], erradas: [2], revisao: { 2: { n: 2, p: '2026-12-12' } } } }, relogio: '2026-12-12T09:00:00' });
+  await t.page.goto(BASE + '/quiz.html');
+  const fb = await revisarUma(t, false);
+  assert.doesNotMatch(fb, /volta em/);
+  assert.deepEqual(await t.page.evaluate(() => estado.revisao[2]), { n: 0, p: '2026-12-13' }, 'reset: volta amanhã');
+  await irParaDia(t, '2026-12-13');
+  assert.match(await cardCaderno(t), /1 questão pra revisar hoje/);
+  await t.ctx.close();
+  const a = await pagina({ device: { ...devices['Pixel 7'], viewport: { width: 360, height: 560 } }, relogio: '2026-12-12T09:00:00' });
+  await a.page.goto(BASE + '/quiz.html?utm_source=instagram&utm_campaign=peq_app_v2');
+  await a.page.locator('.rap-btn').first().waitFor();
+  await a.page.evaluate(() => document.querySelectorAll('.rap-btn')[1 - rapidoAtual.certa].click()); // erra a 1ª
+  await a.page.locator('#rap-fb.show').waitFor();
+  assert.deepEqual(await a.page.evaluate(() => [estado.erradas, estado.revisao[152]]), [[152], { n: 0, p: '2026-12-13' }]);
+  await a.ctx.close();
 });
 
 await browser.close();
