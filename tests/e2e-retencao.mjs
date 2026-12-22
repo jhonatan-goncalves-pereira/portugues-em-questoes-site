@@ -1,0 +1,127 @@
+// E2E do sprint de retenção (dez/2026): missão "5 de crase" (só assinante),
+// "Qual banca você estuda?", contador de dias seguidos no topo e caderno de
+// erros 1/3/7. API simulada, dados fictícios, nada de cliente real.
+//   python3 -m http.server 8765 --bind 127.0.0.1 &
+//   NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-retencao.mjs
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
+const BASE = process.env.BASE_URL || 'http://127.0.0.1:8765';
+const SHOTS = process.env.SHOTS || '/tmp';
+
+const browser = await chromium.launch();
+const resultados = [];
+async function caso(nome, fn) {
+  const t0 = Date.now();
+  try { await fn(); resultados.push(['ok', nome, Date.now() - t0]); }
+  catch (e) { resultados.push(['FALHOU', nome, Date.now() - t0, e.message.split('\n').slice(0, 6).join(' | ')]); }
+}
+// relogio: data/hora fixa (para simular "amanhã", "daqui a 3 dias"...)
+async function pagina({ device = devices['Pixel 7'], storage, relogio } = {}) {
+  const ctx = await browser.newContext({ ...device, serviceWorkers: 'block' });
+  await ctx.route((u) => !u.href.startsWith(BASE), (r) => r.abort());
+  if (storage) await ctx.addInitScript((s) => { if (!sessionStorage.getItem('__init')) { sessionStorage.setItem('__init', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } }, storage);
+  const page = await ctx.newPage();
+  if (relogio) await page.clock.setFixedTime(new Date(relogio));
+  const eventos = [], erros = [];
+  page.on('pageerror', (e) => erros.push(e.message));
+  await page.route('**/api/**', async (route) => {
+    const rota = new URL(route.request().url()).pathname;
+    if (rota === '/api/evento') {
+      for (const e of JSON.parse(route.request().postData() || '{}').eventos || []) eventos.push(e);
+      return route.fulfill({ json: { ok: true } });
+    }
+    return route.fulfill({ status: 500, json: { ok: false } }); // sem servidor: estado local manda
+  });
+  const de = (nome, x) => eventos.filter((e) => e.e === nome && (x === undefined || e.x === x));
+  const esperarEnvio = async () => { for (let i = 0; i < 4; i++) { await page.evaluate(() => enviarEventos()); await page.waitForTimeout(250); } };
+  return { ctx, page, eventos, de, erros, esperarEnvio };
+}
+async function responder(page, certa) {
+  await page.locator('[data-resposta]').first().waitFor();
+  await page.evaluate((certa) => {
+    const i = LETRAS.indexOf(atual.gabarito);
+    document.querySelectorAll('.alts .alt')[certa ? i : (i + 1) % atual.alternativas.length].click();
+  }, certa);
+  await page.locator('#feedback.show').waitFor();
+}
+// botão anima ao aparecer (Playwright pode travar em "stable"): foco + Enter aciona o mesmo botão
+const proxima = async (page) => { const b = page.locator('#feedback.show > .btn'); await b.focus(); await page.keyboard.press('Enter'); };
+const PREMIUM = { peq_onboarding: '1', peq_plano: 'premium', peq_usuario: { nome: 'Assinante', email: 'assinante.teste@example.com' } };
+const ESTADO_BASE = { respondidas: 12, acertos: 8, xp: 90, answeredIds: [1, 3, 4, 6, 7, 8, 9, 11, 12, 14, 15, 17], conquistas: [] };
+
+// ---------------- 1) Missão "5 de crase" (só assinante) ----------------
+await caso('missão: assinante vê "Faça hoje 5 questões de crase" ao abrir; faz as 5 (todas de crase, novas primeiro); card some no dia', async () => {
+  const t = await pagina({ storage: { ...PREMIUM, peq_estado: ESTADO_BASE } });
+  await t.page.goto(BASE + '/quiz.html');
+  const card = t.page.locator('#card-missao');
+  await card.waitFor();
+  assert.match(await card.innerText(), /Faça hoje 5 questões de crase/);
+  assert.match(await card.innerText(), /5 questões que você ainda não fez/);
+  // o card vem antes da questão do dia (primeira coisa depois do botão Jogar)
+  assert.ok(await t.page.evaluate(() => document.getElementById('card-missao').compareDocumentPosition(document.getElementById('card-dia')) & Node.DOCUMENT_POSITION_FOLLOWING));
+  await t.page.screenshot({ path: `${SHOTS}/missao-card.png` }).catch(() => {});
+  await card.getByRole('button', { name: 'Começar · 5 de crase' }).click();
+  const temas = [];
+  for (let i = 1; i <= 5; i++) {
+    await t.page.locator('.question').waitFor();
+    assert.equal(await t.page.locator('.quiz-head .count').innerText(), 'Questão ' + i + ' de 5');
+    temas.push(await t.page.evaluate(() => [atual.tema, estado.answeredIds.includes(atual.id)]));
+    await responder(t.page, i !== 2); // erra a 2ª
+    await proxima(t.page);
+  }
+  assert.ok(temas.every(([tema, feita]) => tema === 'Crase' && !feita), 'só crase, e as não feitas primeiro: ' + JSON.stringify(temas));
+  await t.page.getByRole('heading', { name: 'Missão de hoje feita: 4 de 5 em crase' }).waitFor();
+  assert.match(await t.page.locator('#quiz-area').innerText(), /errou foram para o caderno e voltam amanhã/);
+  const e = await t.page.evaluate(() => ({ r: estado.respondidas, err: estado.erradas.length, f: estado.missaoFeita === hoje() }));
+  assert.deepEqual(e, { r: 17, err: 1, f: true }, 'conta no progresso e erro vai ao caderno');
+  await t.page.locator('#quiz-area .btn-primary', { hasText: 'Voltar ao início' }).click();
+  assert.equal(await t.page.locator('#card-missao').isHidden(), true, 'feita hoje: some');
+  await t.esperarEnvio();
+  assert.equal(t.de('missao_vista', 'crase').length, 1);
+  assert.equal(t.de('sessao_iniciada', 'missao_crase').length, 1);
+  assert.equal(t.de('sessao_completa', 'missao_crase').length, 1);
+  assert.ok(t.eventos.every((ev) => !JSON.stringify(ev).includes('@')), 'sem dado pessoal');
+  assert.deepEqual(t.erros, []);
+  await t.ctx.close();
+});
+
+await caso('missão: grátis (com ou sem conta) NÃO vê o card; assinante que toca "Hoje não" não vê de novo hoje, mas vê amanhã', async () => {
+  for (const storage of [{ peq_onboarding: '1', peq_estado: ESTADO_BASE }, { peq_onboarding: '1', peq_usuario: { nome: 'G', email: 'gratis.teste@example.com' }, peq_estado: ESTADO_BASE }]) {
+    const g = await pagina({ storage });
+    await g.page.goto(BASE + '/quiz.html');
+    await g.page.locator('#btn-jogar').waitFor();
+    assert.equal(await g.page.locator('#card-missao').isHidden(), true, 'grátis não vê');
+    await g.ctx.close();
+  }
+  const t = await pagina({ storage: { ...PREMIUM, peq_estado: ESTADO_BASE }, relogio: '2026-12-23T10:00:00' });
+  await t.page.goto(BASE + '/quiz.html');
+  await t.page.locator('#card-missao').getByRole('button', { name: 'Hoje não' }).click();
+  assert.equal(await t.page.locator('#card-missao').isHidden(), true);
+  await t.page.reload();
+  await t.page.locator('#btn-jogar').waitFor();
+  assert.equal(await t.page.locator('#card-missao').isHidden(), true, 'dispensou hoje: não volta hoje');
+  await t.page.clock.setFixedTime(new Date('2026-12-24T09:00:00'));
+  await t.page.reload();
+  await t.page.locator('#card-missao').waitFor();
+  await t.ctx.close();
+});
+
+await caso('missão: quem já fez todas as de crase revisa começando pelas que errou; card diz que é revisão', async () => {
+  const crase = await (async () => { const p = await pagina(); await p.page.goto(BASE + '/quiz.html'); const ids = await p.page.evaluate(() => QUESTOES.filter((q) => q.tema === 'Crase').map((q) => q.id)); await p.ctx.close(); return ids; })();
+  const errada = crase[4];
+  const t = await pagina({ storage: { ...PREMIUM, peq_estado: { ...ESTADO_BASE, respondidas: crase.length, answeredIds: crase, erradas: [errada], revisao: {} } } });
+  await t.page.goto(BASE + '/quiz.html');
+  assert.match(await t.page.locator('#card-missao').innerText(), /Revisão das que você já fez, começando pelas que errou/);
+  await t.page.locator('#card-missao').getByRole('button', { name: 'Começar · 5 de crase' }).click();
+  await t.page.locator('.question').waitFor();
+  assert.equal(await t.page.evaluate(() => atual.id), errada);
+  await t.ctx.close();
+});
+
+await browser.close();
+for (const r of resultados) console.log(r[0].padEnd(7), r[1], `(${r[2]} ms)`, r[3] ? '\n        ' + r[3] : '');
+const falhas = resultados.filter((r) => r[0] !== 'ok').length;
+console.log(`\n${resultados.length - falhas} ok, ${falhas} falhas`);
+process.exit(falhas ? 1 : 0);

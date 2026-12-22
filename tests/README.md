@@ -86,3 +86,7 @@ Confere que cada evento do funil sai 1x, com a origem do 1º acesso e sem e-mail
 - `tests/e2e-anuncio.mjs` (Playwright + APIs REAIS + Postgres local): link do anúncio `utm_campaign=peq_app_teste` (campanha REAL) no Instagram Android/iPhone e Chrome, 360×560 a 430×740: sem boas-vindas, questão #151 (Há/A) com as 5 alternativas acima da barra sem rolar, em < 3s, 1 toque responde; `primeira_questao`/`primeira_questao_vista` no banco como reais; cadastro "Salve seu progresso" só após a 3ª; `?peq_teste=1`/`utm_source=teste` continuam teste; migração desmarca aparelho marcado pela regra antiga; `app_aberto` 1x com reload/nova aba e não conta página oculta; painel mostra peq_app_teste como real.
   `TEST_DATABASE_URL=postgres://postgres@localhost:54329/postgres NODE_PATH=$(npm root -g) node --import ./tests/registrar-loader.mjs tests/e2e-anuncio.mjs`
   Desde o modo rápido: 1ª tela do anúncio = só "Toque na resposta certa", "Há 3 anos ou A 3 anos?" e 2 botões largos (≥ 56px); questões 2 e 3 (#25, #13) no mesmo formato; "viu" 1x por sessão e só visível (pré-carregado/oculto ou coberto não conta).
+
+- `tests/e2e-retencao.mjs` (Playwright, API simulada, relógio fixo): sprint de retenção.
+  - Missão "Faça hoje 5 questões de crase": só assinante, novas primeiro (ou revisão começando pelas erradas), "Hoje não" volta amanhã, conta no progresso, erros vão ao caderno.
+  `NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-retencao.mjs`

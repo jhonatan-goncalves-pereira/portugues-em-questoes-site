@@ -15,7 +15,7 @@ export const EVENTOS = [
   'resultado_compartilhado', 'gargalo_treino',
   // Medição por questão e por sessão (dez/2026). detalhe:
   //   questao_respondida → a_<tema> (acerto) | e_<tema> (erro), tema em slug
-  //   sessao_iniciada / sessao_completa → modo: quiz|trilha|revisao|dia|duelo
+  //   sessao_iniciada / sessao_completa → modo: quiz|trilha|revisao|dia|duelo|missao_crase|rapido
   'questao_respondida', 'sessao_iniciada', 'sessao_completa',
   // Oferta honesta (sem bloqueio) mostrada a quem não assina. detalhe = ponto
   // (ex.: revisao_fim). 1x por dia por aparelho.
@@ -30,6 +30,9 @@ export const EVENTOS = [
   // 1ª questão NA TELA e tocável (antes de responder), 1x por sessão. detalhe = tempo
   // desde a abertura (<1s, 1-3s, 3-5s, >5s). Fecha o buraco abriu → respondeu.
   'primeira_questao_vista',
+  // Card "Missão de hoje" (só assinante): 1x/dia/aparelho. detalhe = tema.
+  // Início/fim vêm em sessao_iniciada/sessao_completa com detalhe missao_crase.
+  'missao_vista',
 ];
 export const PLATAFORMAS = ['app', 'android', 'ios', 'inapp', 'desktop', 'outro'];
 
