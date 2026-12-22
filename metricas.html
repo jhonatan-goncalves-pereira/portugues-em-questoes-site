@@ -95,7 +95,7 @@ function render(d){
   /* tempo até a 1ª questão aparecer (meta: até 3s) */
   var tv={},tvT=0;(d.porDetalhe||[]).forEach(function(r){if(r.evento==='primeira_questao_vista'){tv[r.detalhe]=(tv[r.detalhe]||0)+r.total;tvT+=r.total}});
   var ate3=(tv['<1s']||0)+(tv['1-3s']||0);
-  h+='<p class="nota"><b>1ª questão na tela em até 3s:</b> '+(tvT?pct(ate3,tvT)+' ('+ate3+' de '+tvT+')':'sem dados ainda')+' · <b>abriu → viu a 1ª questão:</b> '+pct(tot.primeira_questao_vista||0,tot.app_aberto||0)+' · <b>abriu → respondeu:</b> '+pct(tot.primeira_questao||0,tot.app_aberto||0)+' (meta ≥ 15%). “Viu” começou a contar em 22/12/2026.</p>';
+  h+='<p class="nota"><b>1ª questão na tela em até 3s:</b> '+(tvT?pct(ate3,tvT)+' ('+ate3+' de '+tvT+')':'sem dados ainda')+' · <b>abriu → viu a 1ª questão:</b> '+pct(tot.primeira_questao_vista||0,tot.app_aberto||0)+' · <b>abriu → respondeu:</b> '+pct(tot.primeira_questao||0,tot.app_aberto||0)+' (meta ≥ 15%). “Viu” conta 1x por sessão, só com a questão visível e tocável (antes de 22/12/2026 à noite contava também página pré-carregada/oculta, inflando o número; compare só dias depois do deploy). “Respondeu” segue 1x por aparelho.</p>';
   h+='<h2>Funil por origem / campanha do 1º acesso ('+d.dias+' dias)</h2><p class="nota">Cada coluna é um evento contado como no funil acima. Ordem: abriu → viu a 1ª questão → respondeu → cadastro → oferta do e-book → paywall Gabarite → checkout → ativou. '+(d.incluirTeste?'Teste incluído.':'Teste fora.')+'</p>'
     +'<div class="largo">'+tabela(['Origem / campanha'].concat(COLS_ORIGEM.map(function(c){return c[1]})),funilPorOrigem(d))+'</div>';
   /* canibalização: Gabarite em quem viu x não viu a oferta do e-book */

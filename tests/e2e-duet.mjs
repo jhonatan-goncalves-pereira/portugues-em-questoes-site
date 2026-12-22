@@ -42,14 +42,17 @@ function dia(n = 0) {
   const d = new Date(); d.setDate(d.getDate() + n);
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
+// vale para os dois formatos: modo rápido do anúncio (2 botões) e questão normal
 async function responder(page, certa) {
-  await page.locator('.question').waitFor();
-  await page.evaluate((certa) => {
+  await page.locator('[data-resposta]').first().waitFor();
+  const rapido = await page.evaluate((certa) => {
+    if (rapidoAtual) { document.querySelectorAll('.rap-btn')[certa ? rapidoAtual.certa : 1 - rapidoAtual.certa].click(); return true; }
     const i = LETRAS.indexOf(atual.gabarito);
     const j = certa ? i : (i + 1) % atual.alternativas.length;
     document.querySelectorAll('.alts .alt')[j].click();
+    return false;
   }, certa);
-  await page.locator('#feedback.show').waitFor();
+  await page.locator(rapido ? '#rap-fb.show' : '#feedback.show').waitFor();
 }
 async function semEstouroHorizontal(page) {
   return page.evaluate(() => {
@@ -71,12 +74,12 @@ await caso('medição: questao_respondida (a_/e_ + tema), sessao_iniciada/comple
   const t = await pagina({ storage: { peq_onboarding: '1' } });
   await t.page.goto(BASE + '/quiz.html?utm_source=instagram&utm_campaign=duet_dez&fbclid=XYZ');
   // link de anúncio cai direto na questão; volta ao início para escolher a trilha
-  await t.page.locator('.question').waitFor();
+  await t.page.locator('[data-resposta]').first().waitFor();
   await t.page.evaluate(() => irPara('inicio'));
   // trilha de Crase: sessão "trilha"
   await t.page.locator('.trail', { hasText: 'Crase' }).first().click();
   await responder(t.page, true);
-  await t.page.locator('#feedback .btn').click();
+  await t.page.locator('#rap-fb.show .btn, #feedback.show > .btn').first().click();
   await responder(t.page, false);
   await t.esperarEnvio();
   const qr = t.de('questao_respondida');
@@ -90,7 +93,7 @@ await caso('medição: questao_respondida (a_/e_ + tema), sessao_iniciada/comple
   // questão do dia: inicia e completa
   await t.page.evaluate(() => { irPara('inicio'); jogarDia(); });
   await responder(t.page, true);
-  await t.page.locator('#feedback .btn').click();
+  await t.page.locator('#rap-fb.show .btn, #feedback.show > .btn').first().click();
   await t.esperarEnvio();
   assert.ok(t.de('sessao_iniciada').some((e) => e.x === 'dia'));
   assert.ok(t.de('sessao_completa').some((e) => e.x === 'dia'));
@@ -169,7 +172,7 @@ await caso('"Revisar hoje": só as do dia, contagem certa, acerto/erro reagendam
   assert.equal(await t.page.evaluate(() => sessao.questoes.map((q) => q.id).join(',')), '1,2');
   await responder(t.page, false); // id 1: erro → amanhã
   assert.match(await t.page.locator('#feedback').innerText(), /revisa essa amanhã/);
-  await t.page.locator('#feedback .btn').click();
+  await t.page.locator('#rap-fb.show .btn, #feedback.show > .btn').first().click();
   await responder(t.page, true); // id 2: n1 → n2, 7 dias
   assert.match(await t.page.locator('#feedback').innerText(), /volta em 7 dias/);
   await t.page.getByRole('button', { name: 'Ver resultado' }).click();
@@ -196,14 +199,14 @@ await caso('grátis no limite (10/10) ainda revisa; no fim vê oferta honesta co
   await t.page.goto(BASE + '/quiz.html?utm_source=instagram&utm_campaign=dez&utm_content=reels1');
   await t.page.getByRole('button', { name: /Revisar hoje · 2/ }).click();
   await responder(t.page, true);
-  await t.page.locator('#feedback .btn').click();
+  await t.page.locator('#rap-fb.show .btn, #feedback.show > .btn').first().click();
   await responder(t.page, false);
   await t.page.getByRole('button', { name: 'Ver resultado' }).click();
   const oferta = t.page.locator('.oferta-rev');
   await oferta.waitFor();
   const txt = await oferta.innerText();
   assert.match(txt, /até 10 questões/);
-  assert.match(txt, /151 questões comentadas/);
+  assert.match(txt, /152 questões comentadas/);
   assert.match(txt, /R\$ 9,90\/mês/);
   // não bloqueia: "Voltar ao início" continua disponível e é o caminho principal
   assert.ok(await t.page.locator('.stack .btn', { hasText: 'Voltar ao início' }).isVisible());
@@ -226,7 +229,7 @@ await caso('assinante não vê oferta no fim da revisão', async () => {
   await t.page.goto(BASE + '/quiz.html');
   await t.page.getByRole('button', { name: /Revisar hoje · 2/ }).click();
   await responder(t.page, true);
-  await t.page.locator('#feedback .btn').click();
+  await t.page.locator('#rap-fb.show .btn, #feedback.show > .btn').first().click();
   await responder(t.page, true);
   await t.page.getByRole('button', { name: 'Ver resultado' }).click();
   await t.page.getByRole('heading', { name: /Revisão de hoje: 2 de 2/ }).waitFor();
@@ -240,10 +243,10 @@ await caso('oferta cabe em 360px no Instagram sem estouro', async () => {
   const t = await pagina({ device: { ...devices['Pixel 7'], viewport: { width: 360, height: 640 }, userAgent: UA_INSTAGRAM }, storage: { peq_onboarding: '1', peq_estado: { ...estadoNoLimite, respondidas: 2, answeredIds: [3, 7] } } });
   await t.page.goto(BASE + '/quiz.html');
   // Instagram com questão grátis sobrando cai direto na questão; volta ao início
-  await t.page.locator('.question').waitFor();
+  await t.page.locator('[data-resposta]').first().waitFor();
   await t.page.evaluate(() => irPara('inicio'));
   await t.page.getByRole('button', { name: /Revisar hoje · 2/ }).click();
-  await responder(t.page, true); await t.page.locator('#feedback .btn').click(); await responder(t.page, true);
+  await responder(t.page, true); await t.page.locator('#rap-fb.show .btn, #feedback.show > .btn').first().click(); await responder(t.page, true);
   await t.page.getByRole('button', { name: 'Ver resultado' }).click();
   await t.page.locator('.oferta-rev').waitFor();
   assert.match(await t.page.locator('.oferta-rev').innerText(), /Sem conta você treina com 3 questões \(com conta grátis, 10\)/, 'limite real sem conta (Instagram/anúncio: 3)');
@@ -275,7 +278,7 @@ await caso('meta 5 padrão: anel, chama, escudo e celebração 1x ao fechar (fec
   assert.match(m, /parar por aqui/, 'sem pressão para continuar');
   await t.page.keyboard.press('Escape');
   assert.equal(await t.page.locator('#modal-meta.show').count(), 0);
-  await t.page.locator('#feedback .btn').click();
+  await t.page.locator('#rap-fb.show .btn, #feedback.show > .btn').first().click();
   await responder(t.page, true);
   await t.page.waitForTimeout(1200);
   assert.equal(await t.page.locator('#modal-meta.show').count(), 0, 'só 1x por dia');

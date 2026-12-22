@@ -48,21 +48,24 @@ function ontem(n = 1) {
   const d = new Date(); d.setDate(d.getDate() - n);
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
+// vale para os dois formatos: modo rápido do anúncio (2 botões) e questão normal
 async function responder(page, certa) {
-  await page.locator('.question').waitFor();
-  await page.evaluate((certa) => {
+  await page.locator('[data-resposta]').first().waitFor();
+  const rapido = await page.evaluate((certa) => {
+    if (rapidoAtual) { document.querySelectorAll('.rap-btn')[certa ? rapidoAtual.certa : 1 - rapidoAtual.certa].click(); return true; }
     const i = LETRAS.indexOf(atual.gabarito);
     const j = certa ? i : (i + 1) % atual.alternativas.length;
     document.querySelectorAll('.alts .alt')[j].click();
+    return false;
   }, certa);
-  await page.locator('#feedback.show').waitFor();
+  await page.locator(rapido ? '#rap-fb.show' : '#feedback.show').waitFor();
 }
 
 await caso('anúncio → app: app_aberto e primeira_questao 1x, com utm do 1º acesso', async () => {
   const t = await pagina();
   await t.page.goto(BASE + '/quiz.html?utm_source=instagram&utm_campaign=dez_stories&fbclid=abc');
   // link de anúncio: direto na questão, sem boas-vindas
-  await t.page.locator('.question').waitFor();
+  await t.page.locator('[data-resposta]').first().waitFor();
   assert.equal(await t.page.locator('#onboarding.show').count(), 0);
   await responder(t.page, true);
   await t.esperarEnvio();
@@ -202,7 +205,7 @@ await caso('meta diária: escolher 3 no Perfil persiste, aparece no início e di
       await t.page.locator('#modal-meta.show').waitFor();
       await t.page.getByRole('button', { name: 'Continuar', exact: true }).click();
     }
-    await t.page.locator('#feedback .btn').click();
+    await t.page.locator('#rap-fb.show .btn, #feedback.show > .btn').first().click();
   }
   assert.equal(await t.page.locator('#modal-meta.show').count(), 0, 'celebra só 1x por dia');
   await t.esperarEnvio();

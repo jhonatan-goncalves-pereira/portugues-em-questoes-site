@@ -22,8 +22,8 @@ const BANCAS = /\b(CESPE|Cebraspe|FGV|FCC|Vunesp|Cesgranrio|IBFC|Quadrix|AOCP|ID
 // como "(Banca/ano)". Este padrão pega o formato típico de atribuição.
 const ATRIBUICAO = /\(\s*[A-Za-zÀ-ú\s/.-]{2,30}[\s/,-]+(19|20)\d{2}\s*\)/;
 
-test('há 151 questões com ids únicos', () => {
-  assert.equal(QUESTOES.length, 151);
+test('há 152 questões com ids únicos', () => {
+  assert.equal(QUESTOES.length, 152);
   const ids = QUESTOES.map((q) => q.id);
   assert.equal(new Set(ids).size, ids.length, 'id duplicado');
   for (const id of ids) assert.ok(Number.isInteger(id) && id > 0, 'id inválido: ' + id);
@@ -83,4 +83,36 @@ test('#151 (Há x A, 1ª questão de aparelho novo): gabarito único e comentár
   assert.match(q.comentario, /tempo que já passou/);
   assert.match(q.comentario, /futuro/);
   assert.ok(q.enunciado.length < 120, 'curta: cabe na 1ª tela do celular');
+});
+
+test('#152 (Há 3 anos, 1ª do modo rápido): 5 alternativas, gabarito “Há 3 anos”, comentário cita a regra', () => {
+  const q = QUESTOES.find((x) => x.id === 152);
+  assert.ok(q, '#152 existe');
+  assert.equal(q.gabarito, 'A');
+  assert.equal(q.alternativas[0], 'Há 3 anos');
+  assert.match(q.comentario, /tempo que já passou/i);
+  assert.match(q.comentario, /daqui a 3 anos/);
+});
+
+test('modo rápido (anúncio): 3 questões REAIS do banco, 2 opções, a certa é o gabarito do banco e a errada é alternativa da própria questão', () => {
+  const m = html.match(/const RAPIDAS=(\[[\s\S]*?\n\]);/);
+  assert.ok(m, 'RAPIDAS no quiz.html');
+  const RAPIDAS = eval(m[1]);
+  assert.equal(RAPIDAS.length, 3);
+  assert.deepEqual(RAPIDAS.map((r) => r.id), [152, 25, 13]);
+  assert.equal(RAPIDAS[0].pergunta, 'Há 3 anos ou A 3 anos?');
+  assert.deepEqual(RAPIDAS[0].opcoes, ['Há 3 anos', 'A 3 anos']);
+  const norm = (t) => t.toLowerCase().replace(/[^a-záàâãéêíóôõúç ]/gi, '').trim();
+  for (const r of RAPIDAS) {
+    const q = QUESTOES.find((x) => x.id === r.id);
+    assert.ok(q, `#${r.id} existe no banco`);
+    assert.equal(r.opcoes.length, 2, `#${r.id}: 2 opções`);
+    const certaBanco = q.alternativas['ABCDE'.indexOf(q.gabarito)];
+    const erradas = q.alternativas.filter((a) => a !== certaBanco).map(norm);
+    const certa = norm(r.opcoes[r.certa]), errada = norm(r.opcoes[1 - r.certa]);
+    assert.ok(certa.startsWith(norm(certaBanco)) || norm(certaBanco).startsWith(certa), `#${r.id}: certa "${r.opcoes[r.certa]}" = gabarito "${certaBanco}"`);
+    assert.ok(erradas.some((e) => errada.startsWith(e) || e.startsWith(errada)), `#${r.id}: errada "${r.opcoes[1 - r.certa]}" é alternativa errada do banco`);
+    assert.ok(r.explica.length <= 70, `#${r.id}: explicação de 1 linha (${r.explica.length})`);
+    assert.doesNotMatch(r.pergunta + r.contexto + r.explica, /\b(CESPE|Cebraspe|FGV|FCC|Vunesp|banca)\b/i, 'sem banca inventada');
+  }
 });

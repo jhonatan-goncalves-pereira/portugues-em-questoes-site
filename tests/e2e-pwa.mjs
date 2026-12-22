@@ -217,7 +217,8 @@ await caso('Instagram (navegador interno): sem convite automático; Perfil expli
   const { ctx, page } = await contexto({ userAgent: UA_INSTAGRAM, storage: UM_RESPONDIDO });
   await page.goto(BASE + '/quiz.html'); await page.waitForTimeout(1800);
   assert.equal(await conviteVisivel(page), 0);
-  await page.locator('#nav-perfil').click();
+  // Instagram com questão grátis sobrando abre no modo rápido (sem menu); o Perfil segue acessível fora dele
+  await page.evaluate(() => irPara('perfil'));
   await page.getByRole('button', { name: 'Como instalar' }).click();
   assert.match(await page.locator('#install-sheet').innerText(), /Abrir no navegador/);
   await ctx.close();

@@ -73,7 +73,7 @@ for (const [nome, opts] of CENARIOS) {
     assert.deepEqual(cadeia.map((u) => new URL(u).pathname), ['/abrir.html', '/quiz.html'], 'cadeia: ' + r.navs.join(' → '));
     // O quiz recebeu a origem (mesma lógica que leva as UTMs até o checkout Kiwify).
     // link com UTM (bio/story/anúncio) cai direto na questão, sem boas-vindas
-    await r.page.locator('.question').waitFor({ timeout: 5000 });
+    await r.page.locator('[data-resposta]').first().waitFor({ timeout: 5000 });
     assert.equal(await r.page.locator('#onboarding.show').count(), 0, 'sem boas-vindas antes da questão');
     const checkout = new URL(await r.page.evaluate(() => linkCheckoutGabarite('teste')));
     assert.equal(checkout.hostname, 'pay.kiwify.com.br');

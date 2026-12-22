@@ -69,18 +69,22 @@ async function aparelho(device = devices['Pixel 7']) {
   page.on('request', (r) => { if (r.url().endsWith('/api/cadastro')) corposCadastro.push(r.postData()); });
   return { ctx, page, erros, corposCadastro };
 }
+// vale para os dois formatos: modo rápido do anúncio (2 botões) e questão normal
 async function responder(page) {
-  await page.locator('.question').waitFor();
-  await page.evaluate(() => document.querySelectorAll('.alts .alt')[LETRAS.indexOf(atual.gabarito)].click());
-  await page.locator('#feedback.show').waitFor();
+  await page.locator('[data-resposta]').first().waitFor();
+  await page.evaluate(() => {
+    if (rapidoAtual) document.querySelectorAll('.rap-btn')[rapidoAtual.certa].click();
+    else document.querySelectorAll('.alts .alt')[LETRAS.indexOf(atual.gabarito)].click();
+  });
+  await page.locator('#rap-fb.show, #feedback.show').first().waitFor();
 }
 // chegada → questões grátis (2, ou 3 vindo de anúncio) → gate → cadastro por e-mail
 async function jornadaAteCadastro(page, url, nome, email) {
   await page.goto(url);
-  await page.waitForFunction(() => document.querySelector('.question') || document.querySelector('#btn-jogar')?.offsetParent);
-  if (!(await page.locator('.question').count())) await page.locator('#btn-jogar').click();
+  await page.waitForFunction(() => document.querySelector('[data-resposta]') || document.querySelector('#btn-jogar')?.offsetParent);
+  if (!(await page.locator('[data-resposta]').count())) await page.locator('#btn-jogar').click();
   for (let i = 0; i < 4 && !(await page.locator('#email-gate').count()); i++) {
-    await responder(page); await page.locator('#feedback .btn').click();
+    await responder(page); await page.locator('#rap-fb.show .btn, #feedback.show > .btn').first().click();
   }
   await page.locator('#email-gate').waitFor();
   await page.locator('#nome-gate').fill(nome);

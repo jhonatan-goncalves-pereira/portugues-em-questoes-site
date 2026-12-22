@@ -188,11 +188,11 @@ await caso('fluxo grátis no Instagram: direto na questão, 3 questões → "Sal
   await page.goto(BASE + '/quiz.html');
   // Navegador do Instagram = tráfego de anúncio: sem boas-vindas, direto na questão;
   // pedido de cadastro só depois da 3ª resposta.
-  await page.locator('.question').waitFor();
+  await page.locator('.rap-btn').first().waitFor();
   assert.equal(await page.locator('#onboarding.show').count(), 0);
   for (let i = 0; i < 3; i++) {
-    await page.locator('.alts .alt').first().click();
-    await page.locator('#feedback .btn').click();
+    await page.locator('.rap-btn').first().click();
+    await page.locator('#rap-fb.show .btn').click();
   }
   await page.getByRole('heading', { name: 'Salve seu progresso' }).waitFor();
   assert.ok(/mesmo e-mail da compra/.test(await page.locator('#quiz-area').innerText()));
