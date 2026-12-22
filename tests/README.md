@@ -89,4 +89,5 @@ Confere que cada evento do funil sai 1x, com a origem do 1º acesso e sem e-mail
 
 - `tests/e2e-retencao.mjs` (Playwright, API simulada, relógio fixo): sprint de retenção.
   - Missão "Faça hoje 5 questões de crase": só assinante, novas primeiro (ou revisão começando pelas erradas), "Hoje não" volta amanhã, conta no progresso, erros vão ao caderno.
+  - "Qual banca você estuda?": só depois da 1ª resposta, nunca no modo rápido; 1x por aparelho; "Prefiro não responder" = 7 dias; painel mostra a distribuição.
   `NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-retencao.mjs`

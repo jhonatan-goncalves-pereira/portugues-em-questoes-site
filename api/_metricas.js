@@ -33,6 +33,8 @@ export const EVENTOS = [
   // Card "Missão de hoje" (só assinante): 1x/dia/aparelho. detalhe = tema.
   // Início/fim vêm em sessao_iniciada/sessao_completa com detalhe missao_crase.
   'missao_vista',
+  // "Qual banca você estuda?": 1x por aparelho. detalhe = cebraspe|fgv|fcc|outra.
+  'banca_escolhida',
 ];
 export const PLATAFORMAS = ['app', 'android', 'ios', 'inapp', 'desktop', 'outro'];
 

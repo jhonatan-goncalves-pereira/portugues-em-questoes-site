@@ -85,3 +85,11 @@ Histórico: token rotacionado na Vercel em 22/12/2026 (valor antigo invalidado; 
 - Visitante de anúncio vê primeiro o **modo rápido**: só "Toque na resposta certa", a pergunta e 2 botões. As 3 questões vêm do banco (#152, #25 e #13), mostradas com a certa e um erro comum da própria questão. Depois da 3ª vem "Salve seu progresso".
 - Meta: abriu → respondeu ≥ 15%; questão na tela em até 3s.
 - Linhas com origem `reclassificado` = eventos de `peq_app_teste` gravados como teste pela regra antiga e devolvidos ao real pelo bloco R2 de `docs/metricas.sql`.
+
+## Qual banca você estuda?
+- O card aparece na tela inicial depois da 1ª questão respondida. Nunca aparece na primeira tela do anúncio (modo rápido).
+- Opções: Cebraspe, FGV, FCC ou Outra. "Prefiro não responder" pergunta de novo em 7 dias.
+- A resposta fica só no aparelho (`peq_banca`). Vai ao servidor como contagem anônima `banca_escolhida`, 1x por aparelho, sem conta, e-mail ou nome.
+- O painel mostra a tabela "Qual banca você estuda?" com respostas e %. Use 90 dias para ver o acumulado.
+- Limite [Certeza]: quem troca de aparelho ou limpa o navegador pode responder de novo. Leia como amostra de preferência, não como contagem de pessoas.
+- A resposta ainda não muda as questões do app: o banco não é separado por banca. Por isso o card não promete personalização.
