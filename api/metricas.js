@@ -55,7 +55,16 @@ export default async function handler(req, res) {
         AND (${incluir} OR origem <> 'teste')
       GROUP BY evento, plataforma, detalhe ORDER BY evento, plataforma, detalhe`;
     // Tabelas do app podem não existir ainda num banco novo.
-    let assinaturas = [], contas = [], cadastrosPorOrigem = [];
+    // Visão "de relance": aparelhos que abriram o app hoje / 7 dias (cada
+    // aparelho conta 1x por dia, então 7d = aparelho-dias, não pessoas únicas).
+    const [ab] = await sql`
+      SELECT COALESCE(SUM(contagem) FILTER (WHERE dia = (now() AT TIME ZONE 'America/Sao_Paulo')::date), 0)::int AS hoje,
+             COALESCE(SUM(contagem), 0)::int AS d7
+      FROM eventos_diarios
+      WHERE evento = 'app_aberto' AND origem <> 'teste'
+        AND dia >= (now() AT TIME ZONE 'America/Sao_Paulo')::date - 6`;
+    const resumo = { abriramHoje: ab.hoje, abriram7d: ab.d7 };
+    let assinaturas = [], contas = [], cadastrosPorOrigem = [], cadastrosTeste = [];
     const teste = { eventos: 0, contas: 0 };
     const [ev] = await sql`
       SELECT COALESCE(SUM(contagem), 0)::int AS n FROM eventos_diarios
@@ -78,8 +87,30 @@ export default async function handler(req, res) {
         GROUP BY 1, 2 ORDER BY total DESC, 1, 2`;
       const [c] = await sql`SELECT COUNT(*)::int AS n FROM usuarios WHERE teste`;
       teste.contas = c.n;
+      // Contas de teste (ex.: peq_app_teste) sempre à parte, só contagem.
+      cadastrosTeste = await sql`
+        SELECT COALESCE(utm_origem, 'sem_registro') AS utm_origem, COALESCE(utm_campanha, '-') AS utm_campanha, COUNT(*)::int AS total
+        FROM usuarios WHERE teste GROUP BY 1, 2 ORDER BY total DESC, 1, 2`;
+      // Contas reais: ativas (sincronizaram progresso) hoje/7d, cadastros
+      // hoje/7d/total e premium. Só números.
+      const [r] = await sql`
+        SELECT COUNT(*)::int AS total,
+               COUNT(*) FILTER (WHERE plano = 'premium')::int AS premium,
+               COUNT(*) FILTER (WHERE ultimo_dia >= CURRENT_DATE)::int AS ativas_hoje,
+               COUNT(*) FILTER (WHERE ultimo_dia >= CURRENT_DATE - 6)::int AS ativas_7d,
+               COUNT(*) FILTER (WHERE (criado_em AT TIME ZONE 'America/Sao_Paulo')::date = (now() AT TIME ZONE 'America/Sao_Paulo')::date)::int AS novas_hoje,
+               COUNT(*) FILTER (WHERE criado_em >= now() - interval '7 days')::int AS novas_7d
+        FROM usuarios WHERE NOT teste`;
+      const [a] = await sql`
+        SELECT COUNT(DISTINCT email)::int AS n FROM assinaturas
+        WHERE lower(status) IN ('premium','ativo','active','paid','approved','aprovado')
+          AND email NOT IN (SELECT email FROM usuarios WHERE teste)`;
+      Object.assign(resumo, {
+        contas: r.total, premium: r.premium, ativasHoje: r.ativas_hoje, ativas7d: r.ativas_7d,
+        cadastrosHoje: r.novas_hoje, cadastros7d: r.novas_7d, assinaturasAtivas: a.n,
+      });
     } catch (e) { /* sem tabelas do app: só eventos */ }
-    return responderJson(res, 200, { ok: true, dias, incluirTeste: incluir, funil, porDia, porOrigem, porDetalhe, assinaturas, contas, cadastrosPorOrigem, teste });
+    return responderJson(res, 200, { ok: true, dias, incluirTeste: incluir, funil, porDia, porOrigem, porDetalhe, assinaturas, contas, cadastrosPorOrigem, cadastrosTeste, resumo, teste });
   } catch (erro) {
     console.error('Erro em /api/metricas:', erro.message);
     return responderJson(res, 500, { ok: false, erro: 'Erro ao ler métricas.' });

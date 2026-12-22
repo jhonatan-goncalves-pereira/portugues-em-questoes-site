@@ -186,6 +186,10 @@ h1 .hl{color:var(--yellow)}
 .btn-google svg{width:22px;height:22px}
 .google-btn-wrap{display:flex;justify-content:center;align-items:center;width:100%;min-height:48px}
 .google-btn-wrap>div{max-width:100%}
+.selos-gate{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 10px}
+.selos-gate span{background:rgba(255,196,0,.14);border:1px solid rgba(255,196,0,.45);color:var(--yellow2);font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px}
+.sugestao-email{margin-top:6px;font-size:14px;color:var(--muted)}
+.sugestao-email button{font:inherit;font-weight:800;color:var(--yellow2);background:none;border:0;text-decoration:underline;min-height:44px;padding:0 4px;cursor:pointer}
 .google-aviso{color:var(--muted2);font-size:13px;line-height:1.5;margin:10px 0 0}
 .divider{display:flex;align-items:center;gap:12px;color:var(--muted2);font-size:13px;margin:20px 0}
 .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
@@ -588,7 +592,12 @@ function utmCadastro(){
   try{
     const p=new URLSearchParams(location.search),o={};
     PARAMS_RASTREIO.forEach(k=>{const v=p.get(k);if(v)o[k]=v.slice(0,200)});
-    if(Object.keys(o).length)sessionStorage.setItem('peq_origem',JSON.stringify(o));
+    if(Object.keys(o).length){
+      sessionStorage.setItem('peq_origem',JSON.stringify(o));
+      /* último toque com campanha, guardado 30 dias: quem chegou pelo anúncio e
+         volta dias depois pelo ícone (sem UTM na URL) não perde a origem no checkout */
+      localStorage.setItem('peq_origem_ultima',JSON.stringify(Object.assign({},o,{ts:Date.now()})));
+    }
     const toque={us:o.utm_source||'',uc:o.utm_campaign||'',src:o.src||''};
     /* Teste do dono (ex.: utm_campaign=peq_app_teste): marca ESTE aparelho como
        teste para sempre (eventos e cadastro saem das métricas reais) e grava
@@ -605,10 +614,21 @@ function utmCadastro(){
     }
   }catch(e){}
 })();
+/* Origem para os links de venda: a da sessão atual; sem ela, o último toque
+   com campanha dos últimos 30 dias (localStorage); sem nenhum, vazio. */
+const ORIGEM_VALIDADE_MS=30*24*60*60*1000;
+function origemParaVenda(){
+  try{const o=JSON.parse(sessionStorage.getItem('peq_origem'));if(o&&Object.keys(o).length)return o}catch(e){}
+  try{
+    const u=JSON.parse(localStorage.getItem('peq_origem_ultima'));
+    if(u&&Number(u.ts)>0&&Date.now()-Number(u.ts)<ORIGEM_VALIDADE_MS){const c=Object.assign({},u);delete c.ts;return c}
+  }catch(e){}
+  return {};
+}
 function linkCheckoutGabarite(posicao){
   try{
     const url=new URL(CHECKOUT_GABARITE);
-    let origem={};try{origem=JSON.parse(sessionStorage.getItem('peq_origem'))||{}}catch(e){}
+    const origem=origemParaVenda();
     PARAMS_RASTREIO.forEach(k=>{if(origem[k])url.searchParams.set(k,origem[k])});
     if(!url.searchParams.get('src'))url.searchParams.set('src','quiz_app');
     if(!url.searchParams.get('utm_source'))url.searchParams.set('utm_source','quiz_app');
@@ -890,7 +910,7 @@ function renderInicio(){
   document.getElementById('banner-plano').innerHTML=premium()
     ? '<h3>Plano Gabarite ativo</h3><p>Você tem acesso total: todas as questões, trilhas e o que vier de novo. Bora usar sem moderação.</p>'
     : '<h3>Quer todas as '+QUESTOES.length+' questões?</h3><p>No Plano Gabarite você destrava tudo por <b>R$ 9,90/mês</b> — menos de 33 centavos por dia pra parar de perder ponto bobo.</p>'
-      +'<a class="btn btn-primary" href="'+esc(linkCheckoutGabarite('banner_inicio'))+'">Quero acesso total</a>'
+      +'<a class="btn btn-primary" data-ponto="banner_inicio" href="'+esc(linkCheckoutGabarite('banner_inicio'))+'">Quero acesso total</a>'
       +'<button class="btn btn-ghost" style="margin-top:10px" onclick="iniciarAtivacao()">Já assinei · ativar meu acesso</button>';
 }
 /* ============================================================
@@ -1016,6 +1036,9 @@ function linkEbook(){
     u.searchParams.set('utm_medium','quiz');
     u.searchParams.set('utm_campaign','peq_app_ebook');
     u.searchParams.set('utm_content',conteudo.slice(0,90));
+    /* src/sck do anúncio (Kiwify) seguem para a página de vendas, se existirem */
+    const v=origemParaVenda();
+    ['src','sck'].forEach(k=>{if(v[k])u.searchParams.set(k,String(v[k]).slice(0,100))});
     return u.toString();
   }catch(e){return PAGINA_EBOOK}
 }
@@ -1026,7 +1049,7 @@ function htmlOfertaEbook(){
     +'<h4>Quer revisar também no papel ou no PDF?</h4>'
     +'<ul><li>100 questões comentadas em PDF (51 páginas)</li><li>Mapas mentais</li><li>Flashcards</li></ul>'
     +'<p class="preco"><b>R$ 19,90</b> · pagamento único</p>'
-    +'<p class="aviso">É um material à parte: o Plano Essencial não inclui o acesso completo a este app.</p>'
+    +'<p class="aviso">É um material à parte, em PDF: <b>não inclui este app</b>. O app completo (todas as '+QUESTOES.length+' questões) é o Plano Gabarite, R$ 9,90/mês.</p>'
     +'<a class="btn btn-primary" id="oferta-ebook-link" href="'+esc(linkEbook())+'" target="_blank" rel="noopener" onclick="cliqueOfertaEbook()">Ver o e-book</a>'
     +'<button class="btn btn-ghost" type="button" onclick="dispensarOfertaEbook(true)">Continuar treinando</button>'
     +'</aside>';
@@ -1034,6 +1057,7 @@ function htmlOfertaEbook(){
 function mostrarOfertaEbook(fb){
   if(!fb||!podeOfertarEbook())return;
   marcarOfertaDeHoje('ebook');
+  try{localStorage.setItem('peq_viu_ebook','1')}catch(e){} /* coorte p/ medir canibalização */
   registrarEvento('oferta_ebook_vista','quiz','dia');
   fb.insertAdjacentHTML('beforeend',htmlOfertaEbook());
 }
@@ -1501,18 +1525,24 @@ function formCadastro(ctx,titulo,boasVindas){
   /* O HTML retornado entra na tela logo em seguida (innerHTML de quem
      chamou); agenda a montagem do botão oficial do Google para assim
      que o container existir no DOM. */
-  setTimeout(()=>montarBotaoGoogle(ctx),0);
+  /* Dentro do Instagram/Facebook (webview) o Google recusa o login
+     (erro disallowed_useragent): lá o botão só atrapalha. Mostra direto o
+     cadastro por e-mail, que funciona em qualquer navegador. */
+  const semGoogle=plataformaAtual()==='inapp';
+  if(!semGoogle)setTimeout(()=>montarBotaoGoogle(ctx),0);
   return '<section class="card auth">'
     +'<div class="big-logo">'+logoSVG()+'</div>'
     +'<h2>'+titulo+'</h2><p class="welcome">'+boasVindas+'</p>'
-    +'<div class="google-btn-wrap" id="google-btn-'+ctx+'"></div>'
-    +'<p class="google-aviso" id="google-aviso-'+ctx+'" hidden></p>'
-    +'<div class="divider">'+(modoAtivacao?'ou use o e-mail da compra':'ou cadastre com e-mail')+'</div>'
+    +(semGoogle
+      ?'<p class="google-aviso" id="google-aviso-'+ctx+'">Dentro do Instagram o login com Google não funciona. Use seu e-mail: leva 20 segundos.</p>'
+      :'<div class="google-btn-wrap" id="google-btn-'+ctx+'"></div>'
+        +'<p class="google-aviso" id="google-aviso-'+ctx+'" hidden></p>'
+        +'<div class="divider">'+(modoAtivacao?'ou use o e-mail da compra':'ou cadastre com e-mail')+'</div>')
     +'<div class="form-error" id="erro-'+ctx+'" role="alert"></div>'
     +'<div class="field"><label for="nome-'+ctx+'">Seu nome</label>'
-    +'<input id="nome-'+ctx+'" type="text" autocomplete="name" placeholder="Como podemos te chamar?"></div>'
+    +'<input id="nome-'+ctx+'" type="text" autocomplete="name" enterkeyhint="next" placeholder="Como podemos te chamar?" onkeydown="if(event.key===\'Enter\'){event.preventDefault();document.getElementById(\'email-'+ctx+'\').focus()}"></div>'
     +'<div class="field"><label for="email-'+ctx+'">'+(modoAtivacao?'E-mail usado na compra':'Seu melhor e-mail')+'</label>'
-    +'<input id="email-'+ctx+'" type="email" autocomplete="email" inputmode="email" placeholder="voce@email.com"></div>'
+    +'<input id="email-'+ctx+'" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="voce@email.com" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cadastrar(\''+ctx+'\')}"></div>'
     +'<p class="micro">Ao cadastrar, você concorda em receber e-mails do Português em Questões. Cancele quando quiser.</p>'
     +'<button class="btn btn-primary" id="btn-cadastrar-'+ctx+'" onclick="cadastrar(\''+ctx+'\')">'+(modoAtivacao?'Ativar meu acesso':'Criar conta grátis e continuar')+'</button>'
     +'<p class="micro">Leva 20 segundos. Sem spam: só questão comentada e seu progresso, com carinho.</p>'
@@ -1611,6 +1641,29 @@ async function respostaGoogle(resposta){
     googleEntrando=false;
   }
 }
+/* Erro de digitação em domínio comum (gmial.com, gmail.com.br, hotmail.con...):
+   sugere a correção uma vez; se a pessoa mandar de novo o mesmo e-mail, segue. */
+const DOMINIOS_COMUNS=['gmail.com','hotmail.com','outlook.com','yahoo.com','yahoo.com.br','icloud.com','live.com','bol.com.br','uol.com.br','terra.com.br','outlook.com.br','hotmail.com.br'];
+const DOMINIOS_VALIDOS=DOMINIOS_COMUNS.concat(['mail.com','gmx.com','ymail.com','me.com','msn.com','aol.com','proton.me','protonmail.com','live.com.br','globo.com','ig.com.br','r7.com']);
+function distancia(a,b){
+  const m=[];for(let i=0;i<=a.length;i++){m[i]=[i];for(let j=1;j<=b.length;j++)m[i][j]=i?Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1)):j}
+  return m[a.length][b.length];
+}
+function sugestaoEmail(email){
+  const i=email.lastIndexOf('@');if(i<1)return '';
+  const dom=email.slice(i+1);
+  if(!dom||DOMINIOS_VALIDOS.includes(dom))return '';
+  if(dom==='gmail.com.br')return email.slice(0,i+1)+'gmail.com';
+  let melhor='',d=3;
+  DOMINIOS_COMUNS.forEach(c=>{const x=distancia(dom,c);if(x<d){d=x;melhor=c}});
+  return melhor&&dom.length>=5?email.slice(0,i+1)+melhor:'';
+}
+function usarSugestaoEmail(ctx){
+  const erro=document.getElementById('erro-'+ctx),inp=document.getElementById('email-'+ctx);
+  if(!erro||!inp||!erro.dataset.sugestao)return;
+  inp.value=erro.dataset.sugestao;inp.focus();
+  erro.classList.remove('show');erro.textContent='';
+}
 let cadastrando=false;
 async function cadastrar(ctx){
   if(cadastrando)return;
@@ -1629,6 +1682,13 @@ async function cadastrar(ctx){
     erro.textContent='Esse e-mail parece incompleto. Confere se tem @ e o final (ex.: voce@gmail.com).';
     erro.classList.add('show');document.getElementById('email-'+ctx).focus();return;
   }
+  const sug=sugestaoEmail(email);
+  if(sug&&erro.dataset.avisado!==email){
+    erro.dataset.avisado=email;
+    erro.dataset.sugestao=sug;
+    erro.innerHTML='Você quis dizer <b>'+esc(sug)+'</b>?<span class="sugestao-email"><button type="button" onclick="usarSugestaoEmail(\''+ctx+'\')">Sim, corrigir</button> · ou toque de novo no botão para usar o que digitou.</span>';
+    erro.classList.add('show');return;
+  }
   erro.classList.remove('show');
   const btn=document.getElementById('btn-cadastrar-'+ctx);
   const textoBtn=btn?btn.textContent:'';
@@ -1646,9 +1706,10 @@ async function cadastrar(ctx){
     modoAtivacao=false;
     mostrarStatusAcesso(dados?(premium()?'ativo':'nao-encontrado'):'erro');
   }else{
-    toast('Conta criada, '+nome.split(' ')[0]+'! '+(premium()
+    toast(dados?('Conta criada, '+nome.split(' ')[0]+'! '+(premium()
       ?'Seu Plano Gabarite está ativo: acesso total liberado. Bora gabaritar!'
-      :'Suas 10 questões comentadas estão liberadas. Bora gabaritar!'));
+      :'Suas 10 questões comentadas estão liberadas. Bora gabaritar!'))
+      :'Suas 10 questões comentadas estão liberadas! A conexão falhou agora; sua conta termina de salvar sozinha quando a internet voltar.');
   }
   if(ctx==='gate'){atual=fila.find(q=>!estado.answeredIds.includes(q.id))||null;mostrar()}
   else renderPerfil();
@@ -1657,11 +1718,14 @@ function telaLogin(){
   registrarEvento('cadastro_pedido','gate_2','dia');
   document.getElementById('quiz-area').innerHTML=cabecalhoQuiz('Quase lá')
     +formCadastro('gate','Você já fez 2 questões grátis!',
-      'Sentiu o gostinho? Crie sua conta grátis e libere <b>10 questões comentadas</b>, salve seu XP e entre na liga. A gente cuida do seu progresso.'
-      +'<br><br><b>Já assinou o Plano Gabarite?</b> Entre com o <b>mesmo e-mail da compra</b> e o acesso total é reconhecido automaticamente.');
+      '<span class="selos-gate"><span>10 questões grátis</span><span>sem cartão</span><span>sem senha</span></span>'
+      +'Crie sua conta com nome e e-mail e libere 10 questões comentadas no total. Você volta direto para a <b>questão '+(estado.respondidas+1)+'</b>, com seu XP salvo.'
+      +'<br><br><b>Já assinou o Plano Gabarite?</b> Use o <b>mesmo e-mail da compra</b> e o acesso total é reconhecido na hora.');
 }
+function viuOfertaEbook(){try{return localStorage.getItem('peq_viu_ebook')==='1'}catch(e){return false}}
 function telaPremium(){
   registrarEvento('paywall_visto','paywall_10','dia');
+  if(viuOfertaEbook())registrarEvento('paywall_apos_ebook','paywall_10','dia');
   const u=usuario();
   const primeiroNome=u?u.nome.split(' ')[0]:'';
   document.getElementById('quiz-area').innerHTML=cabecalhoQuiz('Plano Gabarite')
@@ -1672,12 +1736,12 @@ function telaPremium(){
     +'<ul class="perks">'
     +'<li>'+checkSVG()+'<span><b>Todas as '+QUESTOES.length+' questões</b> organizadas por tema, com feedback comentado</span></li>'
     +'<li>'+checkSVG()+'<span>Trilhas completas, conquistas, liga e desafio diário</span></li>'
-    +'<li>'+checkSVG()+'<span>Flashcards e mapas mentais pra revisar em minutos</span></li>'
+    +'<li>'+checkSVG()+'<span>Caderno de erros com revisão em 1, 3 e 7 dias</span></li>'
     +'</ul>'
     +'<p class="price">R$ 9,90<span>/mês</span></p>'
-    +'<p class="price-sub">Menos de 33 centavos por dia pra parar de perder ponto bobo.</p>'
-    +'<a class="btn btn-primary" href="'+esc(linkCheckoutGabarite('paywall_10'))+'">Quero acesso total</a>'
-    +'<p class="micro">Garantia de 7 dias. Cancele quando quiser, sem burocracia.</p>'
+    +'<p class="price-sub">Assinatura do app completo, menos de 33 centavos por dia. Não é o e-book em PDF.</p>'
+    +'<a class="btn btn-primary" data-ponto="paywall_10" href="'+esc(linkCheckoutGabarite('paywall_10'))+'">Quero acesso total</a>'
+    +'<p class="micro">7 dias para desistir com reembolso (Código de Defesa do Consumidor). Cancele quando quiser.</p>'
     +'<div class="stack"><button class="btn btn-ghost" onclick="iniciarAtivacao()">Já assinei · verificar meu acesso</button>'
     +'<button class="btn btn-ghost" onclick="irPara(\'inicio\')">Continuar explorando o app</button></div>'
     +'</section>';
@@ -1724,6 +1788,7 @@ function mostrarStatusAcesso(estadoAcesso){
     html='<h2 id="modal-acesso-titulo">Conferindo sua assinatura…</h2><p>Só um instante.</p>';
   }else if(estadoAcesso==='ativo'){
     registrarEvento('acesso_ativado','-','sempre');
+    if(viuOfertaEbook())registrarEvento('ativacao_apos_ebook','-','sempre');
     confete(110);tocar([523,659,784,1046]);
     html='<div class="medal">'+medalhaSVG()+'</div>'
       +'<h2 id="modal-acesso-titulo">Plano Gabarite ativo!</h2>'
@@ -1804,14 +1869,19 @@ async function enviarEventos(){
   const fila=lerJSON(EV_FILA,[]);if(!fila.length)return;
   const lote=fila.slice(0,20);
   enviandoEventos=true;
+  /* Tira o lote da fila ANTES de enviar: se a página sair no meio (clique no
+     checkout na mesma aba), o keepalive entrega e o lote não é reenviado na
+     volta (antes contava o checkout 2x). Falha de rede/servidor: devolve. */
+  localStorage.setItem(EV_FILA,JSON.stringify(fila.slice(lote.length)));
+  let ok=false;
   try{
     const r=await fetch('/api/evento',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({eventos:lote})});
-    if(r.ok){
-      const resto=lerJSON(EV_FILA,[]).slice(lote.length);
-      localStorage.setItem(EV_FILA,JSON.stringify(resto));
-      if(resto.length)agendarEnvioEventos();
-    }
-  }catch(e){}finally{enviandoEventos=false}
+    ok=r.ok;
+  }catch(e){}finally{
+    if(!ok)localStorage.setItem(EV_FILA,JSON.stringify(lote.concat(lerJSON(EV_FILA,[])).slice(-50)));
+    enviandoEventos=false;
+  }
+  if(ok&&lerJSON(EV_FILA,[]).length)agendarEnvioEventos();
 }
 function faixaTempo(ms){
   const s=ms/1000;
@@ -1838,6 +1908,8 @@ document.addEventListener('click',function(e){
   let ponto='outro';
   try{const u=new URL(a.href);ponto=a.getAttribute('data-ponto')||u.searchParams.get('utm_content')||(u.pathname==='/dycCxLD'?'essencial':'outro')}catch(err){}
   registrarEvento('checkout_clicado',ponto,'dia');
+  /* mesmo clique, só na coorte que viu o e-book: compara Gabarite com e sem a oferta */
+  try{if(new URL(a.href).pathname==='/Beender'&&viuOfertaEbook())registrarEvento('checkout_apos_ebook',ponto,'dia')}catch(err){}
   enviarEventos();
 },true);
 addEventListener('online',agendarEnvioEventos);
@@ -2029,7 +2101,7 @@ function renderPerfil(){
     +'<div class="stack">'
     +(premium()
       ?'<button class="btn btn-primary" onclick="jogar()">Estudar agora</button>'
-      :'<a class="btn btn-primary" href="'+esc(linkCheckoutGabarite('perfil'))+'">Desbloquear acesso total · R$ 9,90/mês</a>'
+      :'<a class="btn btn-primary" data-ponto="perfil" href="'+esc(linkCheckoutGabarite('perfil'))+'">Desbloquear acesso total · R$ 9,90/mês</a>'
        +'<button class="btn btn-ghost" onclick="verificarAcesso()">Já assinei · verificar meu acesso</button>')
     +'<button class="btn btn-ghost" onclick="sair()">Sair da conta neste aparelho</button></div>'
     +cardConvite()

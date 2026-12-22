@@ -246,7 +246,7 @@ await caso('painel interno: mostra funil a partir de agregados e não contém @;
   await page.getByText(/Painel desativado/).waitFor();
   status = 200;
   await page.getByRole('button', { name: 'Carregar' }).click();
-  await page.getByRole('heading', { name: /Funil/ }).waitFor();
+  await page.getByRole('heading', { name: /^Funil \(/ }).waitFor();
   const texto = await page.locator('main').innerText();
   assert.match(texto, /Respondeu a 1ª questão/);
   assert.match(texto, /75% da anterior/);

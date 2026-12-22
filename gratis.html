@@ -506,7 +506,7 @@
         <p>Para quem quer parar de perder ponto bobo de uma vez:</p>
         <ul>
           <li>Banco de questões comentadas organizado por tema, crescendo toda semana</li>
-          <li>Trilhas de estudo, flashcards, ranking e conquistas</li>
+          <li>Trilhas de estudo, caderno de erros com revisão, ranking e conquistas</li>
           <li>Menos de 33 centavos por dia — menos que um cafezinho por semana</li>
           <li>Quem entra agora entra como <strong>aluno fundador</strong> e garante o preço de lançamento enquanto mantiver a assinatura</li>
         </ul>
@@ -517,7 +517,7 @@
 
       <div class="offer light">
         <h3>Plano Essencial Português em Questões</h3>
-        <p>Se você gostou destas 10, o próximo passo é o Plano Essencial: 100 questões de português para concurso, comentadas uma a uma, com mapas mentais, flashcards e quiz. Acesso imediato na área de membros, pagamento único e sem mensalidade.</p>
+        <p>Se você gostou destas 10, o próximo passo é o Plano Essencial: 100 questões de português para concurso, comentadas uma a uma, com mapas mentais e flashcards, em PDF (não inclui o app). Acesso imediato na área de membros, pagamento único e sem mensalidade.</p>
         <p class="price">pagamento único de <b>R$ 19,90</b> no Pix, cartão ou boleto</p>
         <a class="btn navy" href="https://questoes-portugues.vercel.app/">Quero o Plano Essencial por R$ 19,90 →</a>
         <p class="guarantee">Compra online tem 7 dias para desistir, pelo Código de Defesa do Consumidor.</p>
@@ -620,6 +620,29 @@
     }
   });
 })();
+</script>
+<script>
+/* UTM ponta a ponta: a campanha com que a pessoa chegou (utm_*, src, sck)
+   segue nos links de venda (Kiwify, página do e-book) e no link do app.
+   Guarda na aba (sessionStorage) para valer se ela navegar antes de comprar.
+   Sem campanha na chegada, não inventa nada. Não muda preço nem checkout. */
+(function(){try{
+  var K=['utm_source','utm_medium','utm_campaign','utm_content','utm_term','src','sck'];
+  var p=new URLSearchParams(location.search),o={};
+  K.forEach(function(k){var v=p.get(k);if(v)o[k]=v.slice(0,200)});
+  if(Object.keys(o).length)sessionStorage.setItem('peq_origem_site',JSON.stringify(o));
+  else{try{o=JSON.parse(sessionStorage.getItem('peq_origem_site'))||{}}catch(e){o={}}}
+  if(!Object.keys(o).length)return;
+  var HOSTS=['pay.kiwify.com.br','questoes-portugues.vercel.app'];
+  var SITE=[location.hostname,'portugues-em-questoes-site.vercel.app'];
+  Array.prototype.forEach.call(document.querySelectorAll('a[href]'),function(a){
+    var u;try{u=new URL(a.href,location.href)}catch(e){return}
+    var alvo=HOSTS.indexOf(u.hostname)>-1||(SITE.indexOf(u.hostname)>-1&&/^\/(quiz|e-book)\.html$/.test(u.pathname));
+    if(!alvo)return;
+    K.forEach(function(k){if(o[k]&&!u.searchParams.get(k))u.searchParams.set(k,o[k])});
+    a.href=u.toString();
+  });
+}catch(e){}})();
 </script>
 </body>
 </html>

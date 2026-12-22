@@ -19,6 +19,7 @@ Departamento: **Sites e testes** · Índice: [docs/skills.md](../../../docs/skil
 4. Ponta a ponta com APIs reais + Postgres local (UTM de teste → cadastro → painel):
    `TEST_DATABASE_URL=postgres://postgres@localhost:54329/postgres NODE_PATH=$(npm root -g) node --import ./tests/registrar-loader.mjs tests/e2e-utm-teste.mjs`
    `TEST_DATABASE_URL=postgres://postgres@localhost:54329/postgres NODE_PATH=$(npm root -g) node --import ./tests/registrar-loader.mjs tests/e2e-ebook.mjs` (oferta do e-book)
+   `TEST_DATABASE_URL=postgres://postgres@localhost:54329/postgres NODE_PATH=$(npm root -g) node --import ./tests/registrar-loader.mjs tests/e2e-funil.mjs` (funil inteiro: cadastro, UTM até o checkout, painel, mobile)
 5. Se um teste falhar, não pule nem desative: investigue ou reporte com a saída.
 
 ## Limites
