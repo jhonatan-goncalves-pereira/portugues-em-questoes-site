@@ -27,7 +27,7 @@ export const EVENTOS = [
   // mesmos pontos do paywall/checkout/ativação, contados só em aparelhos que
   // já viram o card. Comparar com o total dá "com e-book" x "sem e-book".
   'paywall_apos_ebook', 'checkout_apos_ebook', 'ativacao_apos_ebook',
-  // 1ª questão NA TELA e tocável (antes de responder), 1x por sessão. detalhe = tempo
+  // 1ª questão NA TELA e tocável (antes de responder), aparelho sem resposta, 1x por sessão (aba ou 30 min). detalhe = tempo
   // desde a abertura (<1s, 1-3s, 3-5s, >5s). Fecha o buraco abriu → respondeu.
   'primeira_questao_vista',
   // Card "Missão de hoje" (só assinante): 1x/dia/aparelho. detalhe = tema.
@@ -35,6 +35,8 @@ export const EVENTOS = [
   'missao_vista',
   // "Qual banca você estuda?": 1x por aparelho. detalhe = cebraspe|fgv|fcc|outra.
   'banca_escolhida',
+  // Cadastro opcional depois da 3ª (anúncio): detalhe = salvar|pular. 1x/dia/aparelho.
+  'cadastro_escolha',
 ];
 export const PLATAFORMAS = ['app', 'android', 'ios', 'inapp', 'desktop', 'outro'];
 

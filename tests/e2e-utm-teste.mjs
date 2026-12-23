@@ -84,6 +84,7 @@ async function jornadaAteCadastro(page, url, nome, email) {
   await page.waitForFunction(() => document.querySelector('[data-resposta]') || document.querySelector('#btn-jogar')?.offsetParent);
   if (!(await page.locator('[data-resposta]').count())) await page.locator('#btn-jogar').click();
   for (let i = 0; i < 4 && !(await page.locator('#email-gate').count()); i++) {
+    if (await page.locator('#btn-salvar-progresso').count()) { await page.locator('#btn-salvar-progresso').click(); break; } // cadastro opcional (anúncio)
     await responder(page); await page.locator('#rap-fb.show .btn, #feedback.show > .btn').first().click();
   }
   await page.locator('#email-gate').waitFor();

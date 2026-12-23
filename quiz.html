@@ -285,6 +285,12 @@ body.rapido .view.active{animation:none}
 .rap-fb.ok h3{color:#5be28f}.rap-fb.no h3{color:#ff8a8a}
 .rap-fb p{margin:0 0 12px;color:#fff;font-size:16px;line-height:1.4}
 .rap-fb .btn{width:100%;min-height:56px;font-size:18px}
+body.cad-foco .bottom-nav,body.cad-foco .install-sheet{display:none}
+.escolha-ops{display:grid;gap:12px;margin-top:6px}
+.btn.btn-escolha{width:100%;min-height:60px;font-size:18px;font-weight:800;background:#fff;color:var(--navy,#0b2a52);
+  border:3px solid var(--yellow);box-shadow:none;margin-top:0}
+.btn.btn-escolha+.btn.btn-escolha{margin-top:12px}
+.btn.btn-escolha:disabled{opacity:.7}
 .banca-card h2{margin:0 0 4px;font-size:20px}
 .banca-card p{margin:0 0 12px;color:var(--muted);font-size:14.5px;line-height:1.4}
 .banca-ops{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -745,9 +751,13 @@ function chegouPorAnuncioAgora(){
   try{const p=new URLSearchParams(location.search);if(p.get('convite'))return false;if(urlDeAnuncio(p))return true}catch(e){}
   return plataformaAtual()==='inapp';
 }
-const LIMITE_SEM_CADASTRO=2,LIMITE_SEM_CADASTRO_ANUNCIO=3,LIMITE_CONTA_GRATIS=10;
+const LIMITE_SEM_CADASTRO=2,LIMITE_SEM_CADASTRO_ANUNCIO=3,LIMITE_PULOU_CADASTRO=5,LIMITE_CONTA_GRATIS=10;
+/* Anúncio: o pedido de cadastro depois da 3ª é OPCIONAL. Quem toca
+   "Continuar sem cadastro" segue até a 5ª (e vê a oferta do e-book como
+   qualquer um); a partir da 6ª a conta grátis passa a ser necessária. */
+function pulouCadastro(){try{return localStorage.getItem('peq_pulou_cadastro')==='1'}catch(e){return false}}
 /* Quem chega por anúncio responde 3 antes do pedido de cadastro ("Salve seu progresso"). */
-function limiteSemCadastro(){return trafegoDeAnuncio()?LIMITE_SEM_CADASTRO_ANUNCIO:LIMITE_SEM_CADASTRO}
+function limiteSemCadastro(){return trafegoDeAnuncio()?(pulouCadastro()?LIMITE_PULOU_CADASTRO:LIMITE_SEM_CADASTRO_ANUNCIO):LIMITE_SEM_CADASTRO}
 function limite(){return premium()?QUESTOES.length:(usuario()?LIMITE_CONTA_GRATIS:limiteSemCadastro())}
 /* ---------- sincronização com o servidor (Neon via /api) ---------- */
 /* Falha silenciosa: sem internet ou API fora do ar, o app continua
@@ -924,6 +934,7 @@ window.addEventListener('popstate',function(e){
 function irPara(view,doHistorico){
   if(!doHistorico&&view!==viewAtual)historicoApp(view);
   viewAtual=view;
+  if(view!=='quiz')focoCadastro(false);
   document.body.classList.toggle('em-quiz',view==='quiz');
   if(view!=='quiz'&&rapidoAtual)sairRapido();
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+view));
@@ -948,6 +959,8 @@ function textoLiberadas(restantes){
   }
   if(estado.respondidas===0)return LIM_SEM+' questões grátis pra começar, sem cadastro';
   if(restantes>0)return feitas+(restantes===1?'falta 1 questão grátis':'faltam '+restantes+' questões grátis')+', sem cadastro';
+  if(trafegoDeAnuncio()&&!pulouCadastro()&&estado.respondidas===LIMITE_SEM_CADASTRO_ANUNCIO)
+    return 'Você fez as '+LIM_SEM+' primeiras · salve com a conta grátis ('+LIM_CONTA+' no total) ou siga até a '+LIMITE_PULOU_CADASTRO+'ª sem cadastro';
   return 'Você usou as '+LIM_SEM+' questões grátis · crie sua conta grátis e libere '+LIM_CONTA+' no total';
 }
 function temas(){
@@ -1200,7 +1213,9 @@ const PAGINA_EBOOK='https://questoes-portugues.vercel.app/';
 const QUESTAO_OFERTA_EBOOK=5;
 function podeOfertarEbook(){
   if(premium()||modoJogo!=='normal')return false;
-  if(estado.respondidas<QUESTAO_OFERTA_EBOOK||estado.respondidas>=limite())return false;
+  /* não aparece no feedback que leva ao paywall; no que leva ao cadastro
+     (quem pulou, na 5ª) aparece normalmente */
+  if(estado.respondidas<QUESTAO_OFERTA_EBOOK||estado.respondidas>=Math.max(limite(),usuario()?0:QUESTAO_OFERTA_EBOOK+1))return false;
   return !ofertaDeHoje();
 }
 /* UTM do destino: source/medium/campaign FIXOS (app/quiz/peq_app_ebook), para a
@@ -1563,6 +1578,7 @@ function cabecalhoQuiz(rotulo){
     +'<span class="count">'+esc(rotulo)+'</span></div>';
 }
 function mostrar(){
+  focoCadastro(false);
   const area=document.getElementById('quiz-area');
   if(modoJogo!=='normal'&&sessao){
     atual=sessao.questoes[sessao.idx]||null;
@@ -1610,18 +1626,43 @@ function questaoTocavel(){
   return true;
 }
 let vistaPendente=false;
+/* Sessão = esta aba (sessionStorage) OU outra aba/webview deste aparelho que
+   contou há menos de 30 min (o Instagram abre um webview novo a cada toque
+   no anúncio: sem isso, fechar e tocar de novo contava 2x). */
+const VISTA_JANELA_MS=30*60*1000;
+function vistaJaContada(){
+  try{
+    if(sessionStorage.getItem('peq_vista_sessao'))return true;
+    const t=Number(localStorage.getItem('peq_vista_ts')||0);
+    return t>0&&Date.now()-t<VISTA_JANELA_MS;
+  }catch(e){return false}
+}
+/* Prova de que alguém está olhando: a página tem foco OU houve toque/rolagem/
+   tecla. Webview pré-carregado pelo Instagram pode dizer "visible" sem estar
+   na frente; ele não tem foco nem toque, então não conta. Quem toca direto na
+   resposta conta no próprio toque (pointerdown vem antes do clique). */
+let houveInteracao=false;
+['pointerdown','touchstart','keydown','scroll','wheel'].forEach(ev=>addEventListener(ev,()=>{if(!houveInteracao){houveInteracao=true;if(vistaPendente&&vistaChecar)vistaChecar()}},{capture:true,passive:true}));
+addEventListener('focus',()=>{if(vistaPendente&&vistaChecar)vistaChecar()});
+function alguemOlhando(){let f=false;try{f=document.hasFocus()}catch(e){}return f||houveInteracao}
+let vistaChecar=null;
 function marcarPrimeiraVista(){
   if(vistaPendente)return;
-  try{if(sessionStorage.getItem('peq_vista_sessao'))return}catch(e){}
+  /* só a PRIMEIRA questão do aparelho: quem já respondeu alguma não entra no
+     "viu", senão cada volta de quem já respondeu inflava o denominador */
+  if(estado.respondidas>0||estado.answeredIds.length)return;
+  if(vistaJaContada())return;
   vistaPendente=true;
   let tentativas=0;
   const checar=()=>{
     if(!atual||respondida||!document.querySelector('#quiz-area [data-resposta]')){vistaPendente=false;return}
     if(!paginaVisivel()){document.addEventListener('visibilitychange',function v(){if(paginaVisivel()){document.removeEventListener('visibilitychange',v);requestAnimationFrame(()=>requestAnimationFrame(checar))}});return}
-    if(!questaoTocavel()){if(++tentativas<40){setTimeout(()=>requestAnimationFrame(checar),250);return}vistaPendente=false;return}
-    vistaPendente=false;
+    if(!questaoTocavel()){if(++tentativas<40){setTimeout(()=>requestAnimationFrame(checar),250);return}vistaPendente=false;vistaChecar=null;return}
+    if(!alguemOlhando()){vistaChecar=checar;return} /* espera foco ou toque (listeners acima) */
+    vistaPendente=false;vistaChecar=null;
     const desde=inicioVisivel===null?performance.now():inicioVisivel;
-    try{if(sessionStorage.getItem('peq_vista_sessao'))return;sessionStorage.setItem('peq_vista_sessao','1')}catch(e){}
+    if(vistaJaContada())return;
+    try{sessionStorage.setItem('peq_vista_sessao','1');localStorage.setItem('peq_vista_ts',String(Date.now()))}catch(e){}
     if(registrarEvento('primeira_questao_vista',faixaAbertura(performance.now()-desde),''))enviarEventos();
   };
   requestAnimationFrame(()=>requestAnimationFrame(checar));
@@ -2030,11 +2071,20 @@ async function cadastrar(ctx){
       :'Suas 10 questões comentadas estão liberadas. Bora gabaritar!'))
       :'Suas 10 questões comentadas estão liberadas! A conexão falhou agora; sua conta termina de salvar sozinha quando a internet voltar.');
   }
-  if(ctx==='gate'){atual=fila.find(q=>!estado.answeredIds.includes(q.id))||null;mostrar()}
+  if(ctx==='gate'){cadastroEscolhido=false;atual=fila.find(q=>!estado.answeredIds.includes(q.id))||null;mostrar()}
   else renderPerfil();
 }
 function telaLogin(){
   const feitas=estado.respondidas,anuncio=trafegoDeAnuncio();
+  if(anuncio&&!pulouCadastro()&&feitas===LIMITE_SEM_CADASTRO_ANUNCIO&&!cadastroEscolhido){telaEscolhaCadastro();return}
+  if(cadastroEscolhido){
+    /* escolheu salvar na tela opcional: formulário curto, sem texto de
+       obrigação, com "Continuar sem cadastro" igual ao lado */
+    document.getElementById('quiz-area').innerHTML=cabecalhoQuiz('Salvar progresso')
+      +formCadastro('gate','Salve seu progresso','Nome e e-mail, sem senha. Você volta para a <b>questão '+(feitas+1)+'</b> com seu XP salvo. Já assinou o Plano Gabarite? Use o e-mail da compra.');
+    ajustarFormOpcional();
+    return;
+  }
   registrarEvento('cadastro_pedido','gate_'+feitas,'dia');
   document.getElementById('quiz-area').innerHTML=cabecalhoQuiz('Quase lá')
     +formCadastro('gate',anuncio?'Salve seu progresso':'Você já fez '+feitas+' questões grátis!',
@@ -2042,6 +2092,46 @@ function telaLogin(){
       +'<span class="selos-gate"><span>10 questões grátis</span><span>sem cartão</span><span>sem senha</span></span>'
       +'Crie sua conta com nome e e-mail e libere 10 questões comentadas no total. Você volta direto para a <b>questão '+(estado.respondidas+1)+'</b>, com seu XP salvo.'
       +'<br><br><b>Já assinou o Plano Gabarite?</b> Use o <b>mesmo e-mail da compra</b> e o acesso total é reconhecido na hora.');
+}
+/* Escolha honesta depois da 3ª (anúncio): dois botões IGUAIS (mesma classe,
+   tamanho, cor e peso). Nada pré-selecionado, nada escondido. */
+let cadastroEscolhido=false;
+function telaEscolhaCadastro(){
+  limparToast();focoCadastro(true);
+  registrarEvento('cadastro_pedido','opcional_3','dia');
+  document.getElementById('quiz-area').innerHTML=cabecalhoQuiz('Questão 3 de 3 feita')
+    +'<section class="card auth escolha-cad">'
+    +'<h2>Salve seu progresso</h2>'
+    +'<p class="welcome">Você já respondeu <b>3 questões</b> e fez <b>'+estado.xp+' XP</b>. Com a conta grátis (nome e e-mail) seu progresso fica salvo e você libera 10 questões. '
+    +'Sem cadastro você segue até a 5ª questão, só neste aparelho.</p>'
+    +'<div class="escolha-ops">'
+    +'<button class="btn btn-escolha" id="btn-salvar-progresso" onclick="escolherSalvar()">Salvar progresso</button>'
+    +'<button class="btn btn-escolha" id="btn-sem-cadastro" onclick="continuarSemCadastro()">Continuar sem cadastro</button>'
+    +'</div></section>';
+}
+function escolherSalvar(){
+  cadastroEscolhido=true;
+  registrarEvento('cadastro_escolha','salvar','dia');
+  telaLogin();
+  const n=document.getElementById('nome-gate');if(n)n.focus();
+}
+function focoCadastro(on){document.body.classList.toggle('cad-foco',!!on)}
+function limparToast(){const t=document.getElementById('toast');if(t){clearTimeout(toastTimer);t.classList.remove('show')}}
+function ajustarFormOpcional(){
+  limparToast();focoCadastro(true);
+  const area=document.getElementById('quiz-area'),logo=area.querySelector('.auth .big-logo');if(logo)logo.remove();
+  area.querySelectorAll('.auth .micro').forEach((m,i)=>{if(i>0)m.remove()}); /* fica só o aviso de e-mail */
+  const b=document.getElementById('btn-cadastrar-gate');
+  if(b){b.className='btn btn-escolha';b.textContent='Salvar progresso'}
+  if(b&&!document.getElementById('btn-sem-cadastro'))b.insertAdjacentHTML('afterend','<button class="btn btn-escolha" id="btn-sem-cadastro" onclick="continuarSemCadastro()">Continuar sem cadastro</button>');
+}
+function continuarSemCadastro(){
+  try{localStorage.setItem('peq_pulou_cadastro','1')}catch(e){}
+  cadastroEscolhido=false;
+  if(registrarEvento('cadastro_escolha','pular','dia'))enviarEventos();
+  atual=fila.find(q=>!estado.answeredIds.includes(q.id))||null;
+  mostrar();
+  window.scrollTo(0,0);
 }
 function viuOfertaEbook(){try{return localStorage.getItem('peq_viu_ebook')==='1'}catch(e){return false}}
 function telaPremium(){

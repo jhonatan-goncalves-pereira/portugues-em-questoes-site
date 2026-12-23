@@ -108,7 +108,7 @@ await caso('texto sob "Jogar": sempre a verdade do limite (nunca "0 questões li
   const esperado = {
     novo: '3 questões grátis pra começar, sem cadastro',
     dois: '2 de 152 questões · falta 1 questão grátis, sem cadastro',
-    tres: 'Você usou as 3 questões grátis · crie sua conta grátis e libere 10 no total',
+    tres: 'Você fez as 3 primeiras · salve com a conta grátis (10 no total) ou siga até a 5ª sem cadastro',
     conta4: '4 de 152 questões · 6 questões liberadas na sua conta grátis',
     conta10: 'Você usou as 10 questões da conta grátis · o Plano Gabarite libera todas',
     premium: '30 de 152 questões · acesso total liberado',
@@ -132,7 +132,9 @@ await caso('texto bate com o que o app libera de fato (limite grátis → tela d
   await page.locator('#btn-jogar').click();
   await page.waitForTimeout(300);
   assert.equal(await page.locator('.question').count(), 0);
-  assert.match(await page.locator('#view-quiz').innerText(), /libere 10 questões comentadas/);
+  // anúncio: depois da 3ª a escolha é honesta (salvar ou seguir até a 5ª sem conta)
+  const txt = await page.locator('#view-quiz').innerText();
+  assert.match(txt, /libera 10 questões/); assert.match(txt, /segue até a 5ª questão/);
   await ctx.close();
 });
 

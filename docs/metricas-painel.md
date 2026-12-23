@@ -79,10 +79,15 @@ Histórico: token rotacionado na Vercel em 22/12/2026 (valor antigo invalidado; 
 
 ## 1ª questão (desde 22/12/2026)
 
-- "Viu a 1ª questão na tela" (`primeira_questao_vista`): **1x por sessão** (aba), só quando a página está visível e as respostas estão na tela sem nada por cima. A faixa de tempo (`<1s`, `1-3s`, `3-5s`, `>5s`) conta a partir do momento em que a página ficou visível.
+- "Viu a 1ª questão na tela" (`primeira_questao_vista`), regra desde 23/12/2026. Conta só quando tudo isto é verdade:
+  - o aparelho **ainda não respondeu nenhuma** questão (quem volta depois de responder não entra, senão inflava o denominador);
+  - **1x por sessão**: aba atual, ou outra aba/webview do mesmo aparelho nos últimos 30 min. Fechar o Instagram e tocar de novo no anúncio não duplica;
+  - página visível, não pré-renderizada, com as respostas na tela e nada por cima;
+  - **alguém olhando**: a página tem foco ou houve toque, rolagem ou tecla. Um webview pré-carregado pode dizer "visível" sem estar na frente, então não conta. Quem toca direto na resposta conta no próprio toque.
+  - A faixa de tempo (`<1s`, `1-3s`, `3-5s`, `>5s`) conta a partir do momento em que a página ficou visível.
   - Antes desta correção, contava também página pré-carregada ou oculta (por exemplo, o preload do Instagram), o que inflava o "viu". Compare só dias depois do deploy.
 - "Respondeu a 1ª questão" (`primeira_questao`, enviado na hora) continua contando 1x por aparelho.
-- Visitante de anúncio vê primeiro o **modo rápido**: só "Toque na resposta certa", a pergunta e 2 botões. As 3 questões vêm do banco (#152, #25 e #13), mostradas com a certa e um erro comum da própria questão. Depois da 3ª vem "Salve seu progresso".
+- Visitante de anúncio vê primeiro o **modo rápido**: só "Toque na resposta certa", a pergunta e 2 botões. As 3 questões vêm do banco (#152, #25 e #13), mostradas com a certa e um erro comum da própria questão. Depois da 3ª vem "Salve seu progresso", **opcional** (veja abaixo).
 - Meta: abriu → respondeu ≥ 15%; questão na tela em até 3s.
 - Linhas com origem `reclassificado` = eventos de `peq_app_teste` gravados como teste pela regra antiga e devolvidos ao real pelo bloco R2 de `docs/metricas.sql`.
 
@@ -93,3 +98,13 @@ Histórico: token rotacionado na Vercel em 22/12/2026 (valor antigo invalidado; 
 - O painel mostra a tabela "Qual banca você estuda?" com respostas e %. Use 90 dias para ver o acumulado.
 - Limite [Certeza]: quem troca de aparelho ou limpa o navegador pode responder de novo. Leia como amostra de preferência, não como contagem de pessoas.
 - A resposta ainda não muda as questões do app: o banco não é separado por banca. Por isso o card não promete personalização.
+
+## Cadastro opcional depois da 3ª (anúncio, desde 23/12/2026)
+- A tela "Salve seu progresso" tem 2 botões **iguais** (mesma cor, tamanho, borda e fonte): "Salvar progresso" e "Continuar sem cadastro". Nada vem pré-marcado.
+- Quem salva vê um formulário curto (nome e e-mail), também com "Continuar sem cadastro" igual, e volta para a questão 4.
+- Quem pula segue para a 4ª e a 5ª sem conta, e na 5ª vê a oferta do e-book como qualquer pessoa. Na 6ª a conta grátis passa a ser necessária, e a tela diz isso.
+- Eventos:
+  - `cadastro_pedido` com detalhe `opcional_3` (tela de escolha) ou `gate_5` (conta necessária depois de pular);
+  - `cadastro_escolha` com detalhe `salvar` ou `pular`, 1x por dia por aparelho.
+- O painel mostra salvar × pular em %.
+- Tráfego orgânico (sem anúncio) não mudou: conta obrigatória depois da 2ª.
