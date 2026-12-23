@@ -93,3 +93,11 @@ Confere que cada evento do funil sai 1x, com a origem do 1º acesso e sem e-mail
   - Dias seguidos no topo: "N dias" com estado (jogou hoje / falta jogar hoje); sequência parada há 3+ dias aparece como 0; escudo; cabe em 360px.
   - Caderno 1/3/7 com o calendário andando: erra no quiz (dia 0), revisa nos dias 1, 4 e 11 e sai; nada antes da hora; erro na revisão volta a 1 dia; erro no modo rápido entra no caderno. Regra em `docs/caderno-de-erros.md`.
   `NODE_PATH=$(npm root -g) BASE_URL=http://127.0.0.1:8765 node tests/e2e-retencao.mjs`
+
+- `tests/e2e-cadastro-opcional.mjs` (APIs reais + Postgres local, Instagram 360×560 e iPhone in-app):
+  - os 2 botões iguais e tocáveis;
+  - pular → 4ª/5ª → oferta do e-book → conta na 6ª;
+  - salvar → formulário → conta → 4ª/5ª → e-book;
+  - orgânico igual;
+  - "viu" 1x (reload, nova aba e webview não duplicam; pré-carregado sem foco não conta até o toque; quem já respondeu não entra; aba oculta não conta).
+  `TEST_DATABASE_URL=... NODE_PATH=$(npm root -g) node --import ./tests/registrar-loader.mjs tests/e2e-cadastro-opcional.mjs`

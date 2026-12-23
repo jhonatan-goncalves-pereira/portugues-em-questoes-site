@@ -151,13 +151,14 @@ await caso('anúncio: cadastro só depois da 3ª resposta, como "Salve seu progr
     if (i < 3) assert.equal(await t.page.getByRole('heading', { name: 'Salve seu progresso' }).count(), 0, `sem pedido na ${i}ª`);
   }
   await t.page.getByRole('heading', { name: 'Salve seu progresso' }).waitFor();
+  assert.match((await t.page.locator('#quiz-area').innerText()).replace(/\s+/g, ' '), /Você já respondeu 3 questões/);
+  await t.page.locator('#btn-salvar-progresso').click(); // cadastro opcional: escolhe salvar
   const txt = (await t.page.locator('#quiz-area').innerText()).replace(/\s+/g, ' ');
-  assert.match(txt, /Você já respondeu 3 questões/);
   assert.match(txt, /questão 4/);
   assert.equal(await t.page.locator('#google-btn-gate').count(), 0, 'Instagram: sem Google');
   await t.page.getByLabel('Seu nome').fill('Aluna');
   await t.page.getByLabel('Seu melhor e-mail').fill('aluna.anuncio@example.com');
-  await t.page.getByRole('button', { name: 'Criar conta grátis e continuar' }).click();
+  await t.page.locator('#btn-cadastrar-gate').click();
   await t.page.locator('.question').waitFor();
   assert.equal(await t.page.locator('.rap').count(), 0, 'depois do cadastro, formato normal');
   assert.equal(await t.page.locator('.quiz-head .count').innerText(), 'Questão 4');
@@ -165,7 +166,7 @@ await caso('anúncio: cadastro só depois da 3ª resposta, como "Salve seu progr
   assert.deepEqual(u, { utm_origem: 'instagram', utm_campanha: 'peq_app_teste', teste: false }, 'conta REAL');
   await esperarEventos(t.page);
   assert.equal(await total('cadastro_pedido', 'instagram'), 1);
-  assert.deepEqual((await linhas('cadastro_pedido')).map((x) => x.detalhe), ['gate_3']);
+  assert.deepEqual((await linhas('cadastro_pedido')).map((x) => x.detalhe), ['opcional_3'], 'pedido opcional depois da 3ª');
   await t.ctx.close();
 });
 
@@ -226,12 +227,19 @@ await caso('peq_app_v2 pré-carregado/oculto (preload do Instagram): nem abertur
   await t.page.evaluate(() => { window.__vis = 'visible'; document.dispatchEvent(new Event('visibilitychange')); });
   await esperarEventos(t.page);
   assert.equal(await total('primeira_questao_vista'), 1, 'reload (mesma sessão) não duplica');
-  // nova sessão (nova aba): conta de novo — "viu" é 1x por SESSÃO
+  // nova aba/webview no mesmo aparelho em menos de 30 min (fechou e tocou de novo no anúncio): NÃO duplica
   const p2 = await t.ctx.newPage();
   await p2.goto(BASE + V2); await p2.locator('[data-resposta]').first().waitFor();
   await p2.evaluate(() => { window.__vis = 'visible'; document.dispatchEvent(new Event('visibilitychange')); });
   await esperarEventos(p2);
-  assert.equal(await total('primeira_questao_vista'), 2, 'nova sessão conta 1 vez');
+  assert.equal(await total('primeira_questao_vista'), 1, 'webview novo em < 30 min não duplica');
+  // sessão nova de verdade (> 30 min depois, ainda sem responder): conta 1 vez
+  await p2.evaluate(() => localStorage.setItem('peq_vista_ts', String(Date.now() - 31 * 60 * 1000)));
+  const p3 = await t.ctx.newPage();
+  await p3.goto(BASE + V2); await p3.locator('[data-resposta]').first().waitFor();
+  await p3.evaluate(() => { window.__vis = 'visible'; document.dispatchEvent(new Event('visibilitychange')); });
+  await esperarEventos(p3);
+  assert.equal(await total('primeira_questao_vista'), 2, 'sessão nova (> 30 min) conta 1 vez');
   await t.ctx.close();
 });
 

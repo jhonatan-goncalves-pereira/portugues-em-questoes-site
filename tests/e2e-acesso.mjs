@@ -195,16 +195,18 @@ await caso('fluxo grátis no Instagram: direto na questão, 3 questões → "Sal
     await page.locator('#rap-fb.show .btn').click();
   }
   await page.getByRole('heading', { name: 'Salve seu progresso' }).waitFor();
-  assert.ok(/mesmo e-mail da compra/.test(await page.locator('#quiz-area').innerText()));
+  assert.ok(await page.locator('#btn-sem-cadastro').isVisible(), 'cadastro opcional: dá para seguir sem');
+  await page.locator('#btn-salvar-progresso').click();
+  assert.ok(/e-mail da compra/.test(await page.locator('#quiz-area').innerText()));
   // erro compreensível
-  await page.getByRole('button', { name: 'Criar conta grátis e continuar' }).click();
+  await page.getByRole('button', { name: 'Salvar progresso' }).click();
   assert.ok(/nome e seu e-mail/.test(await page.locator('#erro-gate').innerText()));
   await page.getByLabel('Seu nome').fill('Aluno');
   await page.getByLabel('Seu melhor e-mail').fill('aluno@exemplo');
-  await page.getByRole('button', { name: 'Criar conta grátis e continuar' }).click();
+  await page.getByRole('button', { name: 'Salvar progresso' }).click();
   assert.ok(/parece incompleto/.test(await page.locator('#erro-gate').innerText()));
   await page.getByLabel('Seu melhor e-mail').fill('aluno@example.com');
-  await page.getByRole('button', { name: 'Criar conta grátis e continuar' }).click();
+  await page.getByRole('button', { name: 'Salvar progresso' }).click();
   await page.locator('.question').waitFor();
   assert.ok(/10 questões/.test(await page.locator('#toast').innerText()));
   assert.deepEqual(erros, []);

@@ -80,8 +80,11 @@ await caso('anúncio: direto na questão, gate "Salve seu progresso" só após a
   await t.page.goto(BASE + '/quiz.html?utm_source=instagram&utm_campaign=dez_reels');
   for (let i = 0; i < 3; i++) { await responder(t.page); await proxima(t.page); }
   await t.page.getByRole('heading', { name: 'Salve seu progresso' }).waitFor();
-  const txt = (await t.page.locator('#quiz-area').innerText()).replace(/\s+/g, ' ');
-  for (const re of [/10 questões grátis/i, /sem cartão/i, /sem senha/i, /questão 4/i, /mesmo e-mail da compra/, /Você já respondeu 3 questões/]) assert.match(txt, re);
+  let txt = (await t.page.locator('#quiz-area').innerText()).replace(/\s+/g, ' ');
+  for (const re of [/Você já respondeu 3 questões/, /libera 10 questões/, /segue até a 5ª questão/]) assert.match(txt, re);
+  await t.page.locator('#btn-salvar-progresso').click(); // cadastro opcional: escolhe salvar
+  txt = (await t.page.locator('#quiz-area').innerText()).replace(/\s+/g, ' ');
+  for (const re of [/sem senha/i, /questão 4/i, /e-mail da compra/]) assert.match(txt, re);
   await t.page.getByLabel('Seu nome').fill('Aluna');
   await t.page.getByLabel('Seu nome').press('Enter'); // Enter no nome vai para o e-mail
   assert.equal(await t.page.evaluate(() => document.activeElement.id), 'email-gate');
@@ -91,7 +94,7 @@ await caso('anúncio: direto na questão, gate "Salve seu progresso" só após a
   assert.equal((await consultar('SELECT COUNT(*)::int AS n FROM usuarios'))[0].n, 0, 'não salvou o e-mail com erro');
   await t.page.getByRole('button', { name: 'Sim, corrigir' }).click();
   assert.equal(await t.page.getByLabel('Seu melhor e-mail').inputValue(), 'aluna.funil@gmail.com');
-  await t.page.getByRole('button', { name: 'Criar conta grátis e continuar' }).click();
+  await t.page.locator('#btn-cadastrar-gate').click();
   await t.page.locator('.question').waitFor();
   assert.equal(await t.page.locator('.quiz-head .count').innerText(), 'Questão 4', 'volta no ponto exato');
   assert.match(await t.page.locator('#toast').innerText(), /10 questões/);
@@ -99,7 +102,7 @@ await caso('anúncio: direto na questão, gate "Salve seu progresso" só após a
   assert.deepEqual(u, { plano: 'gratis', utm_origem: 'instagram', utm_campanha: 'dez_reels', teste: false });
   await flush(t.page);
   assert.equal(await totalEvento('cadastro', 'email'), 1);
-  assert.equal(await totalEvento('cadastro_pedido', 'gate_3'), 1);
+  assert.equal(await totalEvento('cadastro_pedido', 'opcional_3'), 1); assert.equal(await totalEvento('cadastro_escolha', 'salvar'), 1);
   assert.deepEqual(t.erros, []);
   await t.ctx.close();
 });
@@ -126,6 +129,7 @@ await caso('Instagram (navegador interno): sem botão do Google que falharia; av
   await t.page.goto(BASE + '/quiz.html');
   await t.page.locator('#btn-jogar').click();
   await t.page.getByRole('heading', { name: 'Salve seu progresso' }).waitFor();
+  await t.page.locator('#btn-salvar-progresso').click();
   assert.equal(await t.page.locator('#google-btn-gate').count(), 0);
   assert.match(await t.page.locator('#google-aviso-gate').innerText(), /Instagram o login com Google não funciona/);
   await semEstouro(t.page);
@@ -236,9 +240,10 @@ await caso('painel ligado: de relance, funil por origem, CTR e-book, canibaliza�
   const t0 = await aparelho({ storage: { peq_estado: { respondidas: 3, answeredIds: [1, 2, 3] } } });
   await t0.page.goto(BASE + '/quiz.html?peq_teste=1&utm_campaign=peq_app_teste');
   await t0.page.locator('#btn-jogar').click();
+  if (await t0.page.locator('#btn-salvar-progresso').count()) await t0.page.locator('#btn-salvar-progresso').click();
   await t0.page.getByLabel('Seu nome').fill('Teste');
   await t0.page.getByLabel('Seu melhor e-mail').fill('dono.teste@example.com');
-  await t0.page.getByRole('button', { name: 'Criar conta grátis e continuar' }).click();
+  await t0.page.locator('#btn-cadastrar-gate').click();
   await t0.page.locator('.question').waitFor(); await flush(t0.page);
   await t0.ctx.close();
   await consultar("UPDATE usuarios SET plano = 'premium' WHERE email = 'volta.funil@example.com'");
@@ -308,6 +313,7 @@ for (const [nome, device] of [['360px Instagram', { ...devices['Pixel 7'], viewp
     await t.page.locator('#btn-jogar').click();
     await t.page.getByRole('heading', { name: /Salve seu progresso|Você já fez 3 questões grátis!/ }).waitFor();
     await semEstouro(t.page);
+    if (await t.page.locator('#btn-salvar-progresso').count()) { await t.page.locator('#btn-salvar-progresso').click(); await semEstouro(t.page); }
     for (const b of await t.page.locator('#quiz-area .auth button.btn, #quiz-area .auth input').all()) {
       const r = await b.boundingBox(); if (r) assert.ok(r.height >= 44, 'toque no gate');
     }
